@@ -126,7 +126,7 @@ const Model = struct {
 
         const help = zui.Paragraph{
             .content = switch (self.currentTab()) {
-                .order => "type to edit · enter to add · tab to switch · ctrl-c to quit",
+                .order => "enter to add · tab to switch · ctrl-c quits",
                 else => "j/k or ↑/↓ to move · tab to switch · q to quit",
             },
             .alignment = .center,

@@ -4,6 +4,11 @@ default: test
 demo:
     zig build run
 
+# Render one demo frame as text, no terminal needed: just screenshot order
+screenshot tab="menu":
+    @zig build
+    @./zig-out/bin/zui --screenshot {{tab}}
+
 # Run the test suite
 test:
     zig build test --summary all
