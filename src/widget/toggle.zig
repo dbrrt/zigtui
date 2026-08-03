@@ -1,0 +1,259 @@
+//! `Checkbox` and `RadioGroup`: simple boolean and single-choice inputs.
+
+const std = @import("std");
+const buffer_mod = @import("../buffer.zig");
+const event_mod = @import("../event.zig");
+const geometry = @import("../geometry.zig");
+const style_mod = @import("../style.zig");
+const text = @import("../text.zig");
+
+const Buffer = buffer_mod.Buffer;
+const Key = event_mod.Key;
+const Rect = geometry.Rect;
+const Style = style_mod.Style;
+
+pub const Checkbox = struct {
+    label: []const u8 = "",
+    checked: bool = false,
+    /// Draws the focus marker; drive this from your own focus handling.
+    focused: bool = false,
+    style: Style = .{},
+    checked_style: Style = .{},
+    focused_style: Style = Style.default.withReverse(),
+    checked_symbol: []const u8 = "[x] ",
+    unchecked_symbol: []const u8 = "[ ] ",
+
+    pub fn toggle(self: *Checkbox) void {
+        self.checked = !self.checked;
+    }
+
+    /// Space and Enter toggle a focused checkbox. Returns whether the
+    /// key was consumed, matching the other input widgets.
+    pub fn handleKey(self: *Checkbox, key: Key) bool {
+        if (!self.focused) return false;
+        if (key.is(.enter) or key.matches(' ', .{})) {
+            self.toggle();
+            return true;
+        }
+        return false;
+    }
+
+    pub fn render(self: Checkbox, area: Rect, buf: *Buffer) void {
+        if (area.isEmpty()) return;
+        const st = if (self.focused)
+            self.focused_style
+        else if (self.checked)
+            self.checked_style
+        else
+            self.style;
+
+        if (self.focused) buf.fill(.init(area.x, area.y, area.width, 1), " ", st);
+
+        const symbol = if (self.checked) self.checked_symbol else self.unchecked_symbol;
+        const x = buf.setString(area.x, area.y, symbol, area.width, st);
+        const left = area.right() -| x;
+        _ = buf.setString(x, area.y, text.truncate(self.label, left), left, st);
+    }
+
+    /// Width needed to render the checkbox and its label.
+    pub fn width(self: Checkbox) u16 {
+        const symbol = if (self.checked) self.checked_symbol else self.unchecked_symbol;
+        return text.width(symbol) + text.width(self.label);
+    }
+};
+
+pub const RadioGroup = struct {
+    options: []const []const u8,
+    selected: usize = 0,
+    style: Style = .{},
+    selected_style: Style = .{},
+    /// Highlights the whole selected row; useful when the group has focus.
+    focused: bool = false,
+    focused_style: Style = Style.default.withReverse(),
+    selected_symbol: []const u8 = "(•) ",
+    unselected_symbol: []const u8 = "( ) ",
+    direction: enum { vertical, horizontal } = .vertical,
+    /// Cells between options when horizontal.
+    spacing: u16 = 2,
+
+    pub fn selectNext(self: *RadioGroup) void {
+        if (self.options.len == 0) return;
+        self.selected = (self.selected + 1) % self.options.len;
+    }
+
+    pub fn selectPrevious(self: *RadioGroup) void {
+        if (self.options.len == 0) return;
+        self.selected = if (self.selected == 0) self.options.len - 1 else self.selected - 1;
+    }
+
+    /// Arrows move the selection while focused. A vertical group uses
+    /// Up/Down and a horizontal one Left/Right, so the keys match what
+    /// the user sees. Returns whether the key was consumed.
+    pub fn handleKey(self: *RadioGroup, key: Key) bool {
+        if (!self.focused) return false;
+        const back = switch (self.direction) {
+            .vertical => key.is(.up),
+            .horizontal => key.is(.left),
+        };
+        const forward = switch (self.direction) {
+            .vertical => key.is(.down),
+            .horizontal => key.is(.right),
+        };
+        if (back) {
+            self.selectPrevious();
+            return true;
+        }
+        if (forward) {
+            self.selectNext();
+            return true;
+        }
+        return false;
+    }
+
+    pub fn render(self: RadioGroup, area: Rect, buf: *Buffer) void {
+        if (area.isEmpty()) return;
+        switch (self.direction) {
+            .vertical => self.renderVertical(area, buf),
+            .horizontal => self.renderHorizontal(area, buf),
+        }
+    }
+
+    fn styleFor(self: RadioGroup, i: usize) Style {
+        if (i == self.selected) {
+            return if (self.focused) self.focused_style else self.selected_style;
+        }
+        return self.style;
+    }
+
+    fn symbolFor(self: RadioGroup, i: usize) []const u8 {
+        return if (i == self.selected) self.selected_symbol else self.unselected_symbol;
+    }
+
+    fn renderVertical(self: RadioGroup, area: Rect, buf: *Buffer) void {
+        var y = area.y;
+        for (self.options, 0..) |option, i| {
+            if (y >= area.bottom()) break;
+            const st = self.styleFor(i);
+            if (i == self.selected and self.focused)
+                buf.fill(.init(area.x, y, area.width, 1), " ", st);
+            const x = buf.setString(area.x, y, self.symbolFor(i), area.width, st);
+            const left = area.right() -| x;
+            _ = buf.setString(x, y, text.truncate(option, left), left, st);
+            y += 1;
+        }
+    }
+
+    fn renderHorizontal(self: RadioGroup, area: Rect, buf: *Buffer) void {
+        var x = area.x;
+        for (self.options, 0..) |option, i| {
+            if (x >= area.right()) break;
+            const st = self.styleFor(i);
+            const symbol = self.symbolFor(i);
+            const slot = text.width(symbol) + text.width(option);
+            if (x + slot > area.right()) break;
+            var cx = buf.setString(x, area.y, symbol, area.right() -| x, st);
+            _ = buf.setString(cx, area.y, option, area.right() -| cx, st);
+            cx += text.width(option);
+            x = cx + self.spacing;
+        }
+    }
+};
+
+const testing = std.testing;
+
+test "checkbox reflects its state" {
+    var buf = try Buffer.init(testing.allocator, Rect.init(0, 0, 12, 1));
+    defer buf.deinit();
+
+    var cb = Checkbox{ .label = "wrap" };
+    cb.render(buf.area, &buf);
+    try testing.expectEqualStrings(" ", buf.getCell(1, 0).bytes());
+    try testing.expectEqualStrings("w", buf.getCell(4, 0).bytes());
+
+    cb.toggle();
+    buf.reset();
+    cb.render(buf.area, &buf);
+    try testing.expectEqualStrings("x", buf.getCell(1, 0).bytes());
+    try testing.expectEqual(@as(u16, 8), cb.width());
+}
+
+test "a focused checkbox is highlighted" {
+    var buf = try Buffer.init(testing.allocator, Rect.init(0, 0, 10, 1));
+    defer buf.deinit();
+
+    (Checkbox{ .label = "on", .focused = true }).render(buf.area, &buf);
+    try testing.expect(buf.getCell(0, 0).style.mods.reverse);
+    // The highlight spans the row, not just the text.
+    try testing.expect(buf.getCell(9, 0).style.mods.reverse);
+}
+
+test "radio group marks exactly one option" {
+    var buf = try Buffer.init(testing.allocator, Rect.init(0, 0, 12, 3));
+    defer buf.deinit();
+
+    (RadioGroup{ .options = &.{ "red", "green", "blue" }, .selected = 1 })
+        .render(buf.area, &buf);
+
+    try testing.expectEqualStrings(" ", buf.getCell(1, 0).bytes());
+    try testing.expectEqualStrings("•", buf.getCell(1, 1).bytes());
+    try testing.expectEqualStrings(" ", buf.getCell(1, 2).bytes());
+}
+
+test "radio selection wraps in both directions" {
+    var group = RadioGroup{ .options = &.{ "a", "b", "c" } };
+    group.selectPrevious();
+    try testing.expectEqual(@as(usize, 2), group.selected);
+    group.selectNext();
+    try testing.expectEqual(@as(usize, 0), group.selected);
+}
+
+test "horizontal radio group lays options out in a row" {
+    var buf = try Buffer.init(testing.allocator, Rect.init(0, 0, 24, 1));
+    defer buf.deinit();
+
+    (RadioGroup{
+        .options = &.{ "on", "off" },
+        .direction = .horizontal,
+    }).render(buf.area, &buf);
+
+    try testing.expectEqualStrings("•", buf.getCell(1, 0).bytes());
+    try testing.expectEqualStrings("o", buf.getCell(4, 0).bytes());
+    // Second option starts after the first plus the spacing.
+    try testing.expectEqualStrings("(", buf.getCell(8, 0).bytes());
+}
+
+test "an empty radio group does not crash" {
+    var buf = try Buffer.init(testing.allocator, Rect.init(0, 0, 6, 2));
+    defer buf.deinit();
+    var group = RadioGroup{ .options = &.{} };
+    group.selectNext();
+    group.render(buf.area, &buf);
+}
+
+test "space toggles a focused checkbox" {
+    var cb = Checkbox{ .label = "x", .focused = true };
+    try testing.expect(cb.handleKey(.{ .code = .{ .char = ' ' } }));
+    try testing.expect(cb.checked);
+    try testing.expect(!cb.handleKey(.{ .code = .{ .char = 'q' } }));
+
+    var unfocused = Checkbox{ .label = "x" };
+    try testing.expect(!unfocused.handleKey(.{ .code = .enter }));
+    try testing.expect(!unfocused.checked);
+}
+
+test "radio arrows follow the group's direction" {
+    var vertical = RadioGroup{ .options = &.{ "a", "b" }, .focused = true };
+    try testing.expect(vertical.handleKey(.{ .code = .down }));
+    try testing.expectEqual(@as(usize, 1), vertical.selected);
+    // Left/right mean nothing to a vertical group.
+    try testing.expect(!vertical.handleKey(.{ .code = .left }));
+
+    var horizontal = RadioGroup{
+        .options = &.{ "a", "b" },
+        .focused = true,
+        .direction = .horizontal,
+    };
+    try testing.expect(horizontal.handleKey(.{ .code = .right }));
+    try testing.expectEqual(@as(usize, 1), horizontal.selected);
+    try testing.expect(!horizontal.handleKey(.{ .code = .down }));
+}

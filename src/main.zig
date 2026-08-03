@@ -1,4 +1,4 @@
-//! Demo application showing tabs, a list, a table and a text input.
+//! Demo application exercising most of the widget set.
 //! Run with `just demo` (or `zig build run`).
 
 const std = @import("std");
@@ -19,10 +19,28 @@ const stock_rows = [_][]const []const u8{
     &.{ "Pho", "19", "₫45000" },
 };
 
-const Tab = enum(usize) { menu = 0, stock = 1, order = 2 };
+/// Covers per hour, for the sparkline.
+const covers = [_]u64{ 2, 5, 9, 14, 22, 30, 27, 19, 12, 25, 34, 41, 38, 26, 15, 8 };
+
+const Tab = enum(usize) { menu = 0, stock = 1, order = 2, stats = 3, setup = 4, form = 5 };
+
+/// Field order for the form tab's focus ring.
+const FormField = enum(usize) {
+    name = 0,
+    password = 1,
+    table = 2,
+    guests = 3,
+    tip = 4,
+    seating = 5,
+    newsletter = 6,
+    submit = 7,
+    reset = 8,
+
+    const count = 9;
+};
 
 const Model = struct {
-    tabs: zui.Tabs = .{ .titles = &.{ "Menu", "Stock", "Order" } },
+    tabs: zui.Tabs = .{ .titles = &.{ "Menu", "Stock", "Order", "Stats", "Setup", "Form" } },
     list: zui.List = .{ .items = &menu_items, .selected = 0 },
     table: zui.Table = .{
         .header = &.{ "item", "qty", "price" },
@@ -36,8 +54,99 @@ const Model = struct {
     allocator: std.mem.Allocator,
     status: []const u8 = "",
 
+    // Stats tab.
+    series: [48]f64 = @splat(0),
+
+    // Setup tab. The tree's child slices point back into this struct, so
+    // `wire` re-establishes them rather than storing them at init time
+    // (the struct is copied out of `init` by value).
+    mains: [4]zui.TreeNode = .{
+        .{ .label = "Ramen" },
+        .{ .label = "Pasta" },
+        .{ .label = "Tacos" },
+        .{ .label = "Pho" },
+    },
+    drinks: [2]zui.TreeNode = .{ .{ .label = "Tea" }, .{ .label = "Wine" } },
+    tree_roots: [2]zui.TreeNode = .{
+        .{ .label = "Mains", .expanded = true },
+        .{ .label = "Drinks" },
+    },
+    tree: zui.Tree = .{ .roots = &.{} },
+    options: [3]zui.Checkbox = .{
+        .{ .label = "Show prices", .checked = true },
+        .{ .label = "Vegetarian only" },
+        .{ .label = "Large print" },
+    },
+    portion: zui.RadioGroup = .{ .options = &.{ "small", "regular", "large" }, .selected = 1 },
+
+    // Form tab. `focus` owns which field is active; each widget's own
+    // `focused` flag is synced from it before keys are dispatched.
+    focus: zui.Focus = .init(FormField.count),
+    name: zui.TextInput,
+    password: zui.TextInput,
+    table_select: zui.Select = .{
+        .options = &.{ "Window", "Terrace", "Bar", "Booth", "Chef's counter" },
+        .placeholder = "choose...",
+    },
+    guests: zui.NumberInput = .{ .value = 2, .min = 1, .max = 12, .suffix = "" },
+    tip: zui.Slider = .{ .value = 10, .min = 0, .max = 30, .suffix = "%" },
+    seating: zui.RadioGroup = .{
+        .options = &.{ "indoor", "outdoor" },
+        .direction = .horizontal,
+    },
+    newsletter: zui.Switch = .{},
+    submit: zui.Button = .{ .label = "Book" },
+    reset_button: zui.Button = .{ .label = "Reset" },
+    name_error: ?[]const u8 = null,
+    password_error: ?[]const u8 = null,
+    /// Recorded during `view` so the dropdown popup can be drawn last.
+    select_area: zui.Rect = .{},
+
+    /// Quit confirmation, shown over the rest of the frame.
+    confirm: ?zui.Dialog = null,
+
     fn init(allocator: std.mem.Allocator) Model {
-        return .{ .input = .init(allocator), .allocator = allocator };
+        var model: Model = .{
+            .input = .init(allocator),
+            .name = .init(allocator),
+            .password = .initPassword(allocator),
+            .allocator = allocator,
+        };
+        for (&model.series, 0..) |*v, i| {
+            const t = @as(f64, @floatFromInt(i)) * 0.28;
+            v.* = @sin(t) + 0.35 * @sin(t * 2.7);
+        }
+        return model;
+    }
+
+    fn deinit(self: *Model) void {
+        self.input.deinit();
+        self.name.deinit();
+        self.password.deinit();
+        for (self.orders.items) |order| self.allocator.free(order);
+        self.orders.deinit(self.allocator);
+    }
+
+    /// Re-points the tree at this model's own node arrays. Cheap, and
+    /// safe to call every frame.
+    fn wire(self: *Model) void {
+        self.tree_roots[0].children = &self.mains;
+        self.tree_roots[1].children = &self.drinks;
+        self.tree.roots = &self.tree_roots;
+        self.syncFormFocus();
+    }
+
+    /// Pushes the focus ring's index out to each widget's own flag.
+    fn syncFormFocus(self: *Model) void {
+        self.name.focused = self.focus.isAt(@intFromEnum(FormField.name));
+        self.password.focused = self.focus.isAt(@intFromEnum(FormField.password));
+        self.table_select.focused = self.focus.isAt(@intFromEnum(FormField.table));
+        self.guests.focused = self.focus.isAt(@intFromEnum(FormField.guests));
+        self.tip.focused = self.focus.isAt(@intFromEnum(FormField.tip));
+        self.seating.focused = self.focus.isAt(@intFromEnum(FormField.seating));
+        self.newsletter.focused = self.focus.isAt(@intFromEnum(FormField.newsletter));
+        self.submit.focused = self.focus.isAt(@intFromEnum(FormField.submit));
+        self.reset_button.focused = self.focus.isAt(@intFromEnum(FormField.reset));
     }
 
     fn currentTab(self: *const Model) Tab {
@@ -45,6 +154,7 @@ const Model = struct {
     }
 
     pub fn update(self: *Model, event: zui.Event) zui.Cmd {
+        self.wire();
         switch (event) {
             .tick => self.spinner.tick(),
             .resize => {},
@@ -54,19 +164,48 @@ const Model = struct {
     }
 
     fn onKey(self: *Model, key: zui.Key) zui.Cmd {
-        // Ctrl-C always quits, even mid-typing.
+        // Ctrl-C always quits, even mid-typing and over the dialog.
         if (key.matches('c', .{ .ctrl = true })) return .quit;
 
+        // The dialog is modal: while it is up it owns every key.
+        if (self.confirm) |*dialog| {
+            if (key.is(.left)) dialog.selectPrevious();
+            if (key.is(.right)) dialog.selectNext();
+            if (key.is(.escape)) self.confirm = null;
+            if (key.is(.enter)) {
+                const choice = dialog.selectedButton() orelse "No";
+                self.confirm = null;
+                if (std.mem.eql(u8, choice, "Yes")) return .quit;
+            }
+            return .none;
+        }
+
+        // Ctrl-N / Ctrl-P switch tabs from anywhere. The Form tab needs
+        // this because Tab is spoken for there — it moves between fields.
+        if (key.matches('n', .{ .ctrl = true })) {
+            self.tabs.next();
+            self.input.focused = self.currentTab() == .order;
+            return .none;
+        }
+        if (key.matches('p', .{ .ctrl = true })) {
+            self.tabs.previous();
+            self.input.focused = self.currentTab() == .order;
+            return .none;
+        }
+
+        if (self.currentTab() == .form) return self.onFormKey(key);
+
         // On the Order tab the input gets first refusal on every key, so
-        // that typing "q" inserts a character instead of quitting.
+        // typing "q" inserts a character instead of quitting.
         if (self.currentTab() == .order) {
             if (self.input.handleKey(key) catch false) return .none;
             if (key.is(.enter)) {
                 self.submitOrder();
                 return .none;
             }
-        } else {
-            if (key.matches('q', .{})) return .quit;
+        } else if (key.matches('q', .{})) {
+            self.askToQuit();
+            return .none;
         }
 
         if (key.is(.tab)) {
@@ -74,7 +213,10 @@ const Model = struct {
             self.input.focused = self.currentTab() == .order;
             return .none;
         }
-        if (key.is(.escape)) return .quit;
+        if (key.is(.escape)) {
+            self.askToQuit();
+            return .none;
+        }
 
         switch (self.currentTab()) {
             .menu => {
@@ -85,9 +227,103 @@ const Model = struct {
                 if (key.is(.up) or key.matches('k', .{})) self.table.selectPrevious();
                 if (key.is(.down) or key.matches('j', .{})) self.table.selectNext();
             },
-            .order => {},
+            .order, .stats, .form => {},
+            .setup => self.onSetupKey(key),
         }
         return .none;
+    }
+
+    fn onSetupKey(self: *Model, key: zui.Key) void {
+        if (key.is(.up) or key.matches('k', .{})) self.tree.selectPrevious();
+        if (key.is(.down) or key.matches('j', .{})) self.tree.selectNext();
+        if (key.is(.enter) or key.matches(' ', .{})) self.tree.toggle();
+        if (key.is(.left)) self.portion.selectPrevious();
+        if (key.is(.right)) self.portion.selectNext();
+        // Number keys toggle the matching option.
+        if (key.code == .char) {
+            const cp = key.code.char;
+            if (cp >= '1' and cp <= '3') {
+                const idx: usize = @intCast(cp - '1');
+                if (idx < self.options.len) self.options[idx].toggle();
+            }
+        }
+    }
+
+    fn onFormKey(self: *Model, key: zui.Key) zui.Cmd {
+        self.syncFormFocus();
+
+        // The focused field gets first refusal, then Tab moves on. Every
+        // field declines Tab, so focus movement always wins in the end.
+        if (self.dispatchToField(key)) {
+            self.syncFormFocus();
+            return .none;
+        }
+        if (self.focus.handleKey(key)) {
+            self.syncFormFocus();
+            return .none;
+        }
+        if (key.is(.escape)) self.askToQuit();
+        return .none;
+    }
+
+    fn dispatchToField(self: *Model, key: zui.Key) bool {
+        return switch (@as(FormField, @enumFromInt(self.focus.index))) {
+            .name => self.name.handleKey(key) catch false,
+            .password => self.password.handleKey(key) catch false,
+            .table => self.table_select.handleKey(key),
+            .guests => self.guests.handleKey(key),
+            .tip => self.tip.handleKey(key),
+            .seating => self.seating.handleKey(key),
+            .newsletter => self.newsletter.handleKey(key),
+            .submit => blk: {
+                if (!self.submit.handleKey(key)) break :blk false;
+                self.submitForm();
+                break :blk true;
+            },
+            .reset => blk: {
+                if (!self.reset_button.handleKey(key)) break :blk false;
+                self.resetForm();
+                break :blk true;
+            },
+        };
+    }
+
+    fn submitForm(self: *Model) void {
+        self.name_error = if (self.name.text().len == 0) "Required" else null;
+        self.password_error = if (self.password.text().len < 6)
+            "At least 6 characters"
+        else
+            null;
+
+        if (self.name_error == null and self.password_error == null) {
+            self.status = "Table booked";
+        } else {
+            self.status = "Check the highlighted fields";
+        }
+    }
+
+    fn resetForm(self: *Model) void {
+        self.name.clear();
+        self.password.clear();
+        self.table_select.selected = null;
+        self.table_select.open = false;
+        self.guests.set(2);
+        self.tip.set(10);
+        self.seating.selected = 0;
+        self.newsletter.on = false;
+        self.name_error = null;
+        self.password_error = null;
+        self.focus.set(0);
+        self.status = "Form reset";
+    }
+
+    fn askToQuit(self: *Model) void {
+        self.confirm = .{
+            .title = " Quit ",
+            .message = "Leave without ordering?",
+            .buttons = &.{ "Yes", "No" },
+            .selected = 1,
+        };
     }
 
     fn submitOrder(self: *Model) void {
@@ -109,6 +345,7 @@ const Model = struct {
     }
 
     pub fn view(self: *Model, frame: *zui.Frame) void {
+        self.wire();
         const buf = frame.buffer;
 
         var scratch: [512]u8 = undefined;
@@ -117,47 +354,61 @@ const Model = struct {
             .{ .length = 1 }, // tab bar
             .fill, // body
             .{ .length = 1 }, // status
-            .{ .length = 1 }, // help
+            .{ .length = 1 }, // key hints
         }) catch return;
 
         self.tabs.render(rows[0], buf);
         self.renderBody(rows[1], frame);
         self.renderStatus(rows[2], buf);
+        self.hints().render(rows[3], buf);
 
-        const help = zui.Paragraph{
-            .content = switch (self.currentTab()) {
-                .order => "enter to add · tab to switch · ctrl-c quits",
-                else => "j/k or ↑/↓ to move · tab to switch · q to quit",
+        // The dropdown floats over the form but under the dialog.
+        if (self.currentTab() == .form and self.table_select.open) {
+            self.table_select.renderPopup(
+                self.table_select.popupArea(self.select_area, frame.area),
+                buf,
+            );
+        }
+
+        // The dialog is modal, so it draws last and owns the cursor.
+        if (self.confirm) |dialog| {
+            const area = zui.centered(frame.area, 34, 7);
+            dialog.render(area, buf);
+            frame.setCursor(null);
+        }
+    }
+
+    fn hints(self: *const Model) zui.KeyHints {
+        const set: []const zui.Hint = switch (self.currentTab()) {
+            .order => &.{
+                .{ .key = "enter", .description = "add" },
+                .{ .key = "tab", .description = "switch" },
+                .{ .key = "^c", .description = "quit" },
             },
-            .alignment = .center,
-            .style = zui.Style.default.withDim(),
+            .form => &.{
+                .{ .key = "tab", .description = "field" },
+                .{ .key = "^n", .description = "tab" },
+                .{ .key = "^c", .description = "quit" },
+            },
+            .setup => &.{
+                .{ .key = "↑↓", .description = "move" },
+                .{ .key = "space", .description = "fold" },
+                .{ .key = "1-3", .description = "toggle" },
+                .{ .key = "q", .description = "quit" },
+            },
+            else => &.{
+                .{ .key = "↑↓", .description = "move" },
+                .{ .key = "tab", .description = "switch" },
+                .{ .key = "q", .description = "quit" },
+            },
         };
-        help.render(rows[3], buf);
+        return .{ .hints = set, .alignment = .center };
     }
 
     fn renderBody(self: *Model, area: zui.Rect, frame: *zui.Frame) void {
         const buf = frame.buffer;
         switch (self.currentTab()) {
-            .menu => {
-                const block = zui.Block{ .title = " menu ", .borders = .rounded };
-                block.render(area, buf);
-                var inner = block.innerArea(area);
-
-                // Reserve the last column for the scrollbar.
-                const bar = zui.Rect.init(inner.right() -| 1, inner.y, 1, inner.height);
-                inner.width -|= 1;
-
-                self.list.scrollToSelected(inner.height);
-                self.list.selected_style = zui.Style.default
-                    .withBold().withFg(.black).withBg(.cyan);
-                self.list.render(inner, buf);
-
-                const scrollbar = zui.Scrollbar{
-                    .total = menu_items.len,
-                    .offset = self.list.offset,
-                };
-                scrollbar.render(bar, buf);
-            },
+            .menu => self.renderMenuTab(area, buf),
             .stock => {
                 const block = zui.Block{ .title = " stock ", .borders = .rounded };
                 block.render(area, buf);
@@ -166,7 +417,27 @@ const Model = struct {
                 self.table.render(inner, buf);
             },
             .order => self.renderOrderTab(area, frame),
+            .stats => self.renderStatsTab(area, buf),
+            .setup => self.renderSetupTab(area, buf),
+            .form => self.renderFormTab(area, frame),
         }
+    }
+
+    fn renderMenuTab(self: *Model, area: zui.Rect, buf: *zui.Buffer) void {
+        const block = zui.Block{ .title = " menu ", .borders = .rounded };
+        block.render(area, buf);
+        var inner = block.innerArea(area);
+
+        // Reserve the last column for the scrollbar.
+        const bar = zui.Rect.init(inner.right() -| 1, inner.y, 1, inner.height);
+        inner.width -|= 1;
+
+        self.list.scrollToSelected(inner.height);
+        self.list.selected_style = zui.Style.default.withBold().withFg(.black).withBg(.cyan);
+        self.list.render(inner, buf);
+
+        (zui.Scrollbar{ .total = menu_items.len, .offset = self.list.offset })
+            .render(bar, buf);
     }
 
     fn renderOrderTab(self: *Model, area: zui.Rect, frame: *zui.Frame) void {
@@ -193,8 +464,179 @@ const Model = struct {
         list_block.render(parts[1], buf);
         // No selection here, so this is a plain list; `highlight_symbol`
         // would only ever draw on a selected row.
-        const placed = zui.List{ .items = self.orders.items, .highlight_symbol = "" };
-        placed.render(list_block.innerArea(parts[1]), buf);
+        (zui.List{ .items = self.orders.items, .highlight_symbol = "" })
+            .render(list_block.innerArea(parts[1]), buf);
+    }
+
+    fn renderStatsTab(self: *Model, area: zui.Rect, buf: *zui.Buffer) void {
+        var scratch: [512]u8 = undefined;
+        var fba = std.heap.FixedBufferAllocator.init(&scratch);
+        const parts = zui.split(fba.allocator(), area, .vertical, &.{
+            .{ .percentage = 45 },
+            .fill,
+            .{ .length = 3 },
+        }) catch return;
+
+        // Braille line chart of the day's trend.
+        const trend = zui.Block{ .title = " trend ", .borders = .rounded };
+        trend.render(parts[0], buf);
+        (zui.Chart{ .series = &self.series, .style = zui.Style.default.withFg(.cyan) })
+            .render(trend.innerArea(parts[0]), buf);
+
+        // Covers per hour as a sparkline, with popularity bars beside it.
+        var inner_fba = std.heap.FixedBufferAllocator.init(scratch[256..]);
+        const cols = zui.split(inner_fba.allocator(), parts[1], .horizontal, &.{
+            .{ .percentage = 50 },
+            .fill,
+        }) catch return;
+
+        const covers_block = zui.Block{ .title = " covers/hr ", .borders = .rounded };
+        covers_block.render(cols[0], buf);
+        (zui.Sparkline{ .data = &covers, .style = zui.Style.default.withFg(.green) })
+            .render(covers_block.innerArea(cols[0]), buf);
+
+        const top_block = zui.Block{ .title = " top sellers ", .borders = .rounded };
+        top_block.render(cols[1], buf);
+        (zui.BarChart{
+            .bars = &.{
+                .{ .label = "Ramen", .value = 42 },
+                .{ .label = "Pasta", .value = 31 },
+                .{ .label = "Tacos", .value = 17 },
+            },
+            .bar_style = zui.Style.default.withFg(.yellow),
+            // The panel is only a few rows tall; a gap would push the
+            // last bar out of view.
+            .bar_gap = 0,
+        }).render(top_block.innerArea(cols[1]), buf);
+
+        const goal = zui.Block{ .title = " daily goal ", .borders = .rounded };
+        goal.render(parts[2], buf);
+        (zui.LineGauge{
+            .ratio = 0.68,
+            .show_percentage = true,
+            .filled_style = zui.Style.default.withFg(.green),
+        }).render(goal.innerArea(parts[2]), buf);
+    }
+
+    fn renderSetupTab(self: *Model, area: zui.Rect, buf: *zui.Buffer) void {
+        var scratch: [512]u8 = undefined;
+        var fba = std.heap.FixedBufferAllocator.init(&scratch);
+        const cols = zui.split(fba.allocator(), area, .horizontal, &.{
+            .{ .percentage = 50 },
+            .fill,
+        }) catch return;
+
+        const tree_block = zui.Block{ .title = " categories ", .borders = .rounded };
+        tree_block.render(cols[0], buf);
+        const tree_area = tree_block.innerArea(cols[0]);
+        self.tree.scrollToSelected(tree_area.height);
+        self.tree.selected_style = zui.Style.default.withBold().withFg(.black).withBg(.cyan);
+        self.tree.render(tree_area, buf);
+
+        const opts_block = zui.Block{ .title = " options ", .borders = .rounded };
+        opts_block.render(cols[1], buf);
+        const opts = opts_block.innerArea(cols[1]);
+
+        var y = opts.y;
+        for (self.options) |option| {
+            if (y >= opts.bottom()) return;
+            option.render(.init(opts.x, y, opts.width, 1), buf);
+            y += 1;
+        }
+        y += 1;
+        if (y < opts.bottom()) {
+            _ = buf.setString(opts.x, y, "Portion", opts.width, zui.Style.default.withDim());
+            y += 1;
+        }
+        if (y < opts.bottom())
+            self.portion.render(.init(opts.x, y, opts.width, opts.bottom() - y), buf);
+    }
+
+    fn renderFormTab(self: *Model, area: zui.Rect, frame: *zui.Frame) void {
+        const buf = frame.buffer;
+        const block = zui.Block{ .title = " reservation ", .borders = .rounded };
+        block.render(area, buf);
+        const inner = block.innerArea(area);
+        if (inner.isEmpty()) return;
+
+        const label_width: u16 = 9;
+        var y = inner.y;
+
+        // Each field is laid out as a slot tall enough for its input plus
+        // an error line, so an invalid field pushes the rest down.
+        const name_field = zui.Field{
+            .label = "Name",
+            .required = true,
+            .label_width = label_width,
+            .error_message = self.name_error,
+        };
+        y = self.placeTextField(&self.name, name_field, inner, y, "your name", frame);
+
+        const password_field = zui.Field{
+            .label = "Password",
+            .required = true,
+            .label_width = label_width,
+            .error_message = self.password_error,
+        };
+        y = self.placeTextField(&self.password, password_field, inner, y, "min 6 chars", frame);
+
+        // Dropdown: remember where it landed so the popup can float over
+        // the rest of the frame later.
+        {
+            const field = zui.Field{ .label = "Table", .label_width = label_width };
+            const slot = zui.Rect.init(inner.x, y, inner.width, field.height());
+            if (slot.bottom() > inner.bottom()) return;
+            field.render(slot, buf);
+            self.select_area = field.inputArea(slot);
+            self.table_select.render(self.select_area, buf);
+            y += field.height();
+        }
+
+        y = placeSimple(zui.Field{ .label = "Guests", .label_width = label_width }, self.guests, inner, y, buf);
+        y = placeSimple(zui.Field{ .label = "Tip", .label_width = label_width }, self.tip, inner, y, buf);
+        y = placeSimple(zui.Field{ .label = "Seating", .label_width = label_width }, self.seating, inner, y, buf);
+        y = placeSimple(zui.Field{ .label = "News", .label_width = label_width }, self.newsletter, inner, y, buf);
+
+        // Buttons on the last row of the panel.
+        y += 1;
+        if (y >= inner.bottom()) return;
+        const button_y = @min(y, inner.bottom() - 1);
+        self.submit.render(.init(inner.x + label_width + 1, button_y, self.submit.width(), 1), buf);
+        self.reset_button.render(
+            .init(inner.x + label_width + 2 + self.submit.width(), button_y, self.reset_button.width(), 1),
+            buf,
+        );
+    }
+
+    /// Places a text field and parks the cursor in it when focused.
+    fn placeTextField(
+        self: *Model,
+        input: *zui.TextInput,
+        field: zui.Field,
+        inner: zui.Rect,
+        y: u16,
+        placeholder: []const u8,
+        frame: *zui.Frame,
+    ) u16 {
+        _ = self;
+        const slot = zui.Rect.init(inner.x, y, inner.width, field.height());
+        if (slot.bottom() > inner.bottom()) return y;
+        field.render(slot, frame.buffer);
+        const area = field.inputArea(slot);
+        input.placeholder = placeholder;
+        input.scrollToCursor(area.width);
+        input.render(area, frame.buffer);
+        if (input.focused) frame.setCursor(input.cursorPosition(area));
+        return y + field.height();
+    }
+
+    /// Places a widget that needs no cursor or scrolling.
+    fn placeSimple(field: zui.Field, widget: anytype, inner: zui.Rect, y: u16, buf: *zui.Buffer) u16 {
+        const slot = zui.Rect.init(inner.x, y, inner.width, field.height());
+        if (slot.bottom() > inner.bottom()) return y;
+        field.render(slot, buf);
+        widget.render(field.inputArea(slot), buf);
+        return y + field.height();
     }
 
     fn renderStatus(self: *Model, area: zui.Rect, buf: *zui.Buffer) void {
@@ -222,17 +664,33 @@ pub fn main(init: std.process.Init) !void {
     try zui.run(Model, &model, .{ .allocator = allocator, .io = init.io });
 }
 
+fn tabByName(name: []const u8) Tab {
+    inline for (@typeInfo(Tab).@"enum".fields) |field| {
+        if (std.mem.eql(u8, name, field.name)) return @enumFromInt(field.value);
+    }
+    return .menu;
+}
+
 fn screenshot(allocator: std.mem.Allocator, io: std.Io, tab_name: []const u8) !void {
     var model = Model.init(allocator);
-    model.tabs.selected = if (std.mem.eql(u8, tab_name, "stock"))
-        @intFromEnum(Tab.stock)
-    else if (std.mem.eql(u8, tab_name, "order"))
-        @intFromEnum(Tab.order)
-    else
-        @intFromEnum(Tab.menu);
+    // A few names aren't tabs but states worth capturing.
+    if (std.mem.eql(u8, tab_name, "quit")) {
+        model.askToQuit();
+    } else if (std.mem.eql(u8, tab_name, "form-errors")) {
+        model.tabs.selected = @intFromEnum(Tab.form);
+        model.focus.set(@intFromEnum(FormField.submit));
+        model.submitForm();
+    } else if (std.mem.eql(u8, tab_name, "form-open")) {
+        model.tabs.selected = @intFromEnum(Tab.form);
+        model.focus.set(@intFromEnum(FormField.table));
+        model.syncFormFocus();
+        model.table_select.openPopup();
+    } else {
+        model.tabs.selected = @intFromEnum(tabByName(tab_name));
+    }
     model.input.focused = model.currentTab() == .order;
 
-    var buffer = try zui.Buffer.init(allocator, zui.Rect.init(0, 0, 54, 14));
+    var buffer = try zui.Buffer.init(allocator, zui.Rect.init(0, 0, 54, 16));
     defer buffer.deinit();
     var frame: zui.Frame = .{ .buffer = &buffer, .area = buffer.area };
     model.view(&frame);
@@ -252,12 +710,12 @@ const testing = std.testing;
 const Harness = zui.testing.Harness(Model);
 
 fn harness(model: *Model) !Harness {
-    return Harness.init(testing.allocator, model, 46, 14);
+    return Harness.init(testing.allocator, model, 46, 18);
 }
 
 test "the menu tab lists items and moves the selection" {
     var model = Model.init(testing.allocator);
-    defer model.input.deinit();
+    defer model.deinit();
 
     var h = try harness(&model);
     defer h.deinit();
@@ -270,9 +728,9 @@ test "the menu tab lists items and moves the selection" {
     try testing.expectEqual(@as(?usize, 0), model.list.selected);
 }
 
-test "tab key cycles between tabs" {
+test "tab key cycles through every tab" {
     var model = Model.init(testing.allocator);
-    defer model.input.deinit();
+    defer model.deinit();
 
     var h = try harness(&model);
     defer h.deinit();
@@ -284,11 +742,21 @@ test "tab key cycles between tabs" {
     try h.expectNotVisible("Okonomiyaki");
     try h.send("\t");
     try h.expectVisible("new order");
+    try h.send("\t");
+    try h.expectVisible("top sellers");
+    try h.send("\t");
+    try h.expectVisible("categories");
+    try h.send("\t");
+    try h.expectVisible("reservation");
+    // Tab moves between fields on the Form tab, so leaving it takes
+    // Ctrl-N — which also wraps back around to the start.
+    _ = h.pressWith(.{ .char = 'n' }, .{ .ctrl = true });
+    try h.expectVisible("Okonomiyaki");
 }
 
 test "typing on the order tab inserts text instead of quitting" {
     var model = Model.init(testing.allocator);
-    defer model.input.deinit();
+    defer model.deinit();
 
     var h = try harness(&model);
     defer h.deinit();
@@ -302,11 +770,7 @@ test "typing on the order tab inserts text instead of quitting" {
 
 test "enter submits an order and clears the field" {
     var model = Model.init(testing.allocator);
-    defer model.input.deinit();
-    // Defers run last-declared-first, so the element frees must be
-    // declared after the list teardown to run before it.
-    defer model.orders.deinit(testing.allocator);
-    defer for (model.orders.items) |o| testing.allocator.free(o);
+    defer model.deinit();
 
     var h = try harness(&model);
     defer h.deinit();
@@ -321,7 +785,7 @@ test "enter submits an order and clears the field" {
 
 test "the cursor sits in the input only on the order tab" {
     var model = Model.init(testing.allocator);
-    defer model.input.deinit();
+    defer model.deinit();
 
     var h = try harness(&model);
     defer h.deinit();
@@ -334,7 +798,7 @@ test "the cursor sits in the input only on the order tab" {
 
 test "ctrl-c quits from any tab, including mid-typing" {
     var model = Model.init(testing.allocator);
-    defer model.input.deinit();
+    defer model.deinit();
 
     var h = try harness(&model);
     defer h.deinit();
@@ -345,28 +809,140 @@ test "ctrl-c quits from any tab, including mid-typing" {
     try h.expectQuit();
 }
 
-test "q quits from the menu tab but not the order tab" {
-    var menu_model = Model.init(testing.allocator);
-    defer menu_model.input.deinit();
-    var menu_h = try harness(&menu_model);
-    defer menu_h.deinit();
+test "q opens a confirm dialog rather than quitting outright" {
+    var model = Model.init(testing.allocator);
+    defer model.deinit();
 
-    try menu_h.send("q");
-    try menu_h.expectQuit();
+    var h = try harness(&model);
+    defer h.deinit();
 
-    var order_model = Model.init(testing.allocator);
-    defer order_model.input.deinit();
-    var order_h = try harness(&order_model);
-    defer order_h.deinit();
+    try h.send("q");
+    try h.expectStillRunning();
+    try h.expectVisible("Leave without ordering?");
 
-    try order_h.send("\t\tq");
-    try order_h.expectStillRunning();
-    try testing.expectEqualStrings("q", order_model.input.text());
+    // "No" is preselected, so Enter dismisses the dialog.
+    try h.send("\r");
+    try h.expectStillRunning();
+    try h.expectNotVisible("Leave without ordering?");
+}
+
+test "choosing Yes in the dialog quits" {
+    var model = Model.init(testing.allocator);
+    defer model.deinit();
+
+    var h = try harness(&model);
+    defer h.deinit();
+
+    try h.send("q");
+    _ = h.press(.left); // move from "No" to "Yes"
+    try h.send("\r");
+    try h.expectQuit();
+}
+
+test "the dialog is modal and swallows navigation keys" {
+    var model = Model.init(testing.allocator);
+    defer model.deinit();
+
+    var h = try harness(&model);
+    defer h.deinit();
+
+    try h.send("q");
+    // Tab would normally switch tabs; the dialog absorbs it.
+    try h.send("\tjjj");
+    try h.expectVisible("Leave without ordering?");
+    try testing.expectEqual(@as(usize, 0), model.tabs.selected);
+    try testing.expectEqual(@as(?usize, 0), model.list.selected);
+}
+
+test "escape dismisses the dialog" {
+    var model = Model.init(testing.allocator);
+    defer model.deinit();
+
+    var h = try harness(&model);
+    defer h.deinit();
+
+    try h.send("q");
+    _ = h.press(.escape);
+    try h.expectNotVisible("Leave without ordering?");
+    try h.expectStillRunning();
+}
+
+test "the setup tree folds and unfolds" {
+    var model = Model.init(testing.allocator);
+    defer model.deinit();
+
+    var h = try harness(&model);
+    defer h.deinit();
+
+    try h.send("\t\t\t\t"); // to the Setup tab
+    // "Mains" starts expanded, so its children are on screen.
+    try h.expectVisible("Ramen");
+    try h.send(" "); // collapse the selected root
+    try h.expectNotVisible("Ramen");
+    try h.send(" "); // and back
+    try h.expectVisible("Ramen");
+}
+
+test "number keys toggle the setup checkboxes" {
+    var model = Model.init(testing.allocator);
+    defer model.deinit();
+
+    var h = try harness(&model);
+    defer h.deinit();
+
+    try h.send("\t\t\t\t");
+    try testing.expect(model.options[1].checked == false);
+    try h.send("2");
+    try testing.expect(model.options[1].checked);
+    try h.send("2");
+    try testing.expect(!model.options[1].checked);
+}
+
+test "left and right change the portion radio group" {
+    var model = Model.init(testing.allocator);
+    defer model.deinit();
+
+    var h = try harness(&model);
+    defer h.deinit();
+
+    try h.send("\t\t\t\t");
+    try testing.expectEqual(@as(usize, 1), model.portion.selected);
+    _ = h.press(.right);
+    try testing.expectEqual(@as(usize, 2), model.portion.selected);
+    _ = h.press(.left);
+    _ = h.press(.left);
+    try testing.expectEqual(@as(usize, 0), model.portion.selected);
+}
+
+test "the stats tab draws its charts" {
+    var model = Model.init(testing.allocator);
+    defer model.deinit();
+
+    var h = try harness(&model);
+    defer h.deinit();
+
+    try h.send("\t\t\t");
+    try h.expectVisible("trend");
+    try h.expectVisible("covers/hr");
+    try h.expectVisible("Ramen"); // top-sellers bar label
+    try h.expectVisible("68%"); // the line gauge
+}
+
+test "key hints follow the active tab" {
+    var model = Model.init(testing.allocator);
+    defer model.deinit();
+
+    var h = try harness(&model);
+    defer h.deinit();
+
+    try h.expectVisible("switch");
+    try h.send("\t\t\t\t");
+    try h.expectVisible("fold");
 }
 
 test "the spinner advances on tick events" {
     var model = Model.init(testing.allocator);
-    defer model.input.deinit();
+    defer model.deinit();
 
     var h = try harness(&model);
     defer h.deinit();
@@ -376,15 +952,216 @@ test "the spinner advances on tick events" {
     try testing.expect(!std.mem.eql(u8, first, model.spinner.currentFrame()));
 }
 
-test "the app still renders in a very small terminal" {
+test "every tab still renders in a very small terminal" {
     var model = Model.init(testing.allocator);
-    defer model.input.deinit();
+    defer model.deinit();
 
-    var h = try Harness.init(testing.allocator, &model, 8, 4);
+    var h = try Harness.init(testing.allocator, &model, 8, 5);
     defer h.deinit();
 
     // Mostly a check that nothing panics or writes out of bounds.
-    h.render();
+    for (0..5) |_| {
+        h.render();
+        _ = h.press(.tab);
+    }
     _ = try h.resize(1, 1);
+    for (0..5) |_| {
+        h.render();
+        _ = h.press(.tab);
+    }
+}
+
+test "tab moves between form fields instead of switching tabs" {
+    var model = Model.init(testing.allocator);
+    defer model.deinit();
+
+    var h = try harness(&model);
+    defer h.deinit();
+
+    // One shift-tab wraps from Menu round to Form; any more would move
+    // focus backwards *within* the form.
+    try h.send("\x1b[Z");
+    try h.expectVisible("reservation");
+
+    try testing.expect(model.name.focused);
+    try h.send("\t");
+    try testing.expect(!model.name.focused);
+    try testing.expect(model.password.focused);
+
+    // Shift-Tab goes back.
+    try h.send("\x1b[Z");
+    try testing.expect(model.name.focused);
+}
+
+test "typing fills the focused field only" {
+    var model = Model.init(testing.allocator);
+    defer model.deinit();
+
+    var h = try harness(&model);
+    defer h.deinit();
+
+    model.tabs.selected = @intFromEnum(Tab.form);
+    try h.send("Ada");
+    try testing.expectEqualStrings("Ada", model.name.text());
+    try testing.expectEqualStrings("", model.password.text());
+
+    try h.send("\ts3cret");
+    try testing.expectEqualStrings("Ada", model.name.text());
+    try testing.expectEqualStrings("s3cret", model.password.text());
+}
+
+test "the password field is masked on screen but not in the model" {
+    var model = Model.init(testing.allocator);
+    defer model.deinit();
+
+    var h = try harness(&model);
+    defer h.deinit();
+
+    model.tabs.selected = @intFromEnum(Tab.form);
+    try h.send("\thunter2");
+
+    try testing.expectEqualStrings("hunter2", model.password.text());
+    try h.expectVisible("•••••••");
+    try h.expectNotVisible("hunter2");
+}
+
+test "submitting an incomplete form reports errors" {
+    var model = Model.init(testing.allocator);
+    defer model.deinit();
+
+    var h = try harness(&model);
+    defer h.deinit();
+
+    model.tabs.selected = @intFromEnum(Tab.form);
+    model.focus.set(@intFromEnum(FormField.submit));
+    try h.send("\r");
+
+    try testing.expect(model.name_error != null);
+    try testing.expect(model.password_error != null);
+    try h.expectVisible("Required");
+    try h.expectVisible("At least 6 characters");
+    try h.expectVisible("Check the highlighted fields");
+}
+
+test "a valid form submits cleanly" {
+    var model = Model.init(testing.allocator);
+    defer model.deinit();
+
+    var h = try harness(&model);
+    defer h.deinit();
+
+    model.tabs.selected = @intFromEnum(Tab.form);
+    try h.send("Ada"); // name
+    try h.send("\tlongenough"); // password
+    model.focus.set(@intFromEnum(FormField.submit));
+    try h.send("\r");
+
+    try testing.expect(model.name_error == null);
+    try testing.expect(model.password_error == null);
+    try h.expectVisible("Table booked");
+}
+
+test "the dropdown opens, picks a table and closes" {
+    var model = Model.init(testing.allocator);
+    defer model.deinit();
+
+    var h = try harness(&model);
+    defer h.deinit();
+
+    model.tabs.selected = @intFromEnum(Tab.form);
+    model.focus.set(@intFromEnum(FormField.table));
+    try h.expectVisible("choose...");
+
+    try h.send("\r"); // open
+    try testing.expect(model.table_select.open);
+    try h.expectVisible("Terrace"); // an option only visible while open
+
+    _ = h.press(.down);
+    try h.send("\r"); // commit
+    try testing.expect(!model.table_select.open);
+    try testing.expectEqualStrings("Terrace", model.table_select.value().?);
+    try h.expectNotVisible("Chef's counter");
+}
+
+test "the number and slider fields step with the arrow keys" {
+    var model = Model.init(testing.allocator);
+    defer model.deinit();
+
+    var h = try harness(&model);
+    defer h.deinit();
+
+    model.tabs.selected = @intFromEnum(Tab.form);
+    model.focus.set(@intFromEnum(FormField.guests));
+    _ = h.press(.up);
+    _ = h.press(.up);
+    try testing.expectEqual(@as(i64, 4), model.guests.value);
+
+    model.focus.set(@intFromEnum(FormField.tip));
+    _ = h.press(.right);
+    try testing.expectEqual(@as(i64, 11), model.tip.value);
+    _ = h.press(.home);
+    try testing.expectEqual(@as(i64, 0), model.tip.value);
+}
+
+test "the seating radio and newsletter switch respond to their keys" {
+    var model = Model.init(testing.allocator);
+    defer model.deinit();
+
+    var h = try harness(&model);
+    defer h.deinit();
+
+    model.tabs.selected = @intFromEnum(Tab.form);
+    model.focus.set(@intFromEnum(FormField.seating));
+    _ = h.press(.right);
+    try testing.expectEqual(@as(usize, 1), model.seating.selected);
+    try h.expectVisible("(•) outdoor");
+
+    model.focus.set(@intFromEnum(FormField.newsletter));
+    try h.send(" ");
+    try testing.expect(model.newsletter.on);
+    try h.expectVisible("on");
+}
+
+test "reset clears the form and returns focus to the first field" {
+    var model = Model.init(testing.allocator);
+    defer model.deinit();
+
+    var h = try harness(&model);
+    defer h.deinit();
+
+    model.tabs.selected = @intFromEnum(Tab.form);
+    try h.send("Ada\tpw");
+    model.guests.set(9);
+    model.newsletter.on = true;
+
+    model.focus.set(@intFromEnum(FormField.reset));
+    try h.send("\r");
+
+    try testing.expectEqualStrings("", model.name.text());
+    try testing.expectEqualStrings("", model.password.text());
+    try testing.expectEqual(@as(i64, 2), model.guests.value);
+    try testing.expect(!model.newsletter.on);
+    try testing.expect(model.focus.isAt(@intFromEnum(FormField.name)));
+    try h.expectVisible("Form reset");
+}
+
+test "the cursor follows the focused text field" {
+    var model = Model.init(testing.allocator);
+    defer model.deinit();
+
+    var h = try harness(&model);
+    defer h.deinit();
+
+    model.tabs.selected = @intFromEnum(Tab.form);
+    try h.send("Ada");
+    h.render(); // the cursor is recorded during rendering
+    const on_name = h.cursor;
+    try h.send("\t");
     h.render();
+    const on_password = h.cursor;
+
+    try testing.expect(on_name != null);
+    try testing.expect(on_password != null);
+    // Same column rules, one row further down the form.
+    try testing.expectEqual(on_name.?.y + 1, on_password.?.y);
 }

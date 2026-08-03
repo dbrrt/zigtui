@@ -61,6 +61,28 @@ pub const Rect = struct {
     }
 };
 
+/// A rectangle of the given size centered inside `outer`, clamped to it.
+/// Use this to place popups and dialogs.
+pub fn centered(outer: Rect, width: u16, height: u16) Rect {
+    const w = @min(width, outer.width);
+    const h = @min(height, outer.height);
+    return .{
+        .x = outer.x + (outer.width - w) / 2,
+        .y = outer.y + (outer.height - h) / 2,
+        .width = w,
+        .height = h,
+    };
+}
+
+/// Like `centered`, but sized as a percentage of `outer` (0-100).
+pub fn centeredPercent(outer: Rect, width_pct: u8, height_pct: u8) Rect {
+    return centered(
+        outer,
+        @intCast(@as(u32, outer.width) * @min(width_pct, 100) / 100),
+        @intCast(@as(u32, outer.height) * @min(height_pct, 100) / 100),
+    );
+}
+
 pub const Margin = struct {
     horizontal: u16 = 0,
     vertical: u16 = 0,
@@ -191,6 +213,18 @@ test "split horizontal percentages" {
 
     try std.testing.expectEqual(@as(u16, 30), rects[0].width);
     try std.testing.expectEqual(@as(u16, 70), rects[1].width);
+}
+
+test "centered places a rect in the middle" {
+    const outer = Rect.init(0, 0, 20, 10);
+    try std.testing.expectEqual(Rect.init(5, 3, 10, 4), centered(outer, 10, 4));
+    // Oversized requests are clamped to the outer rect.
+    try std.testing.expectEqual(outer, centered(outer, 999, 999));
+}
+
+test "centeredPercent sizes relative to the outer rect" {
+    const outer = Rect.init(0, 0, 20, 10);
+    try std.testing.expectEqual(Rect.init(5, 3, 10, 4), centeredPercent(outer, 50, 40));
 }
 
 test "inner respects margin" {

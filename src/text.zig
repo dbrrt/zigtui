@@ -185,7 +185,14 @@ pub const WrapIterator = struct {
             return rest[0..nl];
         }
         if (overflow_at) |cut| {
-            // Prefer breaking at the last space; hard-cut a long word.
+            // When the overflowing character is itself a space, the text
+            // before it filled the line exactly — break there rather
+            // than backtracking to an earlier space.
+            if (rest[cut] == ' ') {
+                self.rest = std.mem.trimStart(u8, rest[cut + 1 ..], " ");
+                return rest[0..cut];
+            }
+            // Otherwise prefer the last space; hard-cut a long word.
             if (last_space) |sp| {
                 self.rest = std.mem.trimStart(u8, rest[sp + 1 ..], " ");
                 return rest[0..sp];
@@ -239,6 +246,15 @@ test "wrap hard-breaks a word longer than the width" {
     try std.testing.expectEqualStrings("supercal", it.next().?);
     try std.testing.expectEqualStrings("ifragili", it.next().?);
     try std.testing.expectEqualStrings("stic", it.next().?);
+    try std.testing.expect(it.next() == null);
+}
+
+test "wrap uses the full width when a line ends exactly at the limit" {
+    // "this message" is exactly 12 columns; the following space is the
+    // break, so the line must not backtrack to the earlier space.
+    var it = wrap("this message is here", 12);
+    try std.testing.expectEqualStrings("this message", it.next().?);
+    try std.testing.expectEqualStrings("is here", it.next().?);
     try std.testing.expect(it.next() == null);
 }
 

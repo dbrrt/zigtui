@@ -32,12 +32,18 @@ pub const TextInput = struct {
     /// Only a focused input handles keys and shows a cursor.
     focused: bool = true,
     /// Renders every character as `mask` when set, for password entry.
-    mask: ?u8 = null,
+    /// `initPassword` sets a sensible default.
+    mask: ?u21 = null,
     /// Rejects insertions beyond this many bytes when set.
     max_len: ?usize = null,
 
     pub fn init(allocator: std.mem.Allocator) TextInput {
         return .{ .allocator = allocator };
+    }
+
+    /// A masked field for password entry.
+    pub fn initPassword(allocator: std.mem.Allocator) TextInput {
+        return .{ .allocator = allocator, .mask = '•' };
     }
 
     pub fn deinit(self: *TextInput) void {
@@ -146,9 +152,17 @@ pub const TextInput = struct {
         self.cursor = i;
     }
 
-    /// Columns from the start of the value to the cursor.
+    /// Columns from the start of the value to the cursor. A masked
+    /// field renders one mask glyph per codepoint, so its column count
+    /// follows the mask's width rather than the real characters'.
     fn cursorColumn(self: *const TextInput) u16 {
-        return txt.width(self.value.items[0..self.cursor]);
+        const upto = self.value.items[0..self.cursor];
+        const mask = self.mask orelse return txt.width(upto);
+        const mask_width: u16 = txt.charWidth(mask);
+        var cols: u16 = 0;
+        var it = txt.codepoints(upto);
+        while (it.next()) |_| cols +|= mask_width;
+        return cols;
     }
 
     /// Scrolls so the cursor is visible in a field `width` columns wide.
@@ -184,23 +198,28 @@ pub const TextInput = struct {
 
         buf.fill(.init(area.x, area.y, area.width, 1), " ", self.style);
 
+        // A masked glyph replaces each codepoint, so widths come from
+        // the mask rather than from the underlying text.
+        var mask_bytes: [4]u8 = undefined;
+        var mask_slice: []const u8 = &.{};
+        if (self.mask) |m| {
+            const n = std.unicode.utf8Encode(m, &mask_bytes) catch 0;
+            mask_slice = mask_bytes[0..n];
+        }
+
         // Walk codepoints, skipping those scrolled off to the left.
         var col: u16 = 0;
         var x = area.x;
         var it = txt.codepoints(self.value.items);
         while (it.next()) |c| {
-            const w = txt.charWidth(c.cp);
+            const w: u16 = if (self.mask) |m| txt.charWidth(m) else txt.charWidth(c.cp);
             if (col + w <= self.offset) {
                 col += w;
                 continue;
             }
             if (x >= area.right()) break;
-            if (self.mask) |m| {
-                x += buf.setCell(x, area.y, &.{m}, self.style);
-            } else {
-                if (w == 2 and x + 1 >= area.right()) break;
-                x += buf.setCell(x, area.y, c.bytes, self.style);
-            }
+            if (w == 2 and x + 1 >= area.right()) break;
+            x += buf.setCell(x, area.y, if (mask_slice.len > 0) mask_slice else c.bytes, self.style);
             col += w;
         }
     }
@@ -327,4 +346,31 @@ test "mask hides the value" {
     input.render(buf.area, &buf);
     try testing.expectEqualStrings("*", buf.getCell(0, 0).bytes());
     try testing.expectEqualStrings("*", buf.getCell(1, 0).bytes());
+}
+
+test "a password field masks its value but keeps the real text" {
+    var input = TextInput.initPassword(testing.allocator);
+    defer input.deinit();
+    try input.setText("hunter2");
+
+    var buf = try Buffer.init(testing.allocator, Rect.init(0, 0, 10, 1));
+    defer buf.deinit();
+    input.render(buf.area, &buf);
+
+    try testing.expectEqualStrings("\u{2022}", buf.getCell(0, 0).bytes());
+    try testing.expectEqualStrings("\u{2022}", buf.getCell(6, 0).bytes());
+    try testing.expectEqualStrings(" ", buf.getCell(7, 0).bytes());
+    // The value itself is untouched, so it can still be submitted.
+    try testing.expectEqualStrings("hunter2", input.text());
+}
+
+test "the cursor tracks mask width, not character width" {
+    var input = TextInput.initPassword(testing.allocator);
+    defer input.deinit();
+    // Two wide characters would be four columns unmasked, but the mask
+    // renders one column each.
+    try input.setText("\u{4e16}\u{754c}");
+
+    const pos = input.cursorPosition(.init(0, 0, 10, 1)).?;
+    try testing.expectEqual(@as(u16, 2), pos.x);
 }

@@ -17,7 +17,7 @@ build system from the repository root:
 
 ```sh
 just demo         # or: zig build run
-just test         # or: zig build test — 83 tests
+just test         # or: zig build test — 221 tests
 ```
 
 Note that `zig run src/main.zig` does *not* work: invoking the compiler on a
@@ -79,32 +79,160 @@ readable error naming the missing signature if it doesn't.
 | Module | What's in it |
 | --- | --- |
 | `style.zig` | `Color` (16 ANSI / 256 palette / 24-bit RGB), `Modifier`, `Style` with fluent builders |
-| `geometry.zig` | `Rect`, `Size`, `Margin`, and `split` — constraint layout (`length`, `percentage`, `min`, `fill`) |
+| `geometry.zig` | `Rect`, `Size`, `Margin`, `split` (constraint layout), `centered`/`centeredPercent` for popups |
 | `text.zig` | Character widths (CJK and emoji count as two columns), truncation, word wrapping |
 | `buffer.zig` | `Cell` and `Buffer`: the draw target, plus frame-to-frame diffing |
 | `event.zig` | `Event`, `Key`, and the ANSI escape parser (arrows, function keys, ctrl/alt/shift, UTF-8) |
 | `terminal.zig` | Raw mode, alternate screen, resize detection, cursor control, diff-to-ANSI rendering |
-| `widget/` | `Block`, `Paragraph`, `List`, `Table`, `Tabs`, `TextInput`, `Gauge`, `Scrollbar`, `Spinner` |
+| `widget/` | 28 widgets — see the tables below |
 | `app.zig` | The `run` loop, `Cmd`, `Frame` |
+| `focus.zig` | `Focus`: the ring that decides which form field is active |
 | `testing.zig` | `Harness` for driving a model headlessly, plus `expectRender` for widgets |
 
 ## Widgets
+
+**Containers and text**
 
 | Widget | Notes |
 | --- | --- |
 | `Block` | Border and title; `innerArea` gives the content region. Per-side borders via `sides` |
 | `Paragraph` | Optional word `wrap`, alignment, vertical `scroll`, `lineCount` for sizing |
+| `Clear` | Blanks a region — render before a popup so content beneath doesn't show through |
+| `KeyHints` | The key/description footer; drops a hint whole rather than clipping it |
+
+**Lists and tables**
+
+| Widget | Notes |
+| --- | --- |
 | `List` | Selection highlight, `selectNext`/`selectPrevious`, `scrollToSelected` |
 | `Table` | Header row, per-column `Constraint` widths, selection, header-aware scrolling |
+| `Tree` | Collapsible hierarchy; `toggle`/`expand`/`collapse`, `selectedNode`, indent per depth |
 | `Tabs` | Wrapping `next`/`previous`, stops cleanly when it runs out of width |
-| `TextInput` | Owns its text; UTF-8-safe editing, emacs chords, `mask`, `placeholder`, `max_len` |
-| `Gauge` | Proportional bar, centered label that stays legible across the fill boundary |
 | `Scrollbar` | Track and proportional thumb, vertical or horizontal |
+
+**Form inputs**
+
+| Widget | Notes |
+| --- | --- |
+| `TextInput` | Single line. UTF-8-safe editing, emacs chords, `placeholder`, `max_len` |
+| `TextArea` | Multi-line. Up/down keep the column, per-line home/end, vertical scrolling |
+| `Select` | Dropdown. Opens a scrolling popup that flips above the field when short of room |
+| `NumberInput` | Integer with `min`/`max`/`step`. Arrows step, digits type, Home/End jump |
+| `Slider` | Value along a track, arrows and Page keys, optional readout and suffix |
+| `Checkbox` | Independent boolean; `toggle`, focus marker, `width` for layout |
+| `RadioGroup` | Single choice, vertical or horizontal, wrapping selection |
+| `MultiSelect` | Scrolling checklist with one cursor; Space toggles, `a`/`n` check or clear all |
+| `Switch` | On/off state control; Space toggles, Left/Right set explicitly |
+| `Button` | Focusable and activatable, with a `disabled` state |
+| `Field` | Label, help text, required marker and validation error around any input |
+| `Dialog` | Modal panel: clears, frames, wraps a message, and lays out a button row |
+
+### Building a form
+
+Every input follows the same two conventions, which is what makes them
+composable: a `focused` flag, and a `handleKey` that returns **whether it
+consumed the key**. `Focus` is the ring that drives the first one:
+
+```zig
+focus: zui.Focus = .init(field_count),
+
+// Push the ring's index out to each widget before dispatching.
+fn syncFocus(self: *Model) void {
+    self.name.focused = self.focus.isAt(0);
+    self.password.focused = self.focus.isAt(1);
+}
+
+pub fn update(self: *Model, event: zui.Event) zui.Cmd {
+    self.syncFocus();
+    switch (event) {
+        .key => |key| {
+            // The focused field gets first refusal...
+            if (self.focus.isAt(0) and try self.name.handleKey(key)) return .none;
+            if (self.focus.isAt(1) and try self.password.handleKey(key)) return .none;
+            // ...then Tab moves on. No field consumes Tab, so this always wins.
+            if (self.focus.handleKey(key)) { self.syncFocus(); return .none; }
+        },
+        else => {},
+    }
+    return .none;
+}
+```
+
+`Field` draws the chrome and hands back where the input goes, so validation is
+just a nullable string you set on submit:
+
+```zig
+const field = zui.Field{
+    .label = "Password",
+    .required = true,
+    .label_width = 9,               // gutter layout; omit for a label above
+    .error_message = self.password_error,
+};
+field.render(slot, buf);            // label, required marker, error line
+self.password.render(field.inputArea(slot), buf);
+```
+
+An invalid field colors its label as well as its message, and `field.height()`
+tells you how many rows to reserve — it grows by one when an error appears.
+
+**Passwords** are `TextInput` with a `mask`; `initPassword` sets a sensible one.
+The mask only affects rendering, so `input.text()` still returns the real value,
+and the cursor column follows the mask's width rather than the underlying
+characters'.
+
+```zig
+password: zui.TextInput = .initPassword(allocator),
+```
+
+**Dropdowns** need drawing after everything else, so `Select` splits rendering in
+two: `render` draws the closed field in place, and `renderPopup` draws the open
+list at `popupArea` — call it last, with your other overlays.
+
+**Data display**
+
+| Widget | Notes |
+| --- | --- |
+| `Gauge` | Proportional bar, centered label that stays legible across the fill boundary |
+| `LineGauge` | Single-row progress with an optional label and percentage |
+| `Sparkline` | Compact series in block characters; multi-row, auto or explicit `max` |
+| `BarChart` | Horizontal or vertical labeled bars with eighth-block precision |
+| `Chart` | Braille line plot of a series, auto or explicit `y_bounds` |
+| `Canvas` | The surface `Chart` builds on: `point` and `line` at 2×4 sub-cell resolution |
 | `Spinner` | Frame sets (`dot`, `line`, `bounce`, `pulse`, `points`) advanced by `tick` |
 
 Stateful widgets are plain structs you keep in your model and mutate from
-`update`, then render in `view`. `TextInput` is the only one that allocates, so
-it is the only one with `init`/`deinit`.
+`update`, then render in `view`. `TextInput` and `TextArea` are the only ones
+that allocate, so they are the only ones with `init`/`deinit`.
+
+### Sub-cell rendering
+
+`Sparkline` and `BarChart` use the eighth-block characters, so a bar can end
+part-way through a cell. `Canvas` goes further and uses braille, giving each cell
+a 2×4 grid of dots — eight times the resolution. Dots accumulate straight into
+the buffer (the existing glyph is decoded, the new dot OR'd in, the result
+written back), so plotting needs no scratch allocation:
+
+```zig
+var canvas = zui.Canvas.init(frame.buffer, area);
+canvas.x_bounds = .{ 0, 10 };
+canvas.y_bounds = .{ -1, 1 };
+canvas.line(0, 0, 10, 1);
+```
+
+### Overlays and modals
+
+Widgets draw in call order, so an overlay is just something rendered last.
+`centered` gives you the rectangle, and `Dialog` clears behind itself:
+
+```zig
+if (self.confirm) |dialog| {
+    dialog.render(zui.centered(frame.area, 34, 7), frame.buffer);
+    frame.setCursor(null);          // the modal owns the cursor
+}
+```
+
+Making it modal is your `update`'s job — check for the dialog first and return
+before the rest of your bindings run, as the demo does.
 
 ### Text input and the cursor
 
@@ -222,6 +350,18 @@ Worth knowing before you build on this:
   and no CJK line-breaking rules.
 - **`Table` lays out at most 16 columns** (`Table.max_columns`) so that rendering
   needs no allocator; extra columns are ignored rather than reported.
+- **`Chart` plots one series** with no axes, ticks or legend. `Canvas` underneath
+  it is general, so multiple series means driving it yourself.
+- **`Tree` borrows its nodes mutably** (`expanded` is state), and its indices are
+  into the flattened visible rows — they shift as nodes fold.
+- **`Focus` is an index, not a registry.** It does not know what your fields are,
+  so adding a field means updating both the count and the dispatch — there is no
+  compiler error if you forget one.
+- **Forms have no schema or binding layer.** Validation is you setting
+  `Field.error_message`; there is no rule engine and no cross-field validation.
+- **`NumberInput` is integer-only** (`i64`), with no decimal or thousands
+  formatting.
+- **No mouse**, so `Select`, `Slider` and `Scrollbar` are keyboard-driven only.
 - **POSIX only.** Raw mode and size queries go through `termios` and `ioctl`, so
   Windows needs a separate backend.
 - **The terminal backend is unverified by tests.** Everything above it is covered

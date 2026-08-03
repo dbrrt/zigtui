@@ -6,15 +6,31 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const barchart = @import("barchart.zig");
 const block = @import("block.zig");
+const button = @import("button.zig");
+const canvas = @import("canvas.zig");
+const field = @import("field.zig");
 const gauge = @import("gauge.zig");
+const key_hints = @import("key_hints.zig");
+const line_gauge = @import("line_gauge.zig");
 const list = @import("list.zig");
+const multi_select = @import("multi_select.zig");
+const number_input = @import("number_input.zig");
+const overlay = @import("overlay.zig");
 const paragraph = @import("paragraph.zig");
 const scrollbar = @import("scrollbar.zig");
+const select = @import("select.zig");
+const slider = @import("slider.zig");
+const sparkline = @import("sparkline.zig");
 const spinner = @import("spinner.zig");
+const switch_widget = @import("switch.zig");
 const table = @import("table.zig");
 const tabs = @import("tabs.zig");
+const text_area = @import("text_area.zig");
 const text_input = @import("text_input.zig");
+const toggle = @import("toggle.zig");
+const tree = @import("tree.zig");
 
 pub const Block = block.Block;
 pub const BorderSet = block.BorderSet;
@@ -30,16 +46,54 @@ pub const Table = table.Table;
 pub const TextInput = text_input.TextInput;
 pub const Scrollbar = scrollbar.Scrollbar;
 pub const Spinner = spinner.Spinner;
+pub const Sparkline = sparkline.Sparkline;
+pub const BarChart = barchart.BarChart;
+pub const Bar = barchart.Bar;
+pub const LineGauge = line_gauge.LineGauge;
+pub const Canvas = canvas.Canvas;
+pub const Chart = canvas.Chart;
+pub const Tree = tree.Tree;
+pub const TreeNode = tree.TreeNode;
+pub const Checkbox = toggle.Checkbox;
+pub const RadioGroup = toggle.RadioGroup;
+pub const Clear = overlay.Clear;
+pub const Dialog = overlay.Dialog;
+pub const KeyHints = key_hints.KeyHints;
+pub const Hint = key_hints.Hint;
+pub const TextArea = text_area.TextArea;
+pub const Button = button.Button;
+pub const Switch = switch_widget.Switch;
+pub const Select = select.Select;
+pub const NumberInput = number_input.NumberInput;
+pub const Slider = slider.Slider;
+pub const MultiSelect = multi_select.MultiSelect;
+pub const Field = field.Field;
 pub const SpinnerFrames = spinner.Frames;
 
 test {
+    _ = barchart;
     _ = block;
+    _ = button;
+    _ = canvas;
+    _ = field;
     _ = gauge;
+    _ = key_hints;
+    _ = line_gauge;
     _ = list;
+    _ = multi_select;
+    _ = number_input;
+    _ = overlay;
     _ = paragraph;
     _ = scrollbar;
+    _ = select;
+    _ = slider;
+    _ = sparkline;
     _ = spinner;
+    _ = switch_widget;
     _ = table;
     _ = tabs;
+    _ = text_area;
     _ = text_input;
+    _ = toggle;
+    _ = tree;
 }

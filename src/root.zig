@@ -26,6 +26,8 @@ pub const Margin = geometry.Margin;
 pub const Direction = geometry.Direction;
 pub const Constraint = geometry.Constraint;
 pub const split = geometry.split;
+pub const centered = geometry.centered;
+pub const centeredPercent = geometry.centeredPercent;
 
 // Text measurement and wrapping
 pub const text = @import("text.zig");
@@ -60,6 +62,32 @@ pub const TextInput = widget.TextInput;
 pub const Scrollbar = widget.Scrollbar;
 pub const Spinner = widget.Spinner;
 pub const SpinnerFrames = widget.SpinnerFrames;
+pub const Sparkline = widget.Sparkline;
+pub const BarChart = widget.BarChart;
+pub const Bar = widget.Bar;
+pub const LineGauge = widget.LineGauge;
+pub const Canvas = widget.Canvas;
+pub const Chart = widget.Chart;
+pub const Tree = widget.Tree;
+pub const TreeNode = widget.TreeNode;
+pub const Checkbox = widget.Checkbox;
+pub const RadioGroup = widget.RadioGroup;
+pub const Clear = widget.Clear;
+pub const Dialog = widget.Dialog;
+pub const KeyHints = widget.KeyHints;
+pub const Hint = widget.Hint;
+pub const TextArea = widget.TextArea;
+pub const Button = widget.Button;
+pub const Switch = widget.Switch;
+pub const Select = widget.Select;
+pub const NumberInput = widget.NumberInput;
+pub const Slider = widget.Slider;
+pub const MultiSelect = widget.MultiSelect;
+pub const Field = widget.Field;
+
+// Focus management for forms
+pub const focus = @import("focus.zig");
+pub const Focus = focus.Focus;
 
 // App runtime
 pub const app = @import("app.zig");
