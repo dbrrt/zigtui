@@ -1,0 +1,10 @@
+# Zig build artifacts and local cache
+.zig-cache/
+zig-out/
+
+# Older Zig layouts, in case of a toolchain downgrade
+zig-cache/
+
+# Editor and OS noise
+*.swp
+.DS_Store
