@@ -25,6 +25,9 @@
 //!
 //! try zui.run(Model, &model, .{ .allocator = gpa, .io = io });
 //! ```
+//!
+//! To test a model without a terminal, drive it with `zui.testing.Harness`
+//! instead of `run`.
 
 const std = @import("std");
 const Io = std.Io;
@@ -46,10 +49,17 @@ pub const Cmd = enum {
     quit,
 };
 
-/// Passed to `view`: the buffer to draw into and the full screen area.
+/// Passed to `view`: the buffer to draw into and the screen area.
 pub const Frame = struct {
     buffer: *Buffer,
     area: geometry.Rect,
+    /// Where to park the terminal cursor, or null to keep it hidden.
+    /// Widgets like `TextInput` supply this via `cursorPosition`.
+    cursor: ?geometry.Position = null,
+
+    pub fn setCursor(self: *Frame, pos: ?geometry.Position) void {
+        self.cursor = pos;
+    }
 };
 
 pub const RunOptions = struct {
@@ -59,30 +69,30 @@ pub const RunOptions = struct {
     tick_ms: i32 = 100,
 };
 
+/// Compile-time check that a model can drive the runtime. Called by
+/// both `run` and the test harness so they reject the same types.
+pub fn assertIsModel(comptime Model: type) void {
+    if (!std.meta.hasFn(Model, "update"))
+        @compileError(@typeName(Model) ++ " is missing `pub fn update(self: *" ++
+            @typeName(Model) ++ ", event: zui.Event) zui.Cmd`");
+    if (!std.meta.hasFn(Model, "view"))
+        @compileError(@typeName(Model) ++ " is missing `pub fn view(self: *" ++
+            @typeName(Model) ++ ", frame: *zui.Frame) void`");
+}
+
 /// Runs the application until an `update` returns `.quit`.
-///
-/// `Model` must declare:
-/// - `pub fn update(self: *Model, event: Event) Cmd`
-/// - `pub fn view(self: *Model, frame: *Frame) void`
 pub fn run(comptime Model: type, model: *Model, options: RunOptions) !void {
-    comptime {
-        if (!std.meta.hasFn(Model, "update"))
-            @compileError(@typeName(Model) ++ " is missing `pub fn update(self: *" ++
-                @typeName(Model) ++ ", event: zui.Event) zui.Cmd`");
-        if (!std.meta.hasFn(Model, "view"))
-            @compileError(@typeName(Model) ++ " is missing `pub fn view(self: *" ++
-                @typeName(Model) ++ ", frame: *zui.Frame) void`");
-    }
+    comptime assertIsModel(Model);
 
     var terminal = try Terminal.init(options.allocator, options.io);
     defer terminal.deinit();
 
     try terminal.enter();
-    // Restore the terminal even when `view`/`update` fail, so the
-    // error trace prints on a sane screen.
+    // Restore the terminal even when `view`/`update` fail, so the error
+    // trace prints on a sane screen.
     errdefer terminal.exit() catch {};
 
-    var input_buf: [256]u8 = undefined;
+    var input_buf: [1024]u8 = undefined;
     var pending: usize = 0;
 
     main_loop: while (true) {
@@ -93,19 +103,19 @@ pub fn run(comptime Model: type, model: *Model, options: RunOptions) !void {
             .area = .{ .width = sz.width, .height = sz.height },
         };
         model.view(&frame);
-        try terminal.draw();
+        try terminal.draw(frame.cursor);
 
         // 2. Wait for input (or tick).
         const n = try terminal.pollInput(input_buf[pending..], options.tick_ms);
         pending += n;
 
-        // 3. Resize detection (polled; also covers SIGWINCH-less terminals).
+        // 3. Resize detection (polled, so it lands on the next tick).
         if (try terminal.checkResize()) |new_size| {
-            if (dispatch(Model, model, .{ .resize = new_size }) == .quit) break;
+            if (model.update(.{ .resize = new_size }) == .quit) break;
         }
 
         if (n == 0) {
-            if (dispatch(Model, model, .tick) == .quit) break;
+            if (model.update(.tick) == .quit) break;
             continue;
         }
 
@@ -116,14 +126,16 @@ pub fn run(comptime Model: type, model: *Model, options: RunOptions) !void {
             if (result.consumed == 0) break; // incomplete sequence, read more
             start += result.consumed;
             if (result.event) |ev| {
-                if (dispatch(Model, model, ev) == .quit) break :main_loop;
+                if (model.update(ev) == .quit) break :main_loop;
             }
         }
+
+        // Retain the incomplete tail for the next read.
         std.mem.copyForwards(u8, &input_buf, input_buf[start..pending]);
         pending -= start;
-    }
-}
 
-fn dispatch(comptime Model: type, model: *Model, event: Event) Cmd {
-    return model.update(event);
+        // A full buffer that parsed nothing means the tail is garbage
+        // rather than a partial sequence; drop it instead of wedging.
+        if (pending == input_buf.len) pending = 0;
+    }
 }

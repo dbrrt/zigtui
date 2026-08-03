@@ -23,6 +23,7 @@ pub const Terminal = struct {
     stdout_writer: Io.File.Writer,
     write_buffer: []u8,
     orig_termios: ?posix.termios = null,
+    cursor_visible: bool = false,
     /// The frame being composed (widgets draw here).
     current: Buffer,
     /// What is on screen right now (diff target).
@@ -136,23 +137,31 @@ pub const Terminal = struct {
 
     /// Flushes the difference between the composed frame and the screen,
     /// then swaps buffers and clears the new frame.
-    pub fn draw(self: *Terminal) !void {
+    ///
+    /// `cursor` positions the hardware cursor and makes it visible; pass
+    /// null to keep it hidden (the usual case for non-input UIs).
+    pub fn draw(self: *Terminal, cursor: ?geometry.Position) !void {
         const w = self.writer();
 
         const Emitter = struct {
             w: *Io.Writer,
             last_style: ?Style = null,
-            last_pos: ?geometry.Position = null,
+            /// Column the terminal cursor sits at after the last write.
+            next_x: ?geometry.Position = null,
 
             fn emit(ctx: *@This(), change: Buffer.Change) anyerror!void {
-                // Only move the cursor when the cell isn't adjacent.
-                const adjacent = if (ctx.last_pos) |p|
-                    change.y == p.y and change.x == p.x + 1
+                // The placeholder under a wide glyph's right half must not
+                // be printed; the glyph itself already covered that column.
+                if (change.cell.width == 0) return;
+
+                // Skip the cursor-move sequence when the terminal cursor
+                // already sits where this cell goes.
+                const adjacent = if (ctx.next_x) |p|
+                    change.y == p.y and change.x == p.x
                 else
                     false;
                 if (!adjacent)
                     try ctx.w.print("\x1b[{d};{d}H", .{ change.y + 1, change.x + 1 });
-                ctx.last_pos = .{ .x = change.x, .y = change.y };
 
                 const st = change.cell.style;
                 if (ctx.last_style == null or !ctx.last_style.?.eql(st)) {
@@ -160,12 +169,26 @@ pub const Terminal = struct {
                     ctx.last_style = st;
                 }
                 try ctx.w.writeAll(change.cell.bytes());
+                // Printing advances the cursor by the glyph's width.
+                ctx.next_x = .{ .x = change.x + change.cell.width, .y = change.y };
             }
         };
 
         var emitter: Emitter = .{ .w = w };
         try self.current.diff(&self.previous, &emitter, Emitter.emit);
         try w.writeAll("\x1b[0m");
+
+        if (cursor) |pos| {
+            try w.print("\x1b[{d};{d}H", .{ pos.y + 1, pos.x + 1 });
+            if (!self.cursor_visible) {
+                try w.writeAll("\x1b[?25h");
+                self.cursor_visible = true;
+            }
+        } else if (self.cursor_visible) {
+            try w.writeAll("\x1b[?25l");
+            self.cursor_visible = false;
+        }
+
         try w.flush();
 
         // Swap: current becomes the on-screen state, old previous is reused.

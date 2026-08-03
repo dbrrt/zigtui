@@ -1,156 +1,390 @@
-//! Demo application: a counter and a scrollable list, showing the
-//! Elm-architecture API. Run with `zig build run`.
+//! Demo application showing tabs, a list, a table and a text input.
+//! Run with `just demo` (or `zig build run`).
 
 const std = @import("std");
 const zui = @import("zui");
 
-const items = [_][]const u8{
+const menu_items = [_][]const u8{
     "Ramen",      "Tomato Soup", "Hamburgers", "Cheeseburgers",
     "Currywurst", "Okonomiyaki", "Pasta",      "Fillet Mignon",
     "Caviar",     "Just Wine",   "Sushi",      "Pierogi",
     "Falafel",    "Pho",         "Bibimbap",   "Tacos",
 };
 
+const stock_rows = [_][]const []const u8{
+    &.{ "Ramen", "12", "¥800" },
+    &.{ "Pasta", "31", "€9.50" },
+    &.{ "Tacos", "0", "$3.00" },
+    &.{ "Sushi", "7", "¥1200" },
+    &.{ "Pho", "19", "₫45000" },
+};
+
+const Tab = enum(usize) { menu = 0, stock = 1, order = 2 };
+
 const Model = struct {
-    list: zui.List = .{ .items = &items, .selected = 0 },
-    ticks: u64 = 0,
+    tabs: zui.Tabs = .{ .titles = &.{ "Menu", "Stock", "Order" } },
+    list: zui.List = .{ .items = &menu_items, .selected = 0 },
+    table: zui.Table = .{
+        .header = &.{ "item", "qty", "price" },
+        .rows = &stock_rows,
+        .widths = &.{ .fill, .{ .length = 5 }, .{ .length = 8 } },
+        .selected = 0,
+    },
+    input: zui.TextInput,
+    spinner: zui.Spinner = .{ .frames = .dot },
+    orders: std.ArrayList([]const u8) = .empty,
+    allocator: std.mem.Allocator,
+    status: []const u8 = "",
+
+    fn init(allocator: std.mem.Allocator) Model {
+        return .{ .input = .init(allocator), .allocator = allocator };
+    }
+
+    fn currentTab(self: *const Model) Tab {
+        return @enumFromInt(self.tabs.selected);
+    }
 
     pub fn update(self: *Model, event: zui.Event) zui.Cmd {
         switch (event) {
-            .key => |key| {
-                if (key.matches('q', .{}) or key.matches('c', .{ .ctrl = true }))
-                    return .quit;
-                const sel = self.list.selected orelse 0;
-                if (key.is(.up) or key.matches('k', .{})) {
-                    self.list.selected = sel -| 1;
-                } else if (key.is(.down) or key.matches('j', .{})) {
-                    self.list.selected = @min(sel + 1, items.len - 1);
-                }
-            },
-            .tick => self.ticks += 1,
+            .tick => self.spinner.tick(),
             .resize => {},
+            .key => |key| return self.onKey(key),
         }
         return .none;
+    }
+
+    fn onKey(self: *Model, key: zui.Key) zui.Cmd {
+        // Ctrl-C always quits, even mid-typing.
+        if (key.matches('c', .{ .ctrl = true })) return .quit;
+
+        // On the Order tab the input gets first refusal on every key, so
+        // that typing "q" inserts a character instead of quitting.
+        if (self.currentTab() == .order) {
+            if (self.input.handleKey(key) catch false) return .none;
+            if (key.is(.enter)) {
+                self.submitOrder();
+                return .none;
+            }
+        } else {
+            if (key.matches('q', .{})) return .quit;
+        }
+
+        if (key.is(.tab)) {
+            if (key.mods.shift) self.tabs.previous() else self.tabs.next();
+            self.input.focused = self.currentTab() == .order;
+            return .none;
+        }
+        if (key.is(.escape)) return .quit;
+
+        switch (self.currentTab()) {
+            .menu => {
+                if (key.is(.up) or key.matches('k', .{})) self.list.selectPrevious();
+                if (key.is(.down) or key.matches('j', .{})) self.list.selectNext();
+            },
+            .stock => {
+                if (key.is(.up) or key.matches('k', .{})) self.table.selectPrevious();
+                if (key.is(.down) or key.matches('j', .{})) self.table.selectNext();
+            },
+            .order => {},
+        }
+        return .none;
+    }
+
+    fn submitOrder(self: *Model) void {
+        const value = self.input.text();
+        if (value.len == 0) {
+            self.status = "Type something first";
+            return;
+        }
+        const owned = self.allocator.dupe(u8, value) catch {
+            self.status = "Out of memory";
+            return;
+        };
+        self.orders.append(self.allocator, owned) catch {
+            self.status = "Out of memory";
+            return;
+        };
+        self.input.clear();
+        self.status = "Order added";
     }
 
     pub fn view(self: *Model, frame: *zui.Frame) void {
         const buf = frame.buffer;
 
-        // Layout: header (3), list (rest), gauge (3), footer (1).
-        var areas_buf: [4]zui.Rect = undefined;
-        var fba_buf: [256]u8 = undefined;
-        var fba = std.heap.FixedBufferAllocator.init(&fba_buf);
-        const areas = zui.split(fba.allocator(), frame.area, .vertical, &.{
-            .{ .length = 3 },
-            .fill,
-            .{ .length = 3 },
-            .{ .length = 1 },
-        }) catch &areas_buf;
+        var scratch: [512]u8 = undefined;
+        var fba = std.heap.FixedBufferAllocator.init(&scratch);
+        const rows = zui.split(fba.allocator(), frame.area, .vertical, &.{
+            .{ .length = 1 }, // tab bar
+            .fill, // body
+            .{ .length = 1 }, // status
+            .{ .length = 1 }, // help
+        }) catch return;
 
-        // Header
-        const header = zui.Block{
-            .title = " zui demo ",
-            .borders = .rounded,
-            .title_style = zui.Style.default.withBold().withFg(.cyan),
-        };
-        header.render(areas[0], buf);
-        const title = zui.Paragraph{
-            .text = "What should we have for dinner?",
-            .alignment = .center,
-            .style = zui.Style.default.withItalic(),
-        };
-        title.render(header.innerArea(areas[0]), buf);
+        self.tabs.render(rows[0], buf);
+        self.renderBody(rows[1], frame);
+        self.renderStatus(rows[2], buf);
 
-        // List
-        const list_block = zui.Block{ .title = " menu ", .borders = .plain };
-        list_block.render(areas[1], buf);
-        const list_area = list_block.innerArea(areas[1]);
-        self.list.selected_style = zui.Style.default.withBold().withFg(.black).withBg(.cyan);
-        self.list.scrollToSelected(list_area.height);
-        self.list.render(list_area, buf);
-
-        // Gauge showing selection progress through the list.
-        const gauge_block = zui.Block{ .title = " progress ", .borders = .plain };
-        gauge_block.render(areas[2], buf);
-        const sel = self.list.selected orelse 0;
-        const gauge = zui.Gauge{
-            .ratio = @as(f32, @floatFromInt(sel + 1)) / @as(f32, @floatFromInt(items.len)),
-            .filled_style = zui.Style.default.withBg(.green).withFg(.black),
-        };
-        gauge.render(gauge_block.innerArea(areas[2]), buf);
-
-        // Footer
-        const footer = zui.Paragraph{
-            .text = "j/k or ↑/↓ to move · q to quit",
+        const help = zui.Paragraph{
+            .content = switch (self.currentTab()) {
+                .order => "type to edit · enter to add · tab to switch · ctrl-c to quit",
+                else => "j/k or ↑/↓ to move · tab to switch · q to quit",
+            },
             .alignment = .center,
             .style = zui.Style.default.withDim(),
         };
-        footer.render(areas[3], buf);
+        help.render(rows[3], buf);
+    }
+
+    fn renderBody(self: *Model, area: zui.Rect, frame: *zui.Frame) void {
+        const buf = frame.buffer;
+        switch (self.currentTab()) {
+            .menu => {
+                const block = zui.Block{ .title = " menu ", .borders = .rounded };
+                block.render(area, buf);
+                var inner = block.innerArea(area);
+
+                // Reserve the last column for the scrollbar.
+                const bar = zui.Rect.init(inner.right() -| 1, inner.y, 1, inner.height);
+                inner.width -|= 1;
+
+                self.list.scrollToSelected(inner.height);
+                self.list.selected_style = zui.Style.default
+                    .withBold().withFg(.black).withBg(.cyan);
+                self.list.render(inner, buf);
+
+                const scrollbar = zui.Scrollbar{
+                    .total = menu_items.len,
+                    .offset = self.list.offset,
+                };
+                scrollbar.render(bar, buf);
+            },
+            .stock => {
+                const block = zui.Block{ .title = " stock ", .borders = .rounded };
+                block.render(area, buf);
+                const inner = block.innerArea(area);
+                self.table.scrollToSelected(inner.height);
+                self.table.render(inner, buf);
+            },
+            .order => self.renderOrderTab(area, frame),
+        }
+    }
+
+    fn renderOrderTab(self: *Model, area: zui.Rect, frame: *zui.Frame) void {
+        const buf = frame.buffer;
+
+        var scratch: [256]u8 = undefined;
+        var fba = std.heap.FixedBufferAllocator.init(&scratch);
+        const parts = zui.split(fba.allocator(), area, .vertical, &.{
+            .{ .length = 3 },
+            .fill,
+        }) catch return;
+
+        const field_block = zui.Block{ .title = " new order ", .borders = .rounded };
+        field_block.render(parts[0], buf);
+        const field = field_block.innerArea(parts[0]);
+
+        self.input.placeholder = "what would you like?";
+        self.input.scrollToCursor(field.width);
+        self.input.render(field, buf);
+        // Park the terminal cursor in the field so typing feels native.
+        frame.setCursor(self.input.cursorPosition(field));
+
+        const list_block = zui.Block{ .title = " placed ", .borders = .rounded };
+        list_block.render(parts[1], buf);
+        // No selection here, so this is a plain list; `highlight_symbol`
+        // would only ever draw on a selected row.
+        const placed = zui.List{ .items = self.orders.items, .highlight_symbol = "" };
+        placed.render(list_block.innerArea(parts[1]), buf);
+    }
+
+    fn renderStatus(self: *Model, area: zui.Rect, buf: *zui.Buffer) void {
+        // The spinner shows the event loop is alive.
+        self.spinner.label = if (self.status.len > 0) self.status else "idle";
+        self.spinner.style = zui.Style.default.withFg(.cyan);
+        self.spinner.render(area, buf);
     }
 };
 
 pub fn main(init: std.process.Init) !void {
-    var model: Model = .{};
-    try zui.run(Model, &model, .{
-        .allocator = init.arena.allocator(),
-        .io = init.io,
-    });
-}
+    const allocator = init.arena.allocator();
+    const args = try init.minimal.args.toSlice(allocator);
 
-/// Renders the demo into an off-screen buffer and returns the plain text
-/// of one row, so the view can be asserted on without a terminal.
-fn rowText(buf: *const zui.Buffer, y: u16, out: []u8) []const u8 {
-    var len: usize = 0;
-    var x: u16 = 0;
-    while (x < buf.area.width) : (x += 1) {
-        const bytes = buf.getCell(x, y).bytes();
-        @memcpy(out[len..][0..bytes.len], bytes);
-        len += bytes.len;
+    // `--screenshot [tab]` renders a single frame as plain text and
+    // exits. It needs no TTY, so it works piped or in CI.
+    for (args[1..]) |arg| {
+        if (std.mem.eql(u8, arg, "--screenshot")) {
+            const tab = if (args.len > 2) args[2] else "menu";
+            return screenshot(allocator, init.io, tab);
+        }
     }
-    return std.mem.trimEnd(u8, out[0..len], " ");
+
+    var model = Model.init(allocator);
+    try zui.run(Model, &model, .{ .allocator = allocator, .io = init.io });
 }
 
-test "demo view renders header, list and footer" {
-    var buf = try zui.Buffer.init(std.testing.allocator, zui.Rect.init(0, 0, 80, 24));
-    defer buf.deinit();
+fn screenshot(allocator: std.mem.Allocator, io: std.Io, tab_name: []const u8) !void {
+    var model = Model.init(allocator);
+    model.tabs.selected = if (std.mem.eql(u8, tab_name, "stock"))
+        @intFromEnum(Tab.stock)
+    else if (std.mem.eql(u8, tab_name, "order"))
+        @intFromEnum(Tab.order)
+    else
+        @intFromEnum(Tab.menu);
+    model.input.focused = model.currentTab() == .order;
 
-    var model: Model = .{};
-    var frame: zui.Frame = .{ .buffer = &buf, .area = buf.area };
+    var buffer = try zui.Buffer.init(allocator, zui.Rect.init(0, 0, 54, 14));
+    defer buffer.deinit();
+    var frame: zui.Frame = .{ .buffer = &buffer, .area = buffer.area };
     model.view(&frame);
 
-    var line: [512]u8 = undefined;
-    try std.testing.expect(std.mem.indexOf(u8, rowText(&buf, 0, &line), "zui demo") != null);
-    try std.testing.expect(std.mem.indexOf(u8, rowText(&buf, 1, &line), "dinner?") != null);
-    // First menu item sits inside the list block, one row below its border.
-    try std.testing.expect(std.mem.indexOf(u8, rowText(&buf, 4, &line), "Ramen") != null);
-    try std.testing.expect(std.mem.indexOf(u8, rowText(&buf, 23, &line), "q to quit") != null);
+    const art = try zui.testing.dump(allocator, &buffer);
+    var out_buf: [8 * 1024]u8 = undefined;
+    var stdout: std.Io.File.Writer = .init(.stdout(), io, &out_buf);
+    try stdout.interface.print("{s}\n", .{art});
+    try stdout.interface.flush();
 }
 
-test "demo navigation moves and clamps the selection" {
-    var model: Model = .{};
+// ---------------------------------------------------------------------
+// Tests: the whole app is driven through the harness, no terminal needed.
+// ---------------------------------------------------------------------
 
-    try std.testing.expectEqual(@as(?usize, 0), model.list.selected);
-    // Up at the top stays put (saturating), down advances.
-    try std.testing.expectEqual(zui.Cmd.none, model.update(.{ .key = .{ .code = .up } }));
-    try std.testing.expectEqual(@as(?usize, 0), model.list.selected);
-    _ = model.update(.{ .key = .{ .code = .down } });
-    _ = model.update(.{ .key = .{ .code = .{ .char = 'j' } } });
-    try std.testing.expectEqual(@as(?usize, 2), model.list.selected);
+const testing = std.testing;
+const Harness = zui.testing.Harness(Model);
 
-    // Down past the end clamps to the last item.
-    for (0..items.len * 2) |_| _ = model.update(.{ .key = .{ .code = .down } });
-    try std.testing.expectEqual(@as(?usize, items.len - 1), model.list.selected);
-
-    // Both quit bindings work.
-    try std.testing.expectEqual(zui.Cmd.quit, model.update(.{ .key = .{ .code = .{ .char = 'q' } } }));
-    try std.testing.expectEqual(zui.Cmd.quit, model.update(.{
-        .key = .{ .code = .{ .char = 'c' }, .mods = .{ .ctrl = true } },
-    }));
+fn harness(model: *Model) !Harness {
+    return Harness.init(testing.allocator, model, 46, 14);
 }
 
-test "selected item scrolls into view in a short list area" {
-    var model: Model = .{};
-    model.list.selected = items.len - 1;
-    model.list.scrollToSelected(5);
-    try std.testing.expectEqual(items.len - 5, model.list.offset);
+test "the menu tab lists items and moves the selection" {
+    var model = Model.init(testing.allocator);
+    defer model.input.deinit();
+
+    var h = try harness(&model);
+    defer h.deinit();
+
+    try h.expectVisible("Ramen");
+    try h.send("jj");
+    try testing.expectEqual(@as(?usize, 2), model.list.selected);
+    // Moving up past the top clamps rather than wrapping.
+    try h.send("kkkk");
+    try testing.expectEqual(@as(?usize, 0), model.list.selected);
+}
+
+test "tab key cycles between tabs" {
+    var model = Model.init(testing.allocator);
+    defer model.input.deinit();
+
+    var h = try harness(&model);
+    defer h.deinit();
+
+    try h.expectVisible("Ramen");
+    try h.send("\t");
+    try h.expectVisible("price"); // stock table header
+    // "Ramen" is a stock row too, so assert on a menu-only item.
+    try h.expectNotVisible("Okonomiyaki");
+    try h.send("\t");
+    try h.expectVisible("new order");
+}
+
+test "typing on the order tab inserts text instead of quitting" {
+    var model = Model.init(testing.allocator);
+    defer model.input.deinit();
+
+    var h = try harness(&model);
+    defer h.deinit();
+
+    try h.send("\t\t"); // to the Order tab
+    try h.send("quiche");
+    try h.expectStillRunning();
+    try testing.expectEqualStrings("quiche", model.input.text());
+    try h.expectVisible("quiche");
+}
+
+test "enter submits an order and clears the field" {
+    var model = Model.init(testing.allocator);
+    defer model.input.deinit();
+    // Defers run last-declared-first, so the element frees must be
+    // declared after the list teardown to run before it.
+    defer model.orders.deinit(testing.allocator);
+    defer for (model.orders.items) |o| testing.allocator.free(o);
+
+    var h = try harness(&model);
+    defer h.deinit();
+
+    try h.send("\t\tsushi\r");
+    try testing.expectEqual(@as(usize, 1), model.orders.items.len);
+    try testing.expectEqualStrings("sushi", model.orders.items[0]);
+    try testing.expectEqualStrings("", model.input.text());
+    try h.expectVisible("sushi");
+    try h.expectVisible("Order added");
+}
+
+test "the cursor sits in the input only on the order tab" {
+    var model = Model.init(testing.allocator);
+    defer model.input.deinit();
+
+    var h = try harness(&model);
+    defer h.deinit();
+
+    try h.expectCursor(null);
+    try h.send("\t\tab");
+    // One column in for the block border, plus the two typed characters.
+    try h.expectCursor(.{ .x = 3, .y = 2 });
+}
+
+test "ctrl-c quits from any tab, including mid-typing" {
+    var model = Model.init(testing.allocator);
+    defer model.input.deinit();
+
+    var h = try harness(&model);
+    defer h.deinit();
+
+    try h.send("\t\thello");
+    try h.expectStillRunning();
+    _ = h.pressWith(.{ .char = 'c' }, .{ .ctrl = true });
+    try h.expectQuit();
+}
+
+test "q quits from the menu tab but not the order tab" {
+    var menu_model = Model.init(testing.allocator);
+    defer menu_model.input.deinit();
+    var menu_h = try harness(&menu_model);
+    defer menu_h.deinit();
+
+    try menu_h.send("q");
+    try menu_h.expectQuit();
+
+    var order_model = Model.init(testing.allocator);
+    defer order_model.input.deinit();
+    var order_h = try harness(&order_model);
+    defer order_h.deinit();
+
+    try order_h.send("\t\tq");
+    try order_h.expectStillRunning();
+    try testing.expectEqualStrings("q", order_model.input.text());
+}
+
+test "the spinner advances on tick events" {
+    var model = Model.init(testing.allocator);
+    defer model.input.deinit();
+
+    var h = try harness(&model);
+    defer h.deinit();
+
+    const first = model.spinner.currentFrame();
+    _ = h.tick();
+    try testing.expect(!std.mem.eql(u8, first, model.spinner.currentFrame()));
+}
+
+test "the app still renders in a very small terminal" {
+    var model = Model.init(testing.allocator);
+    defer model.input.deinit();
+
+    var h = try Harness.init(testing.allocator, &model, 8, 4);
+    defer h.deinit();
+
+    // Mostly a check that nothing panics or writes out of bounds.
+    h.render();
+    _ = try h.resize(1, 1);
+    h.render();
 }
