@@ -9,6 +9,11 @@ screenshot tab="menu":
     @zig build
     @./zig-out/bin/zui --screenshot {{tab}}
 
+# Render each widget to docs/screenshots. Needs Python Pillow.
+screenshots:
+    @zig build screenshots > /tmp/zui-widget-shots.ndjson
+    @python3 tools/render_shots.py /tmp/zui-widget-shots.ndjson docs/screenshots
+
 # Run the test suite
 test:
     zig build test --summary all

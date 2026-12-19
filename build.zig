@@ -41,4 +41,20 @@ pub fn build(b: *std.Build) void {
     const test_step = b.step("test", "Run tests");
     test_step.dependOn(&b.addRunArtifact(mod_tests).step);
     test_step.dependOn(&b.addRunArtifact(exe_tests).step);
+
+    // Headless widget frames for the README screenshots.
+    const shots = b.addExecutable(.{
+        .name = "widget-shots",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tools/widget_shots.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{
+                .{ .name = "zui", .module = mod },
+            },
+        }),
+    });
+    const shots_cmd = b.addRunArtifact(shots);
+    const shots_step = b.step("screenshots", "Dump widget frames as JSON");
+    shots_step.dependOn(&shots_cmd.step);
 }
