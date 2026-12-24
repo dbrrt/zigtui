@@ -67,6 +67,12 @@ pub const BorderSet = struct {
     };
 };
 
+/// A run of text in one style.
+pub const Span = struct {
+    text: []const u8,
+    style: Style = .{},
+};
+
 /// Which edges to draw.
 pub const Sides = packed struct(u4) {
     top: bool = true,
@@ -82,6 +88,8 @@ pub const Sides = packed struct(u4) {
 /// then render content into `block.innerArea(area)`.
 pub const Block = struct {
     title: []const u8 = "",
+    /// A title in several styles. Drawn instead of `title` when set.
+    title_spans: []const Span = &.{},
     borders: BorderSet = .plain,
     sides: Sides = .all,
     style: Style = .{},
@@ -127,16 +135,20 @@ pub const Block = struct {
     }
 
     fn renderTitle(self: Block, area: Rect, buf: *Buffer) void {
-        if (self.title.len == 0 or area.width <= 2) return;
+        if (area.width <= 2) return;
+        const plain = [_]Span{.{ .text = self.title, .style = self.title_style }};
+        const spans: []const Span = if (self.title_spans.len > 0) self.title_spans else &plain;
         const avail = area.width - 2;
-        const shown = text.truncate(self.title, avail);
-        const w = text.width(shown);
-        const x = switch (self.title_alignment) {
+        var w: u16 = 0;
+        for (spans) |span| w +|= text.width(span.text);
+        w = @min(w, avail);
+        var x = switch (self.title_alignment) {
             .left => area.x + 1,
             .center => area.x + 1 + (avail -| w) / 2,
             .right => area.x + 1 + (avail -| w),
         };
-        _ = buf.setString(x, area.y, shown, avail, self.title_style);
+        const end = area.x + 1 + avail;
+        for (spans) |span| x = buf.setString(x, area.y, span.text, end -| x, span.style);
     }
 
     /// The area inside the borders, where content should be rendered.
@@ -189,4 +201,26 @@ test "centered title" {
     const block = Block{ .title = "abc", .title_alignment = .center };
     block.render(buf.area, &buf);
     try std.testing.expectEqualStrings("a", buf.getCell(4, 0).bytes());
+}
+
+test "title spans keep their styles and align as one title" {
+    const red = Style.default.withFg(.red);
+    const block: Block = .{
+        .title_spans = &.{ .{ .text = "ab" }, .{ .text = "[3]", .style = red } },
+        .title_alignment = .center,
+    };
+    var buf = try Buffer.init(std.testing.allocator, .init(0, 0, 11, 2));
+    defer buf.deinit();
+    block.render(buf.area, &buf);
+    try std.testing.expectEqualStrings("a", buf.getCell(3, 0).bytes());
+    try std.testing.expectEqualStrings("[", buf.getCell(5, 0).bytes());
+    try std.testing.expect(buf.getCell(5, 0).style.eql(red));
+    try std.testing.expectEqualStrings("─", buf.getCell(8, 0).bytes());
+
+    // A title wider than the box stops before the corner.
+    var narrow = try Buffer.init(std.testing.allocator, .init(0, 0, 5, 2));
+    defer narrow.deinit();
+    block.render(narrow.area, &narrow);
+    try std.testing.expectEqualStrings("[", narrow.getCell(3, 0).bytes());
+    try std.testing.expectEqualStrings("┐", narrow.getCell(4, 0).bytes());
 }
