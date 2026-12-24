@@ -43,6 +43,10 @@ pub fn main(init: std.process.Init) !void {
     try shotChart(allocator, w);
     try shotCanvas(allocator, w);
     try shotSpinner(allocator, w);
+    try shotKeyMenu(allocator, w);
+    try shotKeyValues(allocator, w);
+    try shotBreadcrumbs(allocator, w);
+    try shotPrompt(allocator, w);
 
     try w.flush();
 }
@@ -91,6 +95,57 @@ fn shotKeyHints(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
         .alignment = .center,
     }).render(buf.area, &buf);
     try dump(w, "key_hints", &buf);
+}
+
+fn shotKeyMenu(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 32, 3));
+    defer buf.deinit();
+    (zui.KeyMenu{
+        .hints = &.{
+            .{ .key = "enter", .description = "View" },
+            .{ .key = "n", .description = "New" },
+            .{ .key = "e", .description = "Edit" },
+            .{ .key = "/", .description = "Filter" },
+            .{ .key = "ctrl-d", .description = "Delete" },
+        },
+        .key_style = Style.default.withFg(.bright_blue).withBold(),
+    }).render(buf.area, &buf);
+    try dump(w, "key_menu", &buf);
+}
+
+fn shotKeyValues(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 20, 3));
+    defer buf.deinit();
+    (zui.KeyValues{
+        .entries = &.{
+            .{ .label = "Context", .value = "staging" },
+            .{ .label = "User", .value = "admin" },
+            .{ .label = "Orders", .value = "31" },
+        },
+        .label_style = Style.default.withFg(.yellow),
+    }).render(buf.area, &buf);
+    try dump(w, "key_values", &buf);
+}
+
+fn shotBreadcrumbs(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 28, 1));
+    defer buf.deinit();
+    (zui.Breadcrumbs{
+        .items = &.{ "menu", "orders", "42" },
+        .style = Style.default.withFg(.black).withBg(.cyan),
+        .active_style = Style.default.withFg(.black).withBg(.yellow),
+    }).render(buf.area, &buf);
+    try dump(w, "breadcrumbs", &buf);
+}
+
+fn shotPrompt(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var input: zui.TextInput = .init(allocator);
+    defer input.deinit();
+    try input.setText("ord");
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 24, 3));
+    defer buf.deinit();
+    (zui.Prompt{ .input = &input, .suggestion = "orders" }).render(buf.area, &buf);
+    try dump(w, "prompt", &buf);
 }
 
 fn shotList(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {

@@ -99,6 +99,8 @@ A checkout can use `.zui = .{ .path = "../zigtui" }` instead of a fetch.
 | `Dialog` | `Gauge` | `LineGauge` | `Sparkline` |
 | ![BarChart](docs/screenshots/bar_chart.png) | ![Chart](docs/screenshots/chart.png) | ![Canvas](docs/screenshots/canvas.png) | ![Spinner](docs/screenshots/spinner.png) |
 | `BarChart` | `Chart` | `Canvas` | `Spinner` |
+| ![KeyMenu](docs/screenshots/key_menu.png) | ![KeyValues](docs/screenshots/key_values.png) | ![Breadcrumbs](docs/screenshots/breadcrumbs.png) | ![Prompt](docs/screenshots/prompt.png) |
+| `KeyMenu` | `KeyValues` | `Breadcrumbs` | `Prompt` |
 
 ## Usage
 
@@ -109,6 +111,8 @@ A widget is a value with `render(self, area: Rect, buf: *Buffer) void`.
 `Focus` holds the active index. Set each input's `focused` flag from it, then call `handleKey`. The method returns whether the field consumed the key.
 
 `frame.setCursor` places the terminal cursor. `TextInput.cursorPosition` supplies the point.
+
+`Prompt` draws a command line around a `TextInput`. `Prompt.complete` picks the suggestion.
 
 `Select.render` draws the closed field. Call `renderPopup` last.
 

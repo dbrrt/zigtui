@@ -21,6 +21,8 @@ pub const Table = struct {
     selected: ?usize = null,
     offset: usize = 0,
     style: Style = .{},
+    /// Style per row, replacing `style`. Rows past the end keep `style`.
+    row_styles: []const Style = &.{},
     header_style: Style = Style.default.withBold(),
     selected_style: Style = Style.default.withReverse(),
     /// Blank columns between adjacent cells.
@@ -49,7 +51,12 @@ pub const Table = struct {
             y += 1;
         }) {
             const is_selected = self.selected == i;
-            const st = if (is_selected) self.selected_style else self.style;
+            const st = if (is_selected)
+                self.selected_style
+            else if (i < self.row_styles.len)
+                self.row_styles[i]
+            else
+                self.style;
             if (is_selected) buf.fill(.init(area.x, y, area.width, 1), " ", st);
             self.renderRow(self.rows[i], widths[0..n], area, y, st, buf);
         }
@@ -243,4 +250,19 @@ test "scrolling accounts for the header row" {
     // Height 3 leaves 2 body rows, so rows 2 and 3 are shown.
     table.scrollToSelected(3);
     try testing.expectEqual(@as(usize, 2), table.offset);
+}
+
+test "row styles apply per row and yield to the selection" {
+    const red = Style.default.withFg(.red);
+    const table: Table = .{
+        .rows = &.{ &.{"a"}, &.{"b"}, &.{"c"} },
+        .row_styles = &.{ red, red },
+        .selected = 1,
+    };
+    var buf = try Buffer.init(testing.allocator, .init(0, 0, 3, 3));
+    defer buf.deinit();
+    table.render(buf.area, &buf);
+    try testing.expect(buf.getCell(0, 0).style.eql(red));
+    try testing.expect(buf.getCell(0, 1).style.eql(table.selected_style));
+    try testing.expect(buf.getCell(0, 2).style.eql(table.style));
 }
