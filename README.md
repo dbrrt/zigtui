@@ -1,7 +1,14 @@
-<h1 align="center">zui</h1>
+<pre align="center">
+        _       __        _ 
+ ____  (_)___ _/ /___  __(_)
+/_  / / / __ `/ __/ / / / / 
+ / /_/ / /_/ / /_/ /_/ / /  
+/___/_/\__, /\__/\__,_/_/   
+      /____/                
+</pre>
 
 <p align="center">
-<b>A terminal UI library for Zig.</b>
+<b>zigtui is a terminal UI library for Zig.</b>
 </p>
 
 <p align="center">
