@@ -67,6 +67,9 @@ pub const RunOptions = struct {
     io: Io,
     /// How long to wait for input before emitting a `.tick` event.
     tick_ms: i32 = 100,
+    /// Send `.mouse` events. Off by default, because it takes over the
+    /// terminal's own text selection.
+    mouse: bool = false,
 };
 
 /// Compile-time check that a model can drive the runtime. Called by
@@ -91,6 +94,7 @@ pub fn run(comptime Model: type, model: *Model, options: RunOptions) !void {
     // Restore the terminal even when `view`/`update` fail, so the error
     // trace prints on a sane screen.
     errdefer terminal.exit() catch {};
+    if (options.mouse) try terminal.enableMouse();
 
     var input_buf: [1024]u8 = undefined;
     var pending: usize = 0;

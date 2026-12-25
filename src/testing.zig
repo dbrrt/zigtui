@@ -23,6 +23,7 @@ const Cmd = app.Cmd;
 const Event = event_mod.Event;
 const Frame = app.Frame;
 const Key = event_mod.Key;
+const MouseEvent = event_mod.MouseEvent;
 const Position = geometry.Position;
 const Rect = geometry.Rect;
 
@@ -176,6 +177,18 @@ pub fn Harness(comptime Model: type) type {
             return self.dispatch(.{ .key = .{ .code = code, .mods = mods } });
         }
 
+        /// Dispatches a mouse event. `send` also accepts raw SGR reports.
+        pub fn sendMouse(self: *Self, event: MouseEvent) Cmd {
+            return self.dispatch(.{ .mouse = event });
+        }
+
+        /// Presses and releases the left button on a cell.
+        pub fn click(self: *Self, col: u16, row: u16) Cmd {
+            if (self.sendMouse(.{ .col = col, .row = row, .button = .left, .action = .press }) == .quit)
+                return .quit;
+            return self.sendMouse(.{ .col = col, .row = row, .button = .left, .action = .release });
+        }
+
         pub fn tick(self: *Self) Cmd {
             return self.dispatch(.tick);
         }
@@ -279,6 +292,7 @@ const CounterModel = struct {
     ticks: u32 = 0,
     width: u16 = 0,
     show_cursor: bool = false,
+    last_mouse: ?MouseEvent = null,
 
     pub fn update(self: *CounterModel, ev: Event) Cmd {
         switch (ev) {
@@ -288,6 +302,7 @@ const CounterModel = struct {
                 if (key.is(.down)) self.count -= 1;
                 if (key.matches('c', .{})) self.show_cursor = !self.show_cursor;
             },
+            .mouse => |mouse| self.last_mouse = mouse,
             .tick => self.ticks += 1,
             .resize => |sz| self.width = sz.width,
         }
@@ -366,5 +381,19 @@ test "expectRender compares widget output to text art" {
         \\┌────┐
         \\│    │
         \\└────┘
+    );
+}
+
+test "harness delivers mouse events, typed or raw" {
+    var model: CounterModel = .{};
+    var h = try Harness(CounterModel).init(testing.allocator, &model, 20, 3);
+    defer h.deinit();
+
+    _ = h.click(4, 1);
+    try testing.expect(model.last_mouse.?.isLeft(.release));
+    try h.send("\x1b[<64;5;2M");
+    try testing.expectEqual(
+        MouseEvent{ .col = 4, .row = 1, .button = .none, .action = .scroll_up },
+        model.last_mouse.?,
     );
 }

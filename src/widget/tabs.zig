@@ -2,11 +2,13 @@
 
 const std = @import("std");
 const buffer_mod = @import("../buffer.zig");
+const event_mod = @import("../event.zig");
 const geometry = @import("../geometry.zig");
 const style_mod = @import("../style.zig");
 const text = @import("../text.zig");
 
 const Buffer = buffer_mod.Buffer;
+const MouseEvent = event_mod.MouseEvent;
 const Rect = geometry.Rect;
 const Style = style_mod.Style;
 
@@ -43,6 +45,29 @@ pub const Tabs = struct {
             _ = buf.setString(x + self.padding, area.y, shown, text.width(shown), st);
             x += slot_width;
         }
+    }
+
+    /// A left press selects the tab under it. Returns whether the event was
+    /// consumed. `area` is the one passed to `render`.
+    pub fn handleMouse(self: *Tabs, event: MouseEvent, area: Rect) bool {
+        if (!event.isLeft(.press) or !area.contains(event.position()) or event.row != area.y)
+            return false;
+        const divider_width = text.width(self.divider);
+        // The same slots `render` draws.
+        var x = area.x;
+        for (self.titles, 0..) |title, i| {
+            if (i > 0) x +|= divider_width;
+            if (x >= area.right()) return false;
+            const shown = text.truncate(title, area.right() - x -| (self.padding * 2));
+            const slot: Rect = .init(x, area.y, text.width(shown) + self.padding * 2, 1);
+            if (slot.right() > area.right()) return false;
+            if (slot.contains(event.position())) {
+                self.selected = i;
+                return true;
+            }
+            x = slot.right();
+        }
+        return false;
     }
 
     /// Advances to the next tab, wrapping around to the first.
@@ -97,4 +122,28 @@ test "tabs stop cleanly when out of room" {
     (Tabs{ .titles = &.{ "one", "two" } }).render(buf.area, &buf);
     try std.testing.expectEqualStrings("o", buf.getCell(1, 0).bytes());
     try std.testing.expectEqualStrings(" ", buf.getCell(6, 0).bytes());
+}
+
+test "a click selects the tab drawn under it" {
+    var tabs = Tabs{ .titles = &.{ "one", "two", "three" } };
+    const area = Rect.init(1, 0, 14, 1); // " one │ two " and no room for " three "
+    var buf = try Buffer.init(std.testing.allocator, Rect.init(0, 0, 16, 1));
+    defer buf.deinit();
+
+    var col: u16 = 0;
+    while (col < 16) : (col += 1) {
+        const before = tabs.selected;
+        const hit = tabs.handleMouse(.{ .col = col, .row = 0, .button = .left, .action = .press }, area);
+        if (!hit) {
+            try std.testing.expectEqual(before, tabs.selected);
+            continue;
+        }
+        // The clicked cell must be part of the highlighted tab.
+        buf.reset();
+        tabs.render(area, &buf);
+        try std.testing.expect(buf.getCell(col, 0).style.mods.reverse);
+    }
+    try std.testing.expect(!tabs.handleMouse(.{ .col = 6, .row = 0, .button = .left, .action = .press }, area));
+    try std.testing.expect(tabs.handleMouse(.{ .col = 8, .row = 0, .button = .left, .action = .press }, area));
+    try std.testing.expectEqual(@as(usize, 1), tabs.selected);
 }

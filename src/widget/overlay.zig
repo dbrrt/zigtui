@@ -7,6 +7,7 @@
 const std = @import("std");
 const block_mod = @import("block.zig");
 const buffer_mod = @import("../buffer.zig");
+const event_mod = @import("../event.zig");
 const geometry = @import("../geometry.zig");
 const style_mod = @import("../style.zig");
 const text = @import("../text.zig");
@@ -14,6 +15,7 @@ const text = @import("../text.zig");
 const Block = block_mod.Block;
 const BorderSet = block_mod.BorderSet;
 const Buffer = buffer_mod.Buffer;
+const MouseEvent = event_mod.MouseEvent;
 const Rect = geometry.Rect;
 const Style = style_mod.Style;
 
@@ -126,13 +128,37 @@ pub const Dialog = struct {
         _ = buf.setString(x, y, line, area.width, self.message_style);
     }
 
-    fn renderButtons(self: Dialog, area: Rect, buf: *Buffer) void {
-        // Each button renders as "[ Label ]".
+    /// Column of the first button when the row is centered.
+    fn buttonsLeft(self: Dialog, area: Rect) u16 {
         var total: u16 = 0;
         for (self.buttons) |label| total += buttonWidth(label) + 1;
         total -|= 1;
+        return area.x + (area.width -| total) / 2;
+    }
 
-        var x = area.x + (area.width -| total) / 2;
+    /// Selects the button the left button was released on and returns
+    /// true. Treat that like Enter: act on `selectedButton`. `area` is the
+    /// one passed to `render`.
+    pub fn handleMouse(self: *Dialog, event: MouseEvent, area: Rect) bool {
+        if (!event.isLeft(.release)) return false;
+        const inner = (Block{}).innerArea(area);
+        if (inner.height < 2 or event.row != inner.bottom() - 1) return false;
+        var x = self.buttonsLeft(inner);
+        for (self.buttons, 0..) |label, i| {
+            const w = buttonWidth(label);
+            if (x + w > inner.right()) return false;
+            if (event.col >= x and event.col < x + w) {
+                self.selected = i;
+                return true;
+            }
+            x += w + 1;
+        }
+        return false;
+    }
+
+    fn renderButtons(self: Dialog, area: Rect, buf: *Buffer) void {
+        // Each button renders as "[ Label ]".
+        var x = self.buttonsLeft(area);
         for (self.buttons, 0..) |label, i| {
             const w = buttonWidth(label);
             if (x + w > area.right()) break;
@@ -253,4 +279,26 @@ test "a dialog in a tiny area does not crash" {
     var buf = try Buffer.init(testing.allocator, Rect.init(0, 0, 3, 2));
     defer buf.deinit();
     (Dialog{ .title = "x", .message = "y", .buttons = &.{"OK"} }).render(buf.area, &buf);
+}
+
+test "releasing on a button selects the one drawn there" {
+    var dialog = Dialog{ .message = "hi", .buttons = &.{ "Yes", "No" } };
+    const area = Rect.init(3, 1, 20, 5);
+    var buf = try Buffer.init(testing.allocator, Rect.init(0, 0, 30, 8));
+    defer buf.deinit();
+
+    var hits: usize = 0;
+    var y: u16 = 0;
+    while (y < 8) : (y += 1) {
+        var x: u16 = 0;
+        while (x < 30) : (x += 1) {
+            if (!dialog.handleMouse(.{ .col = x, .row = y, .button = .left, .action = .release }, area))
+                continue;
+            hits += 1;
+            buf.reset();
+            dialog.render(area, &buf);
+            try testing.expect(buf.getCell(x, y).style.mods.reverse);
+        }
+    }
+    try testing.expectEqual(@as(usize, 7 + 6), hits); // "[ Yes ]" and "[ No ]"
 }

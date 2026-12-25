@@ -6,6 +6,7 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const ansi_text = @import("ansi_text.zig");
 const barchart = @import("barchart.zig");
 const block = @import("block.zig");
 const breadcrumbs = @import("breadcrumbs.zig");
@@ -44,6 +45,8 @@ pub const Span = block.Span;
 pub const Paragraph = paragraph.Paragraph;
 pub const Alignment = paragraph.Alignment;
 
+pub const AnsiText = ansi_text.AnsiText;
+
 pub const List = list.List;
 pub const Gauge = gauge.Gauge;
 pub const Tabs = tabs.Tabs;
@@ -81,6 +84,7 @@ pub const Field = field.Field;
 pub const SpinnerFrames = spinner.Frames;
 
 test {
+    _ = ansi_text;
     _ = barchart;
     _ = block;
     _ = breadcrumbs;

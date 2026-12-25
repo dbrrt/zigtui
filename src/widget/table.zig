@@ -2,12 +2,14 @@
 
 const std = @import("std");
 const buffer_mod = @import("../buffer.zig");
+const event_mod = @import("../event.zig");
 const geometry = @import("../geometry.zig");
 const style_mod = @import("../style.zig");
 const text = @import("../text.zig");
 
 const Buffer = buffer_mod.Buffer;
 const Constraint = geometry.Constraint;
+const MouseEvent = event_mod.MouseEvent;
 const Rect = geometry.Rect;
 const Style = style_mod.Style;
 
@@ -157,6 +159,27 @@ pub const Table = struct {
         }
     }
 
+    /// A left press selects the row under it, and the wheel scrolls.
+    /// Returns whether the event was consumed. `area` is the one passed to
+    /// `render`.
+    ///
+    /// The wheel moves `offset` and leaves the selection alone, so call
+    /// `scrollToSelected` when a key moves the selection, not every frame.
+    pub fn handleMouse(self: *Table, event: MouseEvent, area: Rect) bool {
+        if (!area.contains(event.position())) return false;
+        const header = @as(u16, @intFromBool(self.header.len > 0));
+        const max_offset = self.rows.len -| (area.height - header);
+        if (event.scrolled(self.offset, max_offset)) |offset| {
+            self.offset = offset;
+            return true;
+        }
+        if (!event.isLeft(.press) or event.row < area.y + header) return false;
+        const row = self.offset + (event.row - area.y - header);
+        if (row >= self.rows.len) return false;
+        self.selected = row;
+        return true;
+    }
+
     pub fn selectNext(self: *Table) void {
         if (self.rows.len == 0) return;
         const sel = self.selected orelse {
@@ -265,4 +288,44 @@ test "row styles apply per row and yield to the selection" {
     try testing.expect(buf.getCell(0, 0).style.eql(red));
     try testing.expect(buf.getCell(0, 1).style.eql(table.selected_style));
     try testing.expect(buf.getCell(0, 2).style.eql(table.style));
+}
+
+test "a click selects the row under it" {
+    const rows = [_][]const []const u8{ &.{"a"}, &.{"b"}, &.{"c"}, &.{"d"} };
+    var table = Table{ .header = &.{"name"}, .rows = &rows, .offset = 1 };
+    const area = Rect.init(2, 1, 6, 6);
+    const press: MouseEvent = .{ .col = 3, .row = 3, .button = .left, .action = .press };
+
+    try testing.expect(table.handleMouse(press, area));
+    try testing.expectEqual(@as(?usize, 2), table.selected);
+
+    // The header, the blank space below the rows, and outside.
+    for ([_][2]u16{ .{ 3, 1 }, .{ 3, 5 }, .{ 0, 3 }, .{ 3, 7 } }) |at| {
+        var miss = press;
+        miss.col, miss.row = at;
+        try testing.expect(!table.handleMouse(miss, area));
+    }
+    var right = press;
+    right.button = .right;
+    try testing.expect(!table.handleMouse(right, area));
+    try testing.expectEqual(@as(?usize, 2), table.selected);
+}
+
+test "the wheel scrolls within the rows" {
+    const rows = [_][]const []const u8{&.{"x"}} ** 10;
+    var table = Table{ .header = &.{"name"}, .rows = &rows, .selected = 0 };
+    const area = Rect.init(0, 0, 6, 5); // four rows under the header
+    const down: MouseEvent = .{ .col = 1, .row = 1, .button = .none, .action = .scroll_down };
+    var up = down;
+    up.action = .scroll_up;
+
+    for ([_]usize{ 3, 6, 6 }) |offset| {
+        try testing.expect(table.handleMouse(down, area));
+        try testing.expectEqual(offset, table.offset);
+    }
+    for ([_]usize{ 3, 0, 0 }) |offset| {
+        try testing.expect(table.handleMouse(up, area));
+        try testing.expectEqual(offset, table.offset);
+    }
+    try testing.expectEqual(@as(?usize, 0), table.selected);
 }

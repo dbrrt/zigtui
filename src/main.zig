@@ -157,7 +157,7 @@ const Model = struct {
         self.wire();
         switch (event) {
             .tick => self.spinner.tick(),
-            .resize => {},
+            .resize, .mouse => {},
             .key => |key| return self.onKey(key),
         }
         return .none;

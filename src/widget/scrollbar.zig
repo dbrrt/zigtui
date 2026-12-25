@@ -2,10 +2,12 @@
 
 const std = @import("std");
 const buffer_mod = @import("../buffer.zig");
+const event_mod = @import("../event.zig");
 const geometry = @import("../geometry.zig");
 const style_mod = @import("../style.zig");
 
 const Buffer = buffer_mod.Buffer;
+const MouseEvent = event_mod.MouseEvent;
 const Rect = geometry.Rect;
 const Style = style_mod.Style;
 
@@ -47,6 +49,32 @@ pub const Scrollbar = struct {
         );
 
         self.paint(area, thumb_start, thumb_len, buf);
+    }
+
+    /// A left press on the bar, or a drag, moves `offset` so the thumb sits
+    /// under the pointer. Returns whether the event was consumed.
+    ///
+    /// A drag counts wherever the pointer is, so it does not end when the
+    /// pointer slips off the bar. Pass one on only if its press was
+    /// consumed here.
+    pub fn handleMouse(self: *Scrollbar, event: MouseEvent, area: Rect) bool {
+        if (area.isEmpty()) return false;
+        if (event.isLeft(.press)) {
+            if (!area.contains(event.position())) return false;
+        } else if (!event.isLeft(.drag)) return false;
+
+        const track_len, const at = switch (self.orientation) {
+            .vertical => .{ area.height, event.row -| area.y },
+            .horizontal => .{ area.width, event.col -| area.x },
+        };
+        if (self.total <= track_len) {
+            self.offset = 0;
+            return true;
+        }
+        const max_offset = self.total - track_len;
+        const last = @max(1, track_len - 1);
+        self.offset = (max_offset * @min(at, last) + last / 2) / last;
+        return true;
     }
 
     fn paint(self: Scrollbar, area: Rect, thumb_start: u16, thumb_len: u16, buf: *Buffer) void {
@@ -126,4 +154,33 @@ test "an out-of-range offset does not overflow the track" {
     (Scrollbar{ .total = 10, .offset = 9999 }).render(buf.area, &buf);
     const t = thumbRows(&buf, 0);
     try testing.expect(t[0] + t[1] <= 4);
+}
+
+test "press and drag move the offset, clamped to the ends" {
+    var bar = Scrollbar{ .total = 100 };
+    const area = Rect.init(5, 2, 1, 10);
+    var event: MouseEvent = .{ .col = 5, .row = 11, .button = .left, .action = .press };
+    try testing.expect(bar.handleMouse(event, area));
+    try testing.expectEqual(@as(usize, 90), bar.offset);
+
+    // Off the bar sideways, then past the top.
+    event = .{ .col = 0, .row = 5, .button = .left, .action = .drag };
+    try testing.expect(bar.handleMouse(event, area));
+    try testing.expectEqual(@as(usize, 30), bar.offset);
+    event.row = 0;
+    try testing.expect(bar.handleMouse(event, area));
+    try testing.expectEqual(@as(usize, 0), bar.offset);
+
+    event.action = .press;
+    try testing.expect(!bar.handleMouse(event, area));
+    event.action = .release;
+    try testing.expect(!bar.handleMouse(event, area));
+}
+
+test "a one-row bar and content that fits do not divide by zero" {
+    var bar = Scrollbar{ .total = 5 };
+    const press: MouseEvent = .{ .col = 0, .row = 0, .button = .left, .action = .press };
+    try testing.expect(bar.handleMouse(press, Rect.init(0, 0, 1, 1)));
+    try testing.expect(bar.handleMouse(press, Rect.init(0, 0, 1, 9)));
+    try testing.expectEqual(@as(usize, 0), bar.offset);
 }

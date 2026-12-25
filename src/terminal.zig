@@ -24,6 +24,7 @@ pub const Terminal = struct {
     write_buffer: []u8,
     orig_termios: ?posix.termios = null,
     cursor_visible: bool = false,
+    mouse_enabled: bool = false,
     /// The frame being composed (widgets draw here).
     current: Buffer,
     /// What is on screen right now (diff target).
@@ -96,10 +97,25 @@ pub const Terminal = struct {
         try w.flush();
     }
 
+    /// Asks the terminal to report clicks, drags and the wheel, in SGR
+    /// form. While this is on, most terminals only select text with Shift
+    /// held. `exit` turns it off. Call after `enter`.
+    pub fn enableMouse(self: *Terminal) !void {
+        // Set first, so `exit` also cleans up after a partial write.
+        self.mouse_enabled = true;
+        const w = self.writer();
+        try w.writeAll("\x1b[?1000h\x1b[?1002h\x1b[?1006h");
+        try w.flush();
+    }
+
     /// Restores the terminal to its original state. Safe to call twice.
     pub fn exit(self: *Terminal) !void {
         if (self.orig_termios) |orig| {
             const w = self.writer();
+            if (self.mouse_enabled) {
+                try w.writeAll("\x1b[?1006l\x1b[?1002l\x1b[?1000l");
+                self.mouse_enabled = false;
+            }
             try w.writeAll("\x1b[0m"); // reset style
             try w.writeAll("\x1b[?25h"); // show cursor
             try w.writeAll("\x1b[?1049l"); // main screen
