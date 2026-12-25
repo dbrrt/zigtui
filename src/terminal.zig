@@ -1,11 +1,12 @@
 //! The terminal backend: raw mode, alternate screen, and diff-based
 //! rendering of `Buffer` frames as ANSI escape sequences.
 //!
-//! POSIX-only for now (Linux, macOS).
+//! What differs between systems is in `terminal/posix.zig` (Linux, macOS)
+//! and `terminal/windows.zig`.
 
 const std = @import("std");
+const builtin = @import("builtin");
 const Io = std.Io;
-const posix = std.posix;
 
 const buffer_mod = @import("buffer.zig");
 const geometry = @import("geometry.zig");
@@ -16,13 +17,19 @@ const Rect = geometry.Rect;
 const Size = geometry.Size;
 const Style = style_mod.Style;
 
+const backend = if (builtin.os.tag == .windows)
+    @import("terminal/windows.zig")
+else
+    @import("terminal/posix.zig");
+
 pub const Terminal = struct {
     allocator: std.mem.Allocator,
     io: Io,
     stdin: Io.File,
     stdout_writer: Io.File.Writer,
     write_buffer: []u8,
-    orig_termios: ?posix.termios = null,
+    /// Set while in raw mode.
+    input: ?backend.Input = null,
     cursor_visible: bool = false,
     /// The frame being composed (widgets draw here).
     current: Buffer,
@@ -69,25 +76,7 @@ pub const Terminal = struct {
 
     /// Enters raw mode and the alternate screen, hides the cursor.
     pub fn enter(self: *Terminal) !void {
-        const fd = self.stdin.handle;
-        const orig = try posix.tcgetattr(fd);
-        var raw = orig;
-        // Standard "raw mode" flags, cf. termios(3) cfmakeraw.
-        raw.iflag.BRKINT = false;
-        raw.iflag.ICRNL = false;
-        raw.iflag.INPCK = false;
-        raw.iflag.ISTRIP = false;
-        raw.iflag.IXON = false;
-        raw.oflag.OPOST = false;
-        raw.lflag.ECHO = false;
-        raw.lflag.ICANON = false;
-        raw.lflag.IEXTEN = false;
-        raw.lflag.ISIG = false;
-        raw.cflag.CSIZE = .CS8;
-        raw.cc[@intFromEnum(posix.V.MIN)] = 0;
-        raw.cc[@intFromEnum(posix.V.TIME)] = 0;
-        try posix.tcsetattr(fd, .FLUSH, raw);
-        self.orig_termios = orig;
+        self.input = try .enable(self.stdin, .stdout());
 
         const w = self.writer();
         try w.writeAll("\x1b[?1049h"); // alternate screen
@@ -98,14 +87,14 @@ pub const Terminal = struct {
 
     /// Restores the terminal to its original state. Safe to call twice.
     pub fn exit(self: *Terminal) !void {
-        if (self.orig_termios) |orig| {
+        if (self.input) |*input| {
             const w = self.writer();
             try w.writeAll("\x1b[0m"); // reset style
             try w.writeAll("\x1b[?25h"); // show cursor
             try w.writeAll("\x1b[?1049l"); // main screen
             try w.flush();
-            try posix.tcsetattr(self.stdin.handle, .FLUSH, orig);
-            self.orig_termios = null;
+            try input.restore();
+            self.input = null;
         }
     }
 
@@ -199,17 +188,8 @@ pub const Terminal = struct {
     /// Waits up to `timeout_ms` for input bytes. Returns the number of
     /// bytes read into `out` (0 on timeout).
     pub fn pollInput(self: *Terminal, out: []u8, timeout_ms: i32) !usize {
-        var fds = [_]posix.pollfd{.{
-            .fd = self.stdin.handle,
-            .events = posix.POLL.IN,
-            .revents = 0,
-        }};
-        const ready = try posix.poll(&fds, timeout_ms);
-        if (ready == 0) return 0;
-        return posix.read(self.stdin.handle, out) catch |err| switch (err) {
-            error.WouldBlock => 0,
-            else => err,
-        };
+        if (self.input) |*input| return input.poll(out, timeout_ms);
+        return error.NotInRawMode;
     }
 
     /// Returned when stdout is not a terminal, e.g. when the program is
@@ -217,14 +197,11 @@ pub const Terminal = struct {
     pub const SizeError = error{NotATerminal};
 
     fn querySize(file: Io.File) SizeError!Size {
-        var ws: posix.winsize = undefined;
-        const rc = posix.system.ioctl(file.handle, posix.T.IOCGWINSZ, @intFromPtr(&ws));
-        if (posix.errno(rc) != .SUCCESS) return error.NotATerminal;
-        // Some terminals report zeroes; fall back to the classic default
-        // rather than allocating an empty buffer.
-        return .{
-            .width = if (ws.col == 0) 80 else ws.col,
-            .height = if (ws.row == 0) 24 else ws.row,
-        };
+        return backend.querySize(file);
     }
 };
+
+test {
+    // Its tests do not need Windows.
+    _ = @import("terminal/windows.zig");
+}

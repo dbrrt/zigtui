@@ -65,7 +65,7 @@ pub fn main(init: std.process.Init) !void {
 
 ## Install
 
-Zig 0.16.0. Raw mode and window size use POSIX, so the backend runs on Linux and macOS.
+Zig 0.16.0. Runs on Linux, macOS and Windows 10 1809 or newer.
 
 ```bash
 zig fetch --save git+https://github.com/dbrrt/zigtui.git
