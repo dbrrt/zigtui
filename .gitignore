@@ -8,3 +8,6 @@ zig-cache/
 # Editor and OS noise
 *.swp
 .DS_Store
+
+# Feature specs are kept locally
+/specs/
