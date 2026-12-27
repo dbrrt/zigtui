@@ -59,6 +59,31 @@ pub fn parseChord(name: []const u8) ?Key {
     return .{ .code = .{ .char = cp }, .mods = mods };
 }
 
+/// The name of a key, as `parseChord` reads it. `out` needs 32 bytes.
+pub fn chordName(key: Key, out: []u8) []const u8 {
+    var w: std.Io.Writer = .fixed(out);
+    writeChord(key, &w) catch {};
+    return w.buffered();
+}
+
+fn writeChord(key: Key, w: *std.Io.Writer) !void {
+    inline for (.{ "ctrl", "alt", "shift" }) |mod| {
+        if (@field(key.mods, mod)) try w.writeAll(mod ++ "+");
+    }
+    switch (key.code) {
+        .char => |cp| {
+            if (cp == ' ') return w.writeAll("space");
+            var encoded: [4]u8 = undefined;
+            const n = std.unicode.utf8Encode(cp, &encoded) catch return;
+            try w.writeAll(encoded[0..n]);
+        },
+        .f => |n| try w.print("f{d}", .{n}),
+        .page_up => try w.writeAll("pageup"),
+        .page_down => try w.writeAll("pagedown"),
+        inline else => |_, tag| try w.writeAll(@tagName(tag)),
+    }
+}
+
 pub fn Keymap(comptime Action: type) type {
     return struct {
         bindings: []const Binding,
@@ -184,4 +209,11 @@ test "hints skip hidden bindings and stop when full" {
     try testing.expectEqual(2, all.len);
     try testing.expectEqualStrings("q", all[0].key);
     try testing.expectEqual(1, sample.hints(storage[0..1]).len);
+}
+
+test "a key's name reads back as the same key" {
+    for ([_][]const u8{ "q", "ctrl+s", "alt+shift+enter", "f12", "space", "pageup", "escape", "é", "ctrl+alt+delete" }) |name| {
+        var out: [32]u8 = undefined;
+        try std.testing.expectEqualStrings(name, chordName(parseChord(name).?, &out));
+    }
 }
