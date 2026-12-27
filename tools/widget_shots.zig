@@ -116,6 +116,15 @@ pub fn main(init: std.process.Init) !void {
     try shotFileBrowser(allocator, w);
     try shotImage(allocator, w);
     try shotQrCode(allocator, w);
+    try shotStatusGrid(allocator, w);
+    try shotCoreMeters(allocator, w);
+    try shotGanttChart(allocator, w);
+    try shotTraceWaterfall(allocator, w);
+    try shotFlamegraph(allocator, w);
+    try shotGraphView(allocator, w);
+    try shotGitGraph(allocator, w);
+    try shotMergeView(allocator, w);
+    try shotTerminalPane(allocator, w);
 
     try w.flush();
 }
@@ -1436,6 +1445,121 @@ fn shotQrCode(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
     defer buf.deinit();
     (try zui.QrCode.init("https://github.com/dbrrt/zigtui", .low)).render(buf.area, &buf);
     try dump(w, "qr_code", &buf);
+}
+
+fn shotStatusGrid(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 32, 5));
+    defer buf.deinit();
+    var items: [60]zui.StatusItem = @splat(.{ .name = "table" });
+    items[7].level = .warning;
+    items[21] = .{ .name = "oven-2", .level = .danger, .detail = "door open for 4 min" };
+    items[35].level = .neutral;
+    items[44].level = .warning;
+    (zui.StatusGrid{ .items = &items, .selected = 21 }).render(buf.area, &buf);
+    try dump(w, "status_grid", &buf);
+}
+
+fn shotCoreMeters(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 42, 4));
+    defer buf.deinit();
+    (zui.CoreMeters{ .values = &.{ 0.34, 0.91, 0.12, 0.66, 0.48, 0.05, 0.73, 0.27 } }).render(buf.area, &buf);
+    try dump(w, "core_meters", &buf);
+}
+
+fn shotGanttChart(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 46, 8));
+    defer buf.deinit();
+    (zui.GanttChart{
+        .tasks = &.{
+            .{ .name = "Menu", .start = 0, .end = 5, .progress = 1 },
+            .{ .name = "Kitchen", .start = 2, .end = 12, .progress = 0.7 },
+            .{ .name = "Staff", .start = 7, .end = 14, .progress = 0.3, .after = &.{0} },
+            .{ .name = "Tasting", .start = 15, .end = 18, .after = &.{1} },
+            .{ .name = "Opening", .start = 20, .end = 21, .after = &.{ 2, 3 } },
+        },
+        .label_width = 8,
+        .axis = .{ .title = "days" },
+        .now = 9,
+        .selected = 1,
+        .focused = true,
+    }).render(buf.area, &buf);
+    try dump(w, "gantt_chart", &buf);
+}
+
+fn shotTraceWaterfall(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 46, 8));
+    defer buf.deinit();
+    (zui.TraceWaterfall{
+        .spans = &.{
+            .{ .name = "POST /order", .start = 0, .duration = 84_000 },
+            .{ .name = "auth", .start = 1_000, .duration = 9_000, .depth = 1 },
+            .{ .name = "stock", .start = 11_000, .duration = 31_000, .depth = 1 },
+            .{ .name = "select", .start = 13_000, .duration = 26_000, .depth = 2 },
+            .{ .name = "print", .start = 44_000, .duration = 22_000, .depth = 1, .failed = true, .detail = "kitchen printer: no paper" },
+        },
+        .name_width = 14,
+        .selected = 4,
+        .focused = true,
+    }).render(buf.area, &buf);
+    try dump(w, "trace_waterfall", &buf);
+}
+
+fn shotFlamegraph(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 46, 6));
+    defer buf.deinit();
+    const frames = try zui.FlameFrame.fromFolded(allocator, "main;serve;order;parse 14\nmain;serve;order;save 22\nmain;serve;order 6\nmain;serve;menu;render 18\nmain;serve 4\nmain;idle 9\nmain;cook;stir 12\nmain;cook;chop 15\n");
+    defer allocator.free(frames);
+    (zui.Flamegraph{ .frames = frames, .selected = 7, .focused = true }).render(buf.area, &buf);
+    try dump(w, "flamegraph", &buf);
+}
+
+fn shotGraphView(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 34, 15));
+    defer buf.deinit();
+    (zui.GraphView{
+        .nodes = &.{ .{ .label = "order" }, .{ .label = "kitchen" }, .{ .label = "bar" }, .{ .label = "stock" }, .{ .label = "table" } },
+        .edges = &.{ .{ .from = 0, .to = 1 }, .{ .from = 0, .to = 2 }, .{ .from = 0, .to = 3 }, .{ .from = 1, .to = 4 }, .{ .from = 2, .to = 4 } },
+        .selected = 1,
+        .focused = true,
+    }).render(buf.area, &buf);
+    try dump(w, "graph_view", &buf);
+}
+
+fn shotGitGraph(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 40, 7));
+    defer buf.deinit();
+    (zui.GitGraph{ .commits = &.{
+        .{ .id = "7", .parents = &.{ "5", "6" }, .summary = "Merge soups", .refs = &.{"main"}, .author = "Kim" },
+        .{ .id = "6", .parents = &.{"4"}, .summary = "Add ramen", .author = "Noor" },
+        .{ .id = "5", .parents = &.{ "3", "t" }, .summary = "Merge drinks", .author = "Kim" },
+        .{ .id = "t", .parents = &.{"3"}, .summary = "Add tea", .refs = &.{"drinks"}, .author = "Lee" },
+        .{ .id = "4", .parents = &.{"3"}, .summary = "Add broth", .author = "Noor" },
+        .{ .id = "3", .parents = &.{"2"}, .summary = "Fix prices", .author = "Kim" },
+        .{ .id = "2", .summary = "First menu", .author = "Kim" },
+    }, .author_width = 6, .selected = 1, .focused = true }).render(buf.area, &buf);
+    try dump(w, "git_graph", &buf);
+}
+
+fn shotMergeView(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 42, 9));
+    defer buf.deinit();
+    var merge = try zui.Merge.init(allocator, "# Menu\nramen 12\ntacos 9\n\nOpen daily\n", "# Menu\nramen 13\ntacos 9\n\nOpen daily\ntea 3\n", "# Menu\nramen 14\ntacos 9\n\nClosed on Monday\n");
+    defer merge.deinit();
+    var choices = [_]zui.MergeChoice{ .theirs, .open };
+    (zui.MergeView{ .chunks = merge.chunks, .choices = &choices, .current = 1, .focused = true }).render(buf.area, &buf);
+    try dump(w, "merge_view", &buf);
+}
+
+fn shotTerminalPane(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 44, 7));
+    defer buf.deinit();
+    var cells: [44 * 20]zui.Cell = undefined;
+    var emulator: zui.Emulator = .init(&cells, 44, .{ .width = 42, .height = 5 });
+    emulator.write("\x1b[1;32m~/menu\x1b[m $ zig build test\r\n\x1b[32m✓\x1b[m 512 tests passed\r\n\x1b[1;32m~/menu\x1b[m $ git status -s\r\n\x1b[31m M\x1b[m soups.md\r\n\x1b[1;32m~/menu\x1b[m $ ");
+    const box: zui.Block = .{ .title = " zsh ", .style = zui.Style.default.withDim() };
+    box.render(buf.area, &buf);
+    (zui.TerminalPane{ .emulator = &emulator, .focused = true }).render(box.innerArea(buf.area), &buf);
+    try dump(w, "terminal_pane", &buf);
 }
 
 fn dump(w: *std.Io.Writer, name: []const u8, buf: *const Buffer) !void {

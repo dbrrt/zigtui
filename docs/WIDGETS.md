@@ -54,5 +54,9 @@ Every built-in widget. The pictures are made from the widgets by `tools/widget_s
 | `Calendar` | `DatePicker` | `TimePicker` | `DateRangePicker` |
 | ![Agenda](screenshots/agenda.png) | ![Clock](screenshots/clock.png) | ![PathInput](screenshots/path_input.png) | ![FileBrowser](screenshots/file_browser.png) |
 | `Agenda` | `Clock` | `PathInput` | `FileBrowser` |
-| ![Image](screenshots/image.png) | ![QrCode](screenshots/qr_code.png) | | |
-| `Image` | `QrCode` | | |
+| ![Image](screenshots/image.png) | ![QrCode](screenshots/qr_code.png) | ![StatusGrid](screenshots/status_grid.png) | ![CoreMeters](screenshots/core_meters.png) |
+| `Image` | `QrCode` | `StatusGrid` | `CoreMeters` |
+| ![GanttChart](screenshots/gantt_chart.png) | ![TraceWaterfall](screenshots/trace_waterfall.png) | ![Flamegraph](screenshots/flamegraph.png) | ![GraphView](screenshots/graph_view.png) |
+| `GanttChart` | `TraceWaterfall` | `Flamegraph` | `GraphView` |
+| ![GitGraph](screenshots/git_graph.png) | ![MergeView](screenshots/merge_view.png) | ![TerminalPane](screenshots/terminal_pane.png) | |
+| `GitGraph` | `MergeView` | `TerminalPane` | |
