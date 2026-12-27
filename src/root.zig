@@ -16,6 +16,7 @@ pub const style = @import("style.zig");
 pub const Color = style.Color;
 pub const Modifier = style.Modifier;
 pub const Style = style.Style;
+pub const ColorLevel = style.ColorLevel;
 
 pub const theme = @import("theme.zig");
 pub const Theme = theme.Theme;
@@ -57,6 +58,7 @@ pub const Cell = buffer.Cell;
 // Events
 pub const event = @import("event.zig");
 pub const Event = event.Event;
+pub const EventOf = event.EventOf;
 pub const Key = event.Key;
 pub const MouseEvent = event.MouseEvent;
 pub const parseKey = event.parseKey;
@@ -68,6 +70,7 @@ pub const Keymap = keymap.Keymap;
 // Terminal backend
 pub const terminal = @import("terminal.zig");
 pub const Terminal = terminal.Terminal;
+pub const Renderer = @import("renderer.zig").Renderer;
 
 // Widgets
 pub const widget = @import("widget/mod.zig");
@@ -115,10 +118,13 @@ pub const Field = widget.Field;
 // Focus management for forms
 pub const focus = @import("focus.zig");
 pub const Focus = focus.Focus;
+pub const FocusOf = focus.FocusOf;
+pub const Layers = focus.Layers;
 
 // App runtime
 pub const app = @import("app.zig");
 pub const Cmd = app.Cmd;
+pub const CmdOf = app.CmdOf;
 pub const Frame = app.Frame;
 pub const RunOptions = app.RunOptions;
 pub const run = app.run;

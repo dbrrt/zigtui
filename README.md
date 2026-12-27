@@ -130,6 +130,14 @@ Set `.mouse = true` in the `run` options to receive `.mouse` events: clicks, dra
 
 `AnsiText` draws program output in its own colors. Use it for logs.
 
+Declare a `Msg` type on the model to get messages. `update` then takes `EventOf(Msg)` and returns `CmdOf(Msg)`: `.later` sends a message after a delay, `.start` runs a function in the background and sends its result, `.copy` fills the clipboard, and `.pause` suspends to the shell. `.all` combines several.
+
+The `run` options turn on `.paste` and `.focus` events, mouse movement, and the kitty keyboard protocol. `.colors = .detect(init.environ_map)` follows what the terminal supports, and `NO_COLOR`.
+
+`FocusOf` is `Focus` by field name, with clicks. `Layers` decides whether a popup or the view below it gets an event.
+
+`Line` and `Text` hold styled `Span`s, and wrap across them.
+
 `frame.setCursor` places the terminal cursor. `TextInput.cursorPosition` supplies the point.
 
 `Prompt` draws a command line around a `TextInput`. `Prompt.complete` picks the suggestion.

@@ -4,20 +4,17 @@ Worth knowing before you build on this. A change that closes a gap removes it he
 
 ## Text
 
-- Character widths cover East Asian and common emoji ranges, not the full Unicode tables.
-- There is no grapheme clustering. A joined emoji, such as a family or a skin tone, is measured and drawn as separate characters.
-- Wrapping breaks at spaces only. There is no hyphenation and no line-breaking rule for CJK.
+- A cell holds 28 bytes. A longer cluster loses its last parts.
+- Terminals disagree on the width of joined emoji. The cells after one are always placed right, but the emoji itself may look cut or leave a blank.
+- Hyphenation cuts long words anywhere, or at soft hyphens. There is no dictionary.
 - Text runs left to right. There is no bidirectional ordering.
 
 ## Runtime
 
-- `Cmd` has only `none` and `quit`. There are no timers, messages or background tasks.
-- A resize is noticed when input arrives or at the next tick, not when it happens.
-- Ctrl+Z does not suspend the app.
-- Pasted text arrives as separate key presses.
-- Colors are sent as given, whatever the terminal supports. `NO_COLOR` is ignored.
-- Mouse reports must be in SGR form. Movement without a button held is not reported.
-- `Focus` is an index. It does not know your fields, so a new field means updating the count and the dispatch.
+- Quitting waits for background tasks. One that blocks outside `std.Io` holds it up.
+- Mouse reports must be in SGR form.
+- `Cmd.pause` does nothing on Windows.
+- `Cmd.copy` depends on the terminal. Some ignore it or ask first.
 
 ## Widgets
 

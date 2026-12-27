@@ -157,7 +157,7 @@ const Model = struct {
         self.wire();
         switch (event) {
             .tick => self.spinner.tick(),
-            .resize, .mouse => {},
+            else => {},
             .key => |key| return self.onKey(key),
         }
         return .none;
@@ -652,7 +652,11 @@ pub fn main(init: std.process.Init) !void {
     }
 
     var model = Model.init(allocator);
-    try zui.run(Model, &model, .{ .allocator = allocator, .io = init.io });
+    try zui.run(Model, &model, .{
+        .allocator = allocator,
+        .io = init.io,
+        .colors = .detect(init.environ_map),
+    });
 }
 
 fn tabByName(name: []const u8) Tab {

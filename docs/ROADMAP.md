@@ -7,7 +7,7 @@ Nothing here has a date. A widget moves to the README's Widgets table when it sh
 | Phase | Waves |
 | --- | --- |
 | 1. Groundwork (done) | 1-10 |
-| 2. Runtime and text | 11-20 |
+| 2. Runtime and text (done) | 11-20 |
 | 3. Lists, tables and trees | 21-30 |
 | 4. Inputs | 31-40 |
 | 5. Display widgets | 41-50 |
@@ -297,8 +297,6 @@ Prove it, document it, and freeze the API.
 
 | Wave | Question |
 | --- | --- |
-| 12 | Store long clusters inside `Cell`, which makes every cell larger, or in a side table owned by `Buffer` |
-| 15 | How a model names its message type without breaking models that only return `.none` and `.quit` |
 | 69, 129 | Both keep a history of output. The constitution lets only `TextInput` and `TextArea` allocate, so use fixed buffers or amend it |
 | 119 | Kitty and sixel images bypass the cell diff, which the constitution makes non-negotiable. Half blocks do not |
 | 130 | Windows needs ConPTY, a second implementation |

@@ -10,17 +10,36 @@ const Io = std.Io;
 
 const buffer_mod = @import("buffer.zig");
 const geometry = @import("geometry.zig");
-const style_mod = @import("style.zig");
+const Renderer = @import("renderer.zig").Renderer;
 
 const Buffer = buffer_mod.Buffer;
 const Rect = geometry.Rect;
 const Size = geometry.Size;
-const Style = style_mod.Style;
 
 const backend = if (builtin.os.tag == .windows)
     @import("terminal/windows.zig")
 else
     @import("terminal/posix.zig");
+
+/// What to ask the terminal to report. Terminals ignore what they do not
+/// know.
+pub const Modes = struct {
+    mouse: bool = false,
+    mouse_motion: bool = false,
+    paste: bool = false,
+    focus: bool = false,
+    kitty_keys: bool = false,
+
+    fn write(self: Modes, w: *Io.Writer, on: bool) !void {
+        const c: u8 = if (on) 'h' else 'l';
+        if (self.mouse or self.mouse_motion) try w.print("\x1b[?1000{c}\x1b[?1002{c}", .{ c, c });
+        if (self.mouse_motion) try w.print("\x1b[?1003{c}", .{c});
+        if (self.mouse or self.mouse_motion) try w.print("\x1b[?1006{c}", .{c});
+        if (self.paste) try w.print("\x1b[?2004{c}", .{c});
+        if (self.focus) try w.print("\x1b[?1004{c}", .{c});
+        if (self.kitty_keys) try w.writeAll(if (on) "\x1b[>1u" else "\x1b[<u");
+    }
+};
 
 pub const Terminal = struct {
     allocator: std.mem.Allocator,
@@ -30,8 +49,9 @@ pub const Terminal = struct {
     write_buffer: []u8,
     /// Set while in raw mode.
     input: ?backend.Input = null,
-    cursor_visible: bool = false,
-    mouse_enabled: bool = false,
+    renderer: Renderer = .{},
+    /// What `enter` asks the terminal to report. Set before calling it.
+    modes: Modes = .{},
     /// The frame being composed (widgets draw here).
     current: Buffer,
     /// What is on screen right now (diff target).
@@ -83,28 +103,18 @@ pub const Terminal = struct {
         try w.writeAll("\x1b[?1049h"); // alternate screen
         try w.writeAll("\x1b[?25l"); // hide cursor
         try w.writeAll("\x1b[2J"); // clear
+        try self.modes.write(w, true);
         try w.flush();
-    }
-
-    /// Asks the terminal to report clicks, drags and the wheel, in SGR
-    /// form. While this is on, most terminals only select text with Shift
-    /// held. `exit` turns it off. Call after `enter`.
-    pub fn enableMouse(self: *Terminal) !void {
-        // Set first, so `exit` also cleans up after a partial write.
-        self.mouse_enabled = true;
-        const w = self.writer();
-        try w.writeAll("\x1b[?1000h\x1b[?1002h\x1b[?1006h");
-        try w.flush();
+        // The screen is blank now, whatever was on it before.
+        self.previous.reset();
+        self.renderer.cursor = null;
     }
 
     /// Restores the terminal to its original state. Safe to call twice.
     pub fn exit(self: *Terminal) !void {
         if (self.input) |*input| {
             const w = self.writer();
-            if (self.mouse_enabled) {
-                try w.writeAll("\x1b[?1006l\x1b[?1002l\x1b[?1000l");
-                self.mouse_enabled = false;
-            }
+            try self.modes.write(w, false);
             try w.writeAll("\x1b[0m"); // reset style
             try w.writeAll("\x1b[?25h"); // show cursor
             try w.writeAll("\x1b[?1049l"); // main screen
@@ -147,57 +157,7 @@ pub const Terminal = struct {
     /// null to keep it hidden (the usual case for non-input UIs).
     pub fn draw(self: *Terminal, cursor: ?geometry.Position) !void {
         const w = self.writer();
-
-        const Emitter = struct {
-            w: *Io.Writer,
-            last_style: ?Style = null,
-            /// Column the terminal cursor sits at after the last write.
-            next_x: ?geometry.Position = null,
-
-            fn emit(ctx: *@This(), change: Buffer.Change) anyerror!void {
-                // The placeholder under a wide glyph's right half must not
-                // be printed; the glyph itself already covered that column.
-                if (change.cell.width == 0) return;
-
-                // Skip the cursor-move sequence when the terminal cursor
-                // already sits where this cell goes.
-                const adjacent = if (ctx.next_x) |p|
-                    change.y == p.y and change.x == p.x
-                else
-                    false;
-                if (!adjacent)
-                    try ctx.w.print("\x1b[{d};{d}H", .{ change.y + 1, change.x + 1 });
-
-                const st = change.cell.style;
-                if (ctx.last_style == null or !ctx.last_style.?.eql(st)) {
-                    try st.writeSgr(ctx.w);
-                    ctx.last_style = st;
-                }
-                try ctx.w.writeAll(change.cell.bytes());
-                // Printing advances the cursor by the glyph's width. How
-                // far a cluster moves it depends on the terminal, so the
-                // next cell then positions itself.
-                const cell_bytes = change.cell.bytes();
-                const single = cell_bytes.len == std.unicode.utf8ByteSequenceLength(cell_bytes[0]) catch 1;
-                ctx.next_x = if (single) .{ .x = change.x + change.cell.width, .y = change.y } else null;
-            }
-        };
-
-        var emitter: Emitter = .{ .w = w };
-        try self.current.diff(&self.previous, &emitter, Emitter.emit);
-        try w.writeAll("\x1b[0m");
-
-        if (cursor) |pos| {
-            try w.print("\x1b[{d};{d}H", .{ pos.y + 1, pos.x + 1 });
-            if (!self.cursor_visible) {
-                try w.writeAll("\x1b[?25h");
-                self.cursor_visible = true;
-            }
-        } else if (self.cursor_visible) {
-            try w.writeAll("\x1b[?25l");
-            self.cursor_visible = false;
-        }
-
+        try self.renderer.write(w, &self.current, &self.previous, cursor);
         try w.flush();
 
         // Swap: current becomes the on-screen state, old previous is reused.
@@ -205,8 +165,34 @@ pub const Terminal = struct {
         self.current.reset();
     }
 
-    /// Waits up to `timeout_ms` for input bytes. Returns the number of
-    /// bytes read into `out` (0 on timeout).
+    /// Gives the terminal back to the shell and stops the process, as
+    /// Ctrl+Z does elsewhere. Returns once it is brought to the front
+    /// again. Does nothing on Windows, which has no such thing.
+    pub fn pause(self: *Terminal) !void {
+        if (!backend.can_pause) return;
+        try self.exit();
+        backend.stopProcess();
+        try self.enter();
+    }
+
+    /// Puts text on the clipboard through the terminal (OSC 52), which
+    /// also works over SSH. Some terminals ignore it or ask first.
+    pub fn copy(self: *Terminal, text: []const u8) !void {
+        const w = self.writer();
+        try w.writeAll("\x1b]52;c;");
+        try std.base64.standard.Encoder.encodeWriter(w, text);
+        try w.writeAll("\x1b\\");
+        try w.flush();
+    }
+
+    /// Makes a `pollInput` in another thread return early.
+    pub fn wake(self: *Terminal) void {
+        if (self.input) |*input| input.wake();
+    }
+
+    /// Waits up to `timeout_ms` for input bytes, or for good if negative.
+    /// Returns the number of bytes read into `out`: 0 on timeout, on
+    /// `wake`, and when the window was resized.
     pub fn pollInput(self: *Terminal, out: []u8, timeout_ms: i32) !usize {
         if (self.input) |*input| return input.poll(out, timeout_ms);
         return error.NotInRawMode;
