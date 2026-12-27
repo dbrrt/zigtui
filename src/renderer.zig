@@ -4,6 +4,7 @@ const std = @import("std");
 const buffer_mod = @import("buffer.zig");
 const geometry = @import("geometry.zig");
 const style_mod = @import("style.zig");
+const symbols_mod = @import("symbols.zig");
 
 const Buffer = buffer_mod.Buffer;
 const ColorLevel = style_mod.ColorLevel;
@@ -13,6 +14,7 @@ const Writer = std.Io.Writer;
 
 pub const Renderer = struct {
     colors: ColorLevel = .truecolor,
+    symbols: symbols_mod.Symbols = .unicode,
     /// Where the last frame left the visible cursor, or null when hidden.
     cursor: ?Position = null,
     /// Draw below what is on the normal screen, where the row numbers of the
@@ -126,7 +128,8 @@ pub const Renderer = struct {
                 self.last_style = style;
             }
             try self.setLink(change.cell.link);
-            const bytes = change.cell.bytes();
+            const plain: ?u8 = if (self.renderer.symbols == .ascii) symbols_mod.toAscii(change.cell.bytes()) else null;
+            const bytes = if (plain) |*c| c[0..1] else change.cell.bytes();
             try self.w.writeAll(bytes);
             // How far a cluster of several codepoints moves the cursor
             // depends on the terminal, so the next cell positions itself.
@@ -199,6 +202,14 @@ test "the cell after a joined cluster positions itself" {
     defer s.deinit();
     _ = s.current.setString(0, 0, "👍🏽x", 10, .{});
     try testing.expect(std.mem.indexOf(u8, try s.frame(null), "👍🏽\x1b[1;3Hx") != null);
+}
+
+test "symbols are ASCII on request" {
+    var s = try Screen.init();
+    defer s.deinit();
+    s.renderer.symbols = .ascii;
+    _ = s.current.setString(0, 0, "╭─é█", 10, .{});
+    try testing.expect(std.mem.indexOf(u8, try s.frame(null), "+-é#") != null);
 }
 
 test "colors are reduced on the way out" {

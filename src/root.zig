@@ -75,6 +75,7 @@ pub const Keymap = keymap.Keymap;
 // Terminal backend
 pub const terminal = @import("terminal.zig");
 pub const Terminal = terminal.Terminal;
+pub const Symbols = @import("symbols.zig").Symbols;
 pub const Renderer = @import("renderer.zig").Renderer;
 
 // Widgets
