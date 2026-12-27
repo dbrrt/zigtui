@@ -12,6 +12,7 @@ const Constraint = geometry.Constraint;
 const MouseEvent = event_mod.MouseEvent;
 const Rect = geometry.Rect;
 const Style = style_mod.Style;
+const Viewport = @import("../viewport.zig").Viewport;
 
 pub const Table = struct {
     /// One title per column.
@@ -91,52 +92,10 @@ pub const Table = struct {
         const gaps = self.column_spacing * (@as(u16, @intCast(count)) - 1);
         const available = total -| gaps;
 
-        if (self.widths.len == 0) {
-            const each = available / @as(u16, @intCast(count));
-            var extra = available % @as(u16, @intCast(count));
-            for (0..count) |i| {
-                out[i] = each + @intFromBool(extra > 0);
-                extra -|= 1;
-            }
-            return count;
-        }
-
-        var used: u32 = 0;
-        var fills: u32 = 0;
-        for (0..count) |i| {
-            const c: Constraint = if (i < self.widths.len) self.widths[i] else .fill;
-            out[i] = switch (c) {
-                .length, .min => |v| v,
-                .percentage => |p| @intCast(@as(u32, available) * @min(p, 100) / 100),
-                .fill => blk: {
-                    fills += 1;
-                    break :blk 0;
-                },
-            };
-            used += out[i];
-        }
-        if (used < available and fills > 0) {
-            const leftover: u16 = @intCast(available - used);
-            const each = leftover / @as(u16, @intCast(fills));
-            var extra = leftover % @as(u16, @intCast(fills));
-            for (0..count) |i| {
-                const c: Constraint = if (i < self.widths.len) self.widths[i] else .fill;
-                if (c == .fill) {
-                    out[i] = each + @intFromBool(extra > 0);
-                    extra -|= 1;
-                }
-            }
-        } else if (used > available) {
-            // Clip from the last column back until the row fits.
-            var excess: u32 = used - available;
-            var i = count;
-            while (i > 0 and excess > 0) {
-                i -= 1;
-                const cut: u16 = @intCast(@min(excess, out[i]));
-                out[i] -= cut;
-                excess -= cut;
-            }
-        }
+        var constraints: [max_columns]Constraint = @splat(.fill);
+        const given = @min(count, self.widths.len);
+        @memcpy(constraints[0..given], self.widths[0..given]);
+        geometry.solve(out[0..count], available, constraints[0..count], false);
         return count;
     }
 
@@ -150,13 +109,8 @@ pub const Table = struct {
     /// full area height; the header row is accounted for.
     pub fn scrollToSelected(self: *Table, height: u16) void {
         const body = height -| @as(u16, @intFromBool(self.header.len > 0));
-        if (body == 0) return;
         const sel = self.selected orelse return;
-        if (sel < self.offset) {
-            self.offset = sel;
-        } else if (sel >= self.offset + body) {
-            self.offset = sel - body + 1;
-        }
+        self.offset = (Viewport{ .total = self.rows.len, .height = body, .offset = self.offset }).reveal(sel);
     }
 
     /// A left press selects the row under it, and the wheel scrolls.
@@ -168,15 +122,14 @@ pub const Table = struct {
     pub fn handleMouse(self: *Table, event: MouseEvent, area: Rect) bool {
         if (!area.contains(event.position())) return false;
         const header = @as(u16, @intFromBool(self.header.len > 0));
-        const max_offset = self.rows.len -| (area.height - header);
-        if (event.scrolled(self.offset, max_offset)) |offset| {
+        const body: Rect = .init(area.x, area.y + header, area.width, area.height - header);
+        const view: Viewport = .{ .total = self.rows.len, .height = body.height, .offset = self.offset };
+        if (event.scrolled(self.offset, view.maxOffset())) |offset| {
             self.offset = offset;
             return true;
         }
-        if (!event.isLeft(.press) or event.row < area.y + header) return false;
-        const row = self.offset + (event.row - area.y - header);
-        if (row >= self.rows.len) return false;
-        self.selected = row;
+        if (!event.isLeft(.press)) return false;
+        self.selected = view.rowAt(body, event.position()) orelse return false;
         return true;
     }
 

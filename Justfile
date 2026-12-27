@@ -28,11 +28,11 @@ release:
 
 # Check formatting without modifying files
 fmt-check:
-    zig fmt --check build.zig src
+    zig fmt --check build.zig src tools
 
 # Format all sources in place
 fmt:
-    zig fmt build.zig src
+    zig fmt build.zig src tools
 
 # Remove build artifacts and the local cache
 clean:

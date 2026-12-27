@@ -153,14 +153,14 @@ pub const TextInput = struct {
     }
 
     /// Columns from the start of the value to the cursor. A masked
-    /// field renders one mask glyph per codepoint, so its column count
+    /// field renders one mask glyph per character, so its column count
     /// follows the mask's width rather than the real characters'.
     fn cursorColumn(self: *const TextInput) u16 {
         const upto = self.value.items[0..self.cursor];
         const mask = self.mask orelse return txt.width(upto);
         const mask_width: u16 = txt.charWidth(mask);
         var cols: u16 = 0;
-        var it = txt.codepoints(upto);
+        var it = txt.graphemes(upto);
         while (it.next()) |_| cols +|= mask_width;
         return cols;
     }
@@ -198,7 +198,7 @@ pub const TextInput = struct {
 
         buf.fill(.init(area.x, area.y, area.width, 1), " ", self.style);
 
-        // A masked glyph replaces each codepoint, so widths come from
+        // A masked glyph replaces each character, so widths come from
         // the mask rather than from the underlying text.
         var mask_bytes: [4]u8 = undefined;
         var mask_slice: []const u8 = &.{};
@@ -207,12 +207,13 @@ pub const TextInput = struct {
             mask_slice = mask_bytes[0..n];
         }
 
-        // Walk codepoints, skipping those scrolled off to the left.
+        // Walk characters, skipping those scrolled off to the left.
         var col: u16 = 0;
         var x = area.x;
-        var it = txt.codepoints(self.value.items);
+        var it = txt.graphemes(self.value.items);
         while (it.next()) |c| {
-            const w: u16 = if (self.mask) |m| txt.charWidth(m) else txt.charWidth(c.cp);
+            const w: u16 = if (self.mask) |m| txt.charWidth(m) else c.width;
+            if (w == 0) continue;
             if (col + w <= self.offset) {
                 col += w;
                 continue;

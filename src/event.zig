@@ -11,7 +11,41 @@ pub const Event = union(enum) {
     resize: geometry.Size,
     /// Emitted at the configured frame rate when no input arrived.
     tick,
+    /// Pasted text, with line ends as `\n`. Only valid during `update`.
+    /// Only sent when `RunOptions.paste` is on.
+    paste: []const u8,
+    /// The terminal window gained or lost focus. Only sent when
+    /// `RunOptions.focus_events` is on.
+    focus: FocusChange,
+
+    pub fn from(event: Event) Event {
+        return event;
+    }
 };
+
+/// The events of a model that sends itself messages of type `Msg`: those of
+/// `Event`, and `message`. See `app.CmdOf`.
+pub fn EventOf(comptime Msg: type) type {
+    if (Msg == noreturn) return Event;
+    return union(enum) {
+        key: Key,
+        mouse: MouseEvent,
+        resize: geometry.Size,
+        tick,
+        paste: []const u8,
+        focus: FocusChange,
+        /// Sent by a command.
+        message: Msg,
+
+        pub fn from(event: Event) @This() {
+            return switch (event) {
+                inline else => |payload, tag| @unionInit(@This(), @tagName(tag), payload),
+            };
+        }
+    };
+}
+
+pub const FocusChange = enum { gained, lost };
 
 /// One mouse occurrence, at a 0-based terminal cell.
 pub const MouseEvent = struct {
@@ -22,7 +56,16 @@ pub const MouseEvent = struct {
     action: Action,
 
     pub const Button = enum { left, middle, right, none };
-    pub const Action = enum { press, release, drag, scroll_up, scroll_down };
+    pub const Action = enum {
+        press,
+        release,
+        /// Moved with a button held.
+        drag,
+        /// Moved with no button held. Needs `RunOptions.mouse_motion`.
+        move,
+        scroll_up,
+        scroll_down,
+    };
 
     pub fn position(self: MouseEvent) geometry.Position {
         return .{ .x = self.col, .y = self.row };
@@ -190,7 +233,9 @@ fn parseCsi(input: []const u8) ParseResult {
     var it = std.mem.splitScalar(u8, params, ';');
     while (it.next()) |part| {
         if (num_count >= nums.len) break;
-        nums[num_count] = std.fmt.parseInt(u16, part, 10) catch 0;
+        // `:` starts sub-parameters, which only add detail.
+        const main = part[0 .. std.mem.indexOfScalar(u8, part, ':') orelse part.len];
+        nums[num_count] = std.fmt.parseInt(u16, main, 10) catch 0;
         num_count += 1;
     }
 
@@ -211,6 +256,12 @@ fn parseCsi(input: []const u8) ParseResult {
         'H' => keyEvent(.home, mods, consumed),
         'F' => keyEvent(.end, mods, consumed),
         'Z' => keyEvent(.tab, .{ .shift = true }, consumed),
+        'I' => .{ .event = .{ .focus = .gained }, .consumed = consumed },
+        'O' => .{ .event = .{ .focus = .lost }, .consumed = consumed },
+        'u' => if (kittyCode(nums[0])) |code|
+            keyEvent(code, mods, consumed)
+        else
+            .{ .event = null, .consumed = consumed },
         '~' => switch (nums[0]) {
             1, 7 => keyEvent(.home, mods, consumed),
             2 => keyEvent(.insert, mods, consumed),
@@ -225,6 +276,187 @@ fn parseCsi(input: []const u8) ParseResult {
         },
         else => .{ .event = null, .consumed = consumed },
     };
+}
+
+/// The key for a codepoint in the kitty keyboard protocol.
+fn kittyCode(n: u16) ?Key.Code {
+    return switch (n) {
+        0 => null,
+        9 => .tab,
+        13, 57414 => .enter,
+        27 => .escape,
+        127 => .backspace,
+        // The keypad.
+        57399...57408 => .{ .char = '0' + @as(u21, n - 57399) },
+        57409 => .{ .char = '.' },
+        57410 => .{ .char = '/' },
+        57411 => .{ .char = '*' },
+        57412 => .{ .char = '-' },
+        57413 => .{ .char = '+' },
+        57415 => .{ .char = '=' },
+        57417 => .left,
+        57418 => .right,
+        57419 => .up,
+        57420 => .down,
+        57421 => .page_up,
+        57422 => .page_down,
+        57423 => .home,
+        57424 => .end,
+        57425 => .insert,
+        57426 => .delete,
+        // The rest of the private use area is modifiers and media keys.
+        0xe000...57398, 57416, 57427...0xf8ff => null,
+        else => .{ .char = n },
+    };
+}
+
+/// Turns raw terminal bytes into events, across reads that split them.
+pub const Decoder = struct {
+    allocator: std.mem.Allocator,
+    input: [4096]u8 = undefined,
+    start: usize = 0,
+    end: usize = 0,
+    pasted: std.ArrayList(u8) = .empty,
+    pasting: bool = false,
+
+    const paste_start = "\x1b[200~";
+    const paste_end = "\x1b[201~";
+
+    pub fn init(allocator: std.mem.Allocator) Decoder {
+        return .{ .allocator = allocator };
+    }
+
+    pub fn deinit(self: *Decoder) void {
+        self.pasted.deinit(self.allocator);
+    }
+
+    /// Where to read bytes into. Call `added` with how many arrived.
+    pub fn space(self: *Decoder) []u8 {
+        std.mem.copyForwards(u8, &self.input, self.input[self.start..self.end]);
+        self.end -= self.start;
+        self.start = 0;
+        // A full buffer that parsed to nothing is garbage rather than the
+        // start of a sequence. Drop it instead of wedging.
+        if (self.end == self.input.len) self.end = 0;
+        return self.input[self.end..];
+    }
+
+    pub fn added(self: *Decoder, n: usize) void {
+        self.end += n;
+    }
+
+    /// Bytes that do not make up an event yet.
+    pub fn pending(self: *const Decoder) usize {
+        return self.end - self.start;
+    }
+
+    /// The next complete event, or null when more bytes are needed.
+    pub fn next(self: *Decoder) !?Event {
+        while (self.start < self.end) {
+            const bytes = self.input[self.start..self.end];
+            if (self.pasting) {
+                if (std.mem.indexOf(u8, bytes, paste_end)) |at| {
+                    try self.pasted.appendSlice(self.allocator, bytes[0..at]);
+                    self.start += at + paste_end.len;
+                    self.pasting = false;
+                    return .{ .paste = normalizeNewlines(self.pasted.items) };
+                }
+                // Hold back what may be the start of the end marker.
+                const safe = bytes.len -| (paste_end.len - 1);
+                try self.pasted.appendSlice(self.allocator, bytes[0..safe]);
+                self.start += safe;
+                return null;
+            }
+            if (std.mem.startsWith(u8, bytes, paste_start)) {
+                self.start += paste_start.len;
+                self.pasted.clearRetainingCapacity();
+                self.pasting = true;
+                continue;
+            }
+            // Either the Escape key or the start of a sequence. `flush`
+            // decides once it is clear that nothing follows.
+            if (bytes.len == 1 and bytes[0] == 0x1b) return null;
+            const result = parseKey(bytes);
+            if (result.consumed == 0) return null;
+            self.start += result.consumed;
+            if (result.event) |event| return event;
+        }
+        return null;
+    }
+
+    /// How long to wait for the rest of a sequence before `flush`.
+    pub const patience_ms = 25;
+
+    /// Whether `flush` would settle something.
+    pub fn undecided(self: *const Decoder) bool {
+        return !self.pasting and self.start < self.end and self.input[self.start] == 0x1b;
+    }
+
+    /// Call when input has gone quiet. A lone escape was the key, and the
+    /// start of a sequence that never continued was Alt with that key.
+    pub fn flush(self: *Decoder) ?Event {
+        if (!self.undecided()) return null;
+        const bytes = self.input[self.start..self.end];
+        self.start = self.end;
+        if (bytes.len == 1) return .{ .key = .{ .code = .escape } };
+        const char = bytes[1];
+        return .{ .key = .{ .code = .{ .char = char }, .mods = .{ .alt = true } } };
+    }
+
+    /// Terminals send pasted line ends as `\r`.
+    fn normalizeNewlines(text: []u8) []const u8 {
+        var out: usize = 0;
+        var prev: u8 = 0;
+        for (text) |c| {
+            defer prev = c;
+            if (c == '\n' and prev == '\r') continue;
+            text[out] = if (c == '\r') '\n' else c;
+            out += 1;
+        }
+        return text[0..out];
+    }
+};
+
+fn feed(decoder: *Decoder, bytes: []const u8) void {
+    @memcpy(decoder.space()[0..bytes.len], bytes);
+    decoder.added(bytes.len);
+}
+
+test "a paste is one event, however the reads split it" {
+    const input = "a\x1b[200~x\r\ny\rz\x1b[A\x1b[201~b";
+    for (1..input.len) |step| {
+        var decoder: Decoder = .init(std.testing.allocator);
+        defer decoder.deinit();
+        var i: usize = 0;
+        var seen: usize = 0;
+        while (i < input.len) : (i += step) {
+            feed(&decoder, input[i..@min(i + step, input.len)]);
+            while (try decoder.next()) |event| : (seen += 1) switch (event) {
+                .paste => |text| try std.testing.expectEqualStrings("x\ny\nz\x1b[A", text),
+                .key => |key| try std.testing.expect(key.matches(if (seen == 0) 'a' else 'b', .{})),
+                else => return error.UnexpectedEvent,
+            };
+        }
+        try std.testing.expectEqual(3, seen);
+    }
+}
+
+test "a quiet spell turns an unfinished sequence into alt" {
+    var decoder: Decoder = .init(std.testing.allocator);
+    defer decoder.deinit();
+    feed(&decoder, "\x1b[");
+    try std.testing.expectEqual(null, try decoder.next());
+    try std.testing.expect(decoder.flush().?.key.matches('[', .{ .alt = true }));
+    try std.testing.expectEqual(0, decoder.pending());
+}
+
+test "focus changes and kitty keys" {
+    try std.testing.expectEqual(.gained, parseKey("\x1b[I").event.?.focus);
+    try std.testing.expectEqual(.lost, parseKey("\x1b[O").event.?.focus);
+    try std.testing.expect(parseKey("\x1b[105;5u").event.?.key.matches('i', .{ .ctrl = true }));
+    try std.testing.expect(parseKey("\x1b[27u").event.?.key.is(.escape));
+    try std.testing.expect(parseKey("\x1b[97:65;6:1u").event.?.key.matches('a', .{ .ctrl = true, .shift = true }));
+    try std.testing.expectEqual(null, parseKey("\x1b[57441u").event);
 }
 
 /// Parses an SGR mouse report: `ESC [ < button ; column ; row`, then `M`,
@@ -243,11 +475,12 @@ fn parseSgrMouse(params: []const u8, final: u8) ?MouseEvent {
     switch (code & ~@as(u16, 0b11100)) {
         64 => event.action = .scroll_up,
         65 => event.action = .scroll_down,
+        35 => event.action = .move,
         0...2, 32...34 => |c| {
             event.button = @enumFromInt(c & 0b11);
             event.action = if (final == 'm') .release else if (c >= 32) .drag else .press;
         },
-        else => return null, // motion without a button, extra buttons
+        else => return null, // extra buttons
     }
     return event;
 }
@@ -272,8 +505,8 @@ test "parse mouse press, drag, release and wheel" {
 
 test "malformed mouse reports are consumed without an event" {
     for ([_][]const u8{
-        "\x1b[<0;0;5M", "\x1b[<0;5M",    "\x1b[<0;1;2;3M", "\x1b[<?;1;1M",   "\x1b[<0;99999;1M",
-        "\x1b[<0;1;1A", "\x1b[<35;1;1M", "\x1b[<66;1;1M",  "\x1b[<128;1;1M",
+        "\x1b[<0;0;5M", "\x1b[<0;5M",    "\x1b[<0;1;2;3M", "\x1b[<?;1;1M", "\x1b[<0;99999;1M",
+        "\x1b[<0;1;1A", "\x1b[<66;1;1M", "\x1b[<128;1;1M",
     }) |input| {
         const r = parseKey(input);
         try std.testing.expect(r.event == null);

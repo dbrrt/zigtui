@@ -1,13 +1,13 @@
 # Roadmap
 
-150 waves in 15 phases. A wave is one pull request. 88 waves add a widget, 30 extend the widgets that exist, and 32 work on the library underneath.
+150 waves in 15 phases. A wave is one commit, and related waves share a pull request. 88 waves add a widget, 30 extend the widgets that exist, and 32 work on the library underneath.
 
 Nothing here has a date. A widget moves to the README's Widgets table when it ships.
 
 | Phase | Waves |
 | --- | --- |
-| 1. Groundwork | 1-10 |
-| 2. Runtime and text | 11-20 |
+| 1. Groundwork (done) | 1-10 |
+| 2. Runtime and text (done) | 11-20 |
 | 3. Lists, tables and trees | 21-30 |
 | 4. Inputs | 31-40 |
 | 5. Display widgets | 41-50 |
@@ -47,7 +47,7 @@ Merge what is in flight and give later waves one shared base.
 | 1 | core | Mouse merge | Merge `mouse-and-ansi-text`: `Event.mouse`, `RunOptions.mouse`, `AnsiText`, and `handleMouse` on `Table`, `Tabs`, `Scrollbar`, `Dialog`. |  |
 | 2 | core | Windows merge | Rebase and merge `windows-backend`. It and the mouse branch both edit `terminal.zig`. | 1 |
 | 3 | core | CI | Build, test and format check on Linux, macOS and Windows for every PR. | 2 |
-| 4 | core | Known gaps | Bring back the gaps list that the constitution requires and the README trim removed. | 2 |
+| 4 | core | Known gaps | Bring back the gaps list that the README trim removed, as `docs/GAPS.md`. | 2 |
 | 5 | core | Widget coverage check | Fail the tests when an exported widget has no screenshot or no README entry. | 3 |
 | 6 | core | Allocation-free split | `splitInto` writes rects to a caller's slice, so `view` can lay out without an allocator. `split` stays. |  |
 | 7 | core | Layout constraints | Add `.max`, `.ratio` and weighted fill, plus a gap between slots. | 6 |
@@ -297,9 +297,6 @@ Prove it, document it, and freeze the API.
 
 | Wave | Question |
 | --- | --- |
-| 4 | The constitution wants known gaps in the README. Put them back there, or move them to `docs/` and amend it |
-| 12 | Store long clusters inside `Cell`, which makes every cell larger, or in a side table owned by `Buffer` |
-| 15 | How a model names its message type without breaking models that only return `.none` and `.quit` |
 | 69, 129 | Both keep a history of output. The constitution lets only `TextInput` and `TextArea` allocate, so use fixed buffers or amend it |
 | 119 | Kitty and sixel images bypass the cell diff, which the constitution makes non-negotiable. Half blocks do not |
 | 130 | Windows needs ConPTY, a second implementation |

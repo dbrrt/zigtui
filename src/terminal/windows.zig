@@ -79,12 +79,19 @@ extern "kernel32" fn SetConsoleOutputCP(DWORD) callconv(.winapi) BOOL;
 extern "kernel32" fn GetConsoleScreenBufferInfo(HANDLE, *ScreenBufferInfo) callconv(.winapi) BOOL;
 extern "kernel32" fn GetNumberOfConsoleInputEvents(HANDLE, *DWORD) callconv(.winapi) BOOL;
 extern "kernel32" fn ReadConsoleInputW(HANDLE, [*]InputRecord, DWORD, *DWORD) callconv(.winapi) BOOL;
-extern "kernel32" fn WaitForSingleObject(HANDLE, DWORD) callconv(.winapi) DWORD;
+extern "kernel32" fn WaitForMultipleObjects(DWORD, [*]const HANDLE, BOOL, DWORD) callconv(.winapi) DWORD;
+extern "kernel32" fn CreateEventW(?*anyopaque, BOOL, BOOL, ?[*:0]const u16) callconv(.winapi) ?HANDLE;
+extern "kernel32" fn SetEvent(HANDLE) callconv(.winapi) BOOL;
+extern "kernel32" fn CloseHandle(HANDLE) callconv(.winapi) BOOL;
 extern "kernel32" fn GetTickCount64() callconv(.winapi) u64;
 
 fn ok(result: BOOL) bool {
     return result != .FALSE;
 }
+
+pub const can_pause = false;
+
+pub fn stopProcess() void {}
 
 pub const Input = struct {
     stdin: HANDLE,
@@ -94,6 +101,8 @@ pub const Input = struct {
     input_code_page: DWORD,
     output_code_page: DWORD,
     decoder: Decoder = .{},
+    /// Signalled when `poll` should return early.
+    wake_event: HANDLE,
 
     /// Switches the console to raw mode, remembering how it was.
     pub fn enable(stdin: Io.File, stdout: Io.File) !Input {
@@ -104,10 +113,12 @@ pub const Input = struct {
             .output_mode = undefined,
             .input_code_page = GetConsoleCP(),
             .output_code_page = GetConsoleOutputCP(),
+            .wake_event = CreateEventW(null, .FALSE, .FALSE, null) orelse return error.SystemResources,
         };
+        errdefer _ = CloseHandle(self.wake_event);
         if (!ok(GetConsoleMode(self.stdin, &self.input_mode))) return error.NotATerminal;
         if (!ok(GetConsoleMode(self.stdout, &self.output_mode))) return error.NotATerminal;
-        errdefer self.restore() catch {};
+        errdefer self.restoreModes() catch {};
 
         const cooked = ENABLE_PROCESSED_INPUT | ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT;
         const raw = (self.input_mode & ~cooked) | ENABLE_WINDOW_INPUT | ENABLE_VIRTUAL_TERMINAL_INPUT;
@@ -120,7 +131,17 @@ pub const Input = struct {
         return self;
     }
 
+    /// Safe to call from another thread.
+    pub fn wake(self: *Input) void {
+        _ = SetEvent(self.wake_event);
+    }
+
     pub fn restore(self: *Input) !void {
+        _ = CloseHandle(self.wake_event);
+        try self.restoreModes();
+    }
+
+    fn restoreModes(self: *Input) !void {
         // Every setting is attempted, so one failure leaves less behind.
         const input = ok(SetConsoleMode(self.stdin, self.input_mode));
         const output = ok(SetConsoleMode(self.stdout, self.output_mode));
@@ -129,16 +150,18 @@ pub const Input = struct {
         if (!input or !output) return error.ConsoleModeNotRestored;
     }
 
-    /// Waits up to `timeout_ms` for bytes. Returns 0 on timeout, or early
-    /// when the window was resized.
+    /// Waits up to `timeout_ms` for bytes. Returns 0 on timeout, on `wake`
+    /// and when the window was resized.
     pub fn poll(self: *Input, out: []u8, timeout_ms: i32) !usize {
         const forever = timeout_ms < 0;
         const deadline = GetTickCount64() +| @as(u64, @intCast(@max(timeout_ms, 0)));
         while (true) {
             const left = deadline -| GetTickCount64();
             const wait: DWORD = if (forever) std.math.maxInt(DWORD) else @intCast(left);
-            switch (WaitForSingleObject(self.stdin, wait)) {
+            const handles = [_]HANDLE{ self.stdin, self.wake_event };
+            switch (WaitForMultipleObjects(handles.len, &handles, .FALSE, wait)) {
                 WAIT_OBJECT_0 => {},
+                WAIT_OBJECT_0 + 1 => return 0,
                 WAIT_TIMEOUT => return 0,
                 else => return error.InputFailed,
             }

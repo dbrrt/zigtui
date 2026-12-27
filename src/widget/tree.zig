@@ -9,6 +9,7 @@ const text = @import("../text.zig");
 const Buffer = buffer_mod.Buffer;
 const Rect = geometry.Rect;
 const Style = style_mod.Style;
+const Viewport = @import("../viewport.zig").Viewport;
 
 /// A node in the hierarchy. `expanded` is mutable state, so the tree
 /// borrows nodes mutably; keep them in your model.
@@ -102,12 +103,8 @@ pub const Tree = struct {
     }
 
     pub fn scrollToSelected(self: *Tree, height: u16) void {
-        if (height == 0) return;
-        if (self.selected < self.offset) {
-            self.offset = self.selected;
-        } else if (self.selected >= self.offset + height) {
-            self.offset = self.selected - height + 1;
-        }
+        self.offset = (Viewport{ .total = self.visibleCount(), .height = height, .offset = self.offset })
+            .reveal(self.selected);
     }
 
     pub fn render(self: Tree, area: Rect, buf: *Buffer) void {

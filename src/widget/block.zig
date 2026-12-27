@@ -3,6 +3,7 @@
 const std = @import("std");
 const buffer_mod = @import("../buffer.zig");
 const geometry = @import("../geometry.zig");
+const rich = @import("../rich.zig");
 const style_mod = @import("../style.zig");
 const text = @import("../text.zig");
 
@@ -67,11 +68,7 @@ pub const BorderSet = struct {
     };
 };
 
-/// A run of text in one style.
-pub const Span = struct {
-    text: []const u8,
-    style: Style = .{},
-};
+pub const Span = rich.Span;
 
 /// Which edges to draw.
 pub const Sides = packed struct(u4) {

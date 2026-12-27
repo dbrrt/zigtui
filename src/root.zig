@@ -16,6 +16,10 @@ pub const style = @import("style.zig");
 pub const Color = style.Color;
 pub const Modifier = style.Modifier;
 pub const Style = style.Style;
+pub const ColorLevel = style.ColorLevel;
+
+pub const theme = @import("theme.zig");
+pub const Theme = theme.Theme;
 
 // Geometry & layout
 pub const geometry = @import("geometry.zig");
@@ -25,12 +29,26 @@ pub const Position = geometry.Position;
 pub const Margin = geometry.Margin;
 pub const Direction = geometry.Direction;
 pub const Constraint = geometry.Constraint;
+pub const SplitOptions = geometry.SplitOptions;
+pub const areas = geometry.areas;
 pub const split = geometry.split;
+pub const splitInto = geometry.splitInto;
 pub const centered = geometry.centered;
 pub const centeredPercent = geometry.centeredPercent;
 
+// Scrolling arithmetic shared by the widgets
+pub const viewport = @import("viewport.zig");
+pub const Viewport = viewport.Viewport;
+
 // Text measurement and wrapping
 pub const text = @import("text.zig");
+
+// Styled text
+pub const rich = @import("rich.zig");
+pub const Span = rich.Span;
+pub const Line = rich.Line;
+pub const Text = rich.Text;
+pub const Alignment = rich.Alignment;
 
 // Buffer
 pub const buffer = @import("buffer.zig");
@@ -40,22 +58,26 @@ pub const Cell = buffer.Cell;
 // Events
 pub const event = @import("event.zig");
 pub const Event = event.Event;
+pub const EventOf = event.EventOf;
 pub const Key = event.Key;
 pub const MouseEvent = event.MouseEvent;
 pub const parseKey = event.parseKey;
 
+// Named actions bound to keys
+pub const keymap = @import("keymap.zig");
+pub const Keymap = keymap.Keymap;
+
 // Terminal backend
 pub const terminal = @import("terminal.zig");
 pub const Terminal = terminal.Terminal;
+pub const Renderer = @import("renderer.zig").Renderer;
 
 // Widgets
 pub const widget = @import("widget/mod.zig");
 pub const Block = widget.Block;
 pub const BorderSet = widget.BorderSet;
 pub const Sides = widget.Sides;
-pub const Span = widget.Span;
 pub const Paragraph = widget.Paragraph;
-pub const Alignment = widget.Alignment;
 pub const AnsiText = widget.AnsiText;
 pub const List = widget.List;
 pub const Gauge = widget.Gauge;
@@ -96,10 +118,13 @@ pub const Field = widget.Field;
 // Focus management for forms
 pub const focus = @import("focus.zig");
 pub const Focus = focus.Focus;
+pub const FocusOf = focus.FocusOf;
+pub const Layers = focus.Layers;
 
 // App runtime
 pub const app = @import("app.zig");
 pub const Cmd = app.Cmd;
+pub const CmdOf = app.CmdOf;
 pub const Frame = app.Frame;
 pub const RunOptions = app.RunOptions;
 pub const run = app.run;
