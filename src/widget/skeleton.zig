@@ -51,6 +51,7 @@ pub const Skeleton = struct {
     fn bar(self: Skeleton, area: Rect, row: Rect, buf: *Buffer) void {
         buf.fill(row, self.symbol, self.style);
         const step = self.step orelse return;
+        if (buf.reduced_motion) return;
         // A slanted band, which leaves for a while before it comes back.
         const at = step % (@as(usize, area.width) * 2) + area.x;
         const lead = at -| (row.y - area.y);

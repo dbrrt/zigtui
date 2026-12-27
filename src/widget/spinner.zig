@@ -48,6 +48,9 @@ pub const Spinner = struct {
     success_style: Style = Style.default.withFg(.green),
     error_style: Style = Style.default.withFg(.red),
 
+    /// In place of the animation, with `Buffer.reduced_motion`.
+    const still_symbol = "…";
+
     /// Advances the animation. Call this from your `.tick` handler.
     pub fn tick(self: *Spinner) void {
         self.counter +%= 1;
@@ -61,7 +64,7 @@ pub const Spinner = struct {
 
     pub fn render(self: Spinner, area: Rect, buf: *Buffer) void {
         if (area.isEmpty()) return;
-        var x = buf.setString(area.x, area.y, self.symbol(), area.width, switch (self.state) {
+        var x = buf.setString(area.x, area.y, if (buf.reduced_motion and self.state == .running) still_symbol else self.symbol(), area.width, switch (self.state) {
             .running => self.style,
             .success => self.success_style,
             .failure => self.error_style,
@@ -106,6 +109,18 @@ test "spinner advances through its frames" {
     try testing.expectEqualStrings("b", s.currentFrame());
     s.tick();
     try testing.expectEqualStrings("a", s.currentFrame());
+}
+
+test "reduced motion holds a spinner still" {
+    var buf = try Buffer.init(testing.allocator, Rect.init(0, 0, 8, 1));
+    defer buf.deinit();
+    buf.reduced_motion = true;
+    var s: Spinner = .{ .label = "wait" };
+    for (0..3) |_| {
+        s.tick();
+        s.render(buf.area, &buf);
+        try testing.expectEqualStrings("…", buf.getCell(0, 0).bytes());
+    }
 }
 
 test "hold slows the animation down" {

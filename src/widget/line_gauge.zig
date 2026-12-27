@@ -57,7 +57,7 @@ pub const LineGauge = struct {
         const span = right -| x;
         if (span > 0) {
             const range: [2]u16 = if (self.indeterminate) |step|
-                gauge.bounce(step, span)
+                gauge.bounce(step, span, buf.reduced_motion)
             else
                 .{ 0, @intFromFloat(@round(@as(f32, @floatFromInt(span)) * clamped)) };
             var i: u16 = 0;

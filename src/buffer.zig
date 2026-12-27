@@ -64,6 +64,8 @@ pub const Buffer = struct {
     allocator: std.mem.Allocator,
     links: [max_links]Link = undefined,
     link_count: usize = 0,
+    /// Widgets that move by themselves hold still.
+    reduced_motion: bool = false,
 
     const Link = struct { id: u32, url: []const u8 };
 

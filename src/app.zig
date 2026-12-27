@@ -40,6 +40,7 @@ const terminal_mod = @import("terminal.zig");
 
 const Buffer = buffer_mod.Buffer;
 const ColorLevel = style_mod.ColorLevel;
+const Symbols = @import("symbols.zig").Symbols;
 const Terminal = terminal_mod.Terminal;
 
 /// What the runtime should do after an `update`.
@@ -221,6 +222,10 @@ pub const RunOptions = struct {
     kitty_keys: bool = false,
     /// Colors to send. Get it from `ColorLevel.detect`.
     colors: ColorLevel = .truecolor,
+    /// Draw lines, blocks and signs with ASCII. Get it from `Symbols.detect`.
+    symbols: Symbols = .unicode,
+    /// Hold spinners and other animations still.
+    reduced_motion: bool = false,
 };
 
 /// Compile-time check that a model can drive the runtime. Called by
@@ -331,6 +336,9 @@ pub fn run(comptime Model: type, model: *Model, options: RunOptions) !void {
     var terminal = try Terminal.init(options.allocator, options.io);
     defer terminal.deinit();
     terminal.renderer.colors = options.colors;
+    terminal.renderer.symbols = options.symbols;
+    terminal.current.reduced_motion = options.reduced_motion;
+    terminal.previous.reduced_motion = options.reduced_motion;
     terminal.modes = .{
         // Positions count from the top of the screen, and where the rows are
         // on it is not known.
