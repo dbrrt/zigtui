@@ -58,6 +58,12 @@ Worth knowing before you build on this. A change that closes a gap removes it he
 - `GitGraph` draws 32 lanes, and follows them from the first commit on every frame.
 - `StatusGrid` tells states apart by color. Only the selected item has text.
 - `MergeView` takes whole conflicts. It does not edit their text.
+- Menus go six deep. `MenuBar` does not fold menus that do not fit in its row.
+- `CommandPalette` looks at 256 commands, and at the first 256 bytes of a name. Its letters match without case in ASCII only.
+- `NotificationCenter` holds 50 messages of 200 bytes, in memory only.
+- `ViewStackOf` keeps 16 views, and `DockLayout` 16 panes.
+- `SettingsView` shows up to 64 settings for a search.
+- `ChatView` shows plain text, and measures every message on each frame. Keep to the last few hundred.
 - The hex code in `ColorPicker` is typed as a whole, not edited in place.
 
 ## Testing

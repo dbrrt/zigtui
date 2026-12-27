@@ -96,6 +96,23 @@ if (pane.fit(area)) pty.resize(emulator.size);
 
 `pty.exit_code` is set once the program has ended. `Emulator` also works alone, for recorded output.
 
+## App shells
+
+A `Keymap` also fills the help and the command palette:
+
+```zig
+var help_items: [64]zui.HelpItem = undefined;
+var commands: [64]zui.Command = undefined;
+self.help.items = keymap.help(&help_items);
+self.palette.commands = keymap.commands(&commands);
+
+if (self.palette.takeChosen()) |id| return self.run(@enumFromInt(id));
+```
+
+The storage must live as long as the widget uses it. `MenuBar` and `ContextMenu` return the `id` of what was chosen in the same way. Draw them after the rest of the frame.
+
+`ViewStackOf` keeps the screens that are open and what had the focus on each. `Wizard` calls a function of yours before each step. `DockLayout.save` writes the arrangement of its panes as text, and `load` takes it back.
+
 ## Popups and charts
 
 `Popover` and `Tooltip` place themselves next to an area and stay on screen. `Toast` needs `advance` on each tick for its messages to go away.
