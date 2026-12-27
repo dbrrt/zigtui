@@ -298,12 +298,7 @@ pub const Chart = struct {
         const x_bounds = (if (self.x_axis) |axis| axis.bounds else null) orelse range(datasets, 0);
         const y_bounds = self.y_bounds orelse (if (self.y_axis) |axis| axis.bounds else null) orelse range(datasets, 1);
 
-        const gutter = self.gutterWidth(area, y_bounds);
-        const below: u16 = if (self.x_axis != null and area.height > 3) 2 else 0;
-        const top: u16 = if (self.y_axis != null and self.y_axis.?.title.len > 0 and area.height > below + 2) 1 else 0;
-        const plot: Rect = .init(area.x + gutter, area.y + top, area.width - gutter, area.height - below - top);
-        if (gutter > 0) self.renderYAxis(plot, y_bounds, area, buf);
-        if (below > 0) self.renderXAxis(plot, x_bounds, area, buf);
+        const plot = self.renderAxes(area, x_bounds, y_bounds, buf);
 
         for (datasets) |data| {
             var canvas = Canvas.init(buf, plot);
@@ -320,7 +315,20 @@ pub const Chart = struct {
                 }
             }
         }
-        if (self.legend) renderLegend(datasets, plot, self.axis_style, buf);
+        if (self.legend) drawLegend(datasets, plot, self.axis_style, buf);
+    }
+
+    /// Draws only the axes, for a plot of your own, and returns the area
+    /// inside of them.
+    pub fn renderAxes(self: Chart, area: Rect, x_bounds: [2]f64, y_bounds: [2]f64, buf: *Buffer) Rect {
+        if (area.isEmpty()) return .{};
+        const gutter = self.gutterWidth(area, y_bounds);
+        const below: u16 = if (self.x_axis != null and area.height > 3) 2 else 0;
+        const top: u16 = if (self.y_axis != null and self.y_axis.?.title.len > 0 and area.height > below + 2) 1 else 0;
+        const plot: Rect = .init(area.x + gutter, area.y + top, area.width - gutter, area.height - below - top);
+        if (gutter > 0) self.renderYAxis(plot, y_bounds, area, buf);
+        if (below > 0) self.renderXAxis(plot, x_bounds, area, buf);
+        return plot;
     }
 
     fn hasData(datasets: []const Dataset) bool {
@@ -340,14 +348,7 @@ pub const Chart = struct {
                 hi = @max(hi, v);
             }
         }
-        if (lo > hi) return .{ 0, 1 };
-        // A flat series would give a zero-height range, which projects
-        // to nothing; give it a nominal band instead.
-        if (hi - lo <= @abs(hi) * 1e-12) {
-            const pad = @max(0.5, @abs(hi) * 1e-3);
-            return .{ lo - pad, hi + pad };
-        }
-        return .{ lo, hi };
+        return usableRange(lo, hi);
     }
 
     /// Steps through the round values between two bounds.
@@ -382,11 +383,6 @@ pub const Chart = struct {
             while (ticks.next()) |v| widest = @max(widest, text_mod.width(format.tick(v, ticks.step, &scratch)));
         }
         return if (widest + 1 < area.width / 2) widest + 1 else 0;
-    }
-
-    /// Where `value` is between two bounds, from 0 to 1.
-    fn position(value: f64, bounds: [2]f64) f64 {
-        return std.math.clamp((value - bounds[0]) / (bounds[1] - bounds[0]), 0, 1);
     }
 
     fn renderYAxis(self: Chart, plot: Rect, bounds: [2]f64, area: Rect, buf: *Buffer) void {
@@ -444,23 +440,54 @@ pub const Chart = struct {
             free_from = buf.setString(start, y + 1, label, w, self.axis_style) + 1;
         }
     }
-
-    fn renderLegend(datasets: []const Dataset, plot: Rect, style: Style, buf: *Buffer) void {
-        var widest: u16 = 0;
-        for (datasets) |data| widest = @max(widest, text_mod.width(data.name));
-        const w = widest +| 2;
-        if (widest == 0 or w > plot.width) return;
-        var y = plot.y;
-        for (datasets) |data| {
-            if (data.name.len == 0) continue;
-            if (y >= plot.bottom()) return;
-            const x = plot.right() - w;
-            _ = buf.setString(x, y, "● ", 2, data.style);
-            _ = buf.setString(x + 2, y, data.name, widest, style);
-            y += 1;
-        }
-    }
 };
+
+/// Colors for the parts of a chart that have none of their own.
+pub const series_colors = [_]style_mod.Color{ .blue, .green, .yellow, .magenta, .cyan, .red };
+
+/// The style of a part, with a color by its index if it has none.
+pub fn seriesStyle(style: Style, index: usize) Style {
+    return if (style.fg.eql(.default)) style.withFg(series_colors[index % series_colors.len]) else style;
+}
+
+/// Where `value` is between two bounds, from 0 to 1.
+pub fn position(value: f64, bounds: [2]f64) f64 {
+    if (std.math.isNan(value) or bounds[0] == bounds[1]) return 0;
+    return std.math.clamp((value - bounds[0]) / (bounds[1] - bounds[0]), 0, 1);
+}
+
+/// The range from the smallest to the largest value, made wide enough to
+/// project onto. Without any value `lo` is above `hi`.
+pub fn usableRange(lo: f64, hi: f64) [2]f64 {
+    if (lo > hi) return .{ 0, 1 };
+    // A flat series would give a zero-height range, which projects
+    // to nothing; give it a nominal band instead.
+    if (hi - lo <= @abs(hi) * 1e-12) {
+        const pad = @max(0.5, @abs(hi) * 1e-3);
+        return .{ lo - pad, hi + pad };
+    }
+    return .{ lo, hi };
+}
+
+/// Names at the top right of a plot. The items have a `name`, a `style` and
+/// maybe a `symbol`.
+pub fn drawLegend(items: anytype, plot: Rect, style: Style, buf: *Buffer) void {
+    var widest: u16 = 0;
+    for (items) |item| widest = @max(widest, text_mod.width(item.name));
+    const w = widest +| 2;
+    if (widest == 0 or w > plot.width) return;
+    var y = plot.y;
+    for (items) |item| {
+        if (item.name.len == 0) continue;
+        if (y >= plot.bottom()) return;
+        const x = plot.right() - w;
+        const symbol = if (@hasField(@TypeOf(item), "symbol")) item.symbol else "●";
+        _ = buf.setString(x, y, symbol, 1, item.style);
+        _ = buf.setString(x + 1, y, " ", 1, .{});
+        _ = buf.setString(x + 2, y, item.name, widest, style);
+        y += 1;
+    }
+}
 
 const testing = std.testing;
 

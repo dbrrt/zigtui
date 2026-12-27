@@ -1,0 +1,89 @@
+# Guide
+
+## Drawing
+
+A widget is a value with `render(self, area: Rect, buf: *Buffer) void`.
+
+`areas` divides a `Rect` into an array of them. Fixed lengths are satisfied first, then `.fill`, `.weight` and `.max` share the remainder. `splitInto` does the same for a number of slots known only at run time.
+
+`Grid` and `Stack` draw nothing. They give you the areas to render into. `Collapsible`, `Accordion`, `Card`, `Drawer` and `SplitPane` draw their frame, and `bodyArea` or `panes` says where your content goes.
+
+`Theme.apply` fills in the styles a widget left at their defaults. It goes by field name, so it works on your own widgets.
+
+`Line` and `Text` hold styled `Span`s, and wrap across them.
+
+`Block` takes padding, a shadow, and titles on both edges. Blocks with `join` connect where their edges overlap. Split with `.overlap = 1` for that.
+
+`Buffer.setLink` makes any drawn area a link, in terminals that support it.
+
+## Input
+
+`Keymap` binds keys to named actions, and makes the hints for `KeyHints` and `KeyMenu` from the same table.
+
+`Focus` holds the active index. Set each input's `focused` flag from it, then call `handleKey`. The method returns whether the field consumed the key.
+
+`FocusOf` is `Focus` by field name, with clicks. `Layers` decides whether a popup or the view below it gets an event.
+
+Set `.mouse = true` in the `run` options to receive `.mouse` events: clicks, drags, and the wheel. Most terminals then select text only with Shift held.
+
+`List`, `Table`, `Tree`, `Tabs`, `Scrollbar`, `Dialog`, and every input have a `handleMouse`. Pass it the event and the `Rect` the widget was drawn in. The method returns whether the widget consumed the event.
+
+`frame.setCursor` places the terminal cursor. `TextInput.cursorPosition` supplies the point.
+
+The `run` options turn on `.paste` and `.focus` events, mouse movement, and the kitty keyboard protocol. `.colors = .detect(init.environ_map)` follows what the terminal supports, and `NO_COLOR`.
+
+## Messages and commands
+
+Declare a `Msg` type on the model to get messages. `update` then takes `EventOf(Msg)` and returns `CmdOf(Msg)`: `.later` sends a message after a delay, `.start` runs a function in the background and sends its result, `.copy` fills the clipboard, and `.pause` suspends to the shell. `.all` combines several.
+
+## Lists and tables
+
+`List` and `Table` take plain strings, styled content, or a `source` that makes rows on demand. A long table then costs only what is on screen. `Table.applySort` sorts an index of the rows and leaves your data in place.
+
+`Tree` loads children when a node first opens. `takeRequest` returns that node.
+
+`DataGrid` never changes your data: it hands the new text to a function of yours, which stores it or says what is wrong. `FilterBar` takes a line such as `status:open price>10 -late` apart into terms that you match against your rows.
+
+## Forms and text
+
+`FormOf` puts labels, focus, rules and submitting around your own inputs. Rules see the whole model, so they can compare fields. `ComboBox` and `TagInput` edit a `TextInput` that you own.
+
+`TextInput` and `TextArea` have selection, undo, and a clipboard. Pass `.paste` events to `paste`. After a key, return `.{ .copy = text }` with the text from `takeCopied` to fill the terminal's clipboard. `TextInput.entries` gives Up and Down a history.
+
+`TextArea` can wrap lines and number them. Call `fit` with its area after each change.
+
+`Select` and `MultiSelect` can be `searchable`.
+
+`Select.render` draws the closed field. Call `renderPopup` last.
+
+`Prompt` draws a command line around a `TextInput`. `Prompt.complete` picks the suggestion.
+
+## Reading
+
+`Markdown`, `CodeView`, `DiffView`, `JsonView`, `HexView`, `LogView` and `Pager` are for reading. `diff.unified` compares two texts for `DiffView`. `syntax.Language` is the interface to add a language of your own.
+
+`AnsiText` draws program output in its own colors. Use it for logs. It can follow the end, mark matches, and keep links.
+
+## Popups and charts
+
+`Popover` and `Tooltip` place themselves next to an area and stay on screen. `Toast` needs `advance` on each tick for its messages to go away.
+
+`Samples` keeps the last values of a series, ready for `Sparkline` or `Chart`.
+
+`Chart.renderAxes` draws only the axes and returns the area inside, for a plot of your own.
+
+## Testing
+
+`testing.Harness` sends terminal bytes and checks the screen. `expectRender` compares one widget to text art.
+
+## Build from source
+
+Clone the repository. Tasks go through `build.zig`, which wires the `zui` module.
+
+| Task | Description |
+| --- | --- |
+| `zig build` | Install the demo to `zig-out/bin` |
+| `zig build run` | Run the demo. Needs a terminal. A pipe exits with `error.NotATerminal` |
+| `zig build test` | Run the tests |
+| `zig build -Doptimize=ReleaseFast` | Build the demo in release mode |
+| `./zig-out/bin/zui --screenshot order` | Render one demo frame as text. Needs no terminal |

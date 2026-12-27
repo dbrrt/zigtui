@@ -53,7 +53,7 @@ pub fn build(b: *std.Build) void {
             },
         }),
     });
-    coverage.root_module.addAnonymousImport("readme", .{ .root_source_file = b.path("README.md") });
+    coverage.root_module.addAnonymousImport("gallery", .{ .root_source_file = b.path("docs/WIDGETS.md") });
     const run_coverage = b.addRunArtifact(coverage);
     run_coverage.setCwd(b.path("."));
     // It looks at files the build system does not know about.
@@ -72,7 +72,7 @@ pub fn build(b: *std.Build) void {
     });
     test_step.dependOn(&b.addRunArtifact(unicode_test).step);
 
-    // Headless widget frames for the README screenshots.
+    // Headless widget frames for the screenshots in the docs.
     const shots = b.addExecutable(.{
         .name = "widget-shots",
         .root_module = b.createModule(.{
