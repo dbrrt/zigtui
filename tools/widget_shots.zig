@@ -106,6 +106,16 @@ pub fn main(init: std.process.Init) !void {
     try shotRadarChart(allocator, w);
     try shotTreemap(allocator, w);
     try shotDialGauge(allocator, w);
+    try shotCalendar(allocator, w);
+    try shotDatePicker(allocator, w);
+    try shotTimePicker(allocator, w);
+    try shotDateRangePicker(allocator, w);
+    try shotAgenda(allocator, w);
+    try shotClock(allocator, w);
+    try shotPathInput(allocator, w);
+    try shotFileBrowser(allocator, w);
+    try shotImage(allocator, w);
+    try shotQrCode(allocator, w);
 
     try w.flush();
 }
@@ -1306,6 +1316,126 @@ fn shotDialGauge(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
     defer buf.deinit();
     (zui.DialGauge{ .value = 78, .unit = "%", .label = "Tables taken", .thresholds = &.{ .{ .from = 0, .style = Style.default.withFg(.green) }, .{ .from = 50, .style = Style.default.withFg(.yellow) }, .{ .from = 85, .style = Style.default.withFg(.red) } } }).render(buf.area, &buf);
     try dump(w, "dial_gauge", &buf);
+}
+
+fn shotCalendar(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 20, 8));
+    defer buf.deinit();
+    (zui.Calendar{ .cursor = .init(2027, 3, 18), .selected = .init(2027, 3, 11), .today = .init(2027, 3, 9), .marked = &.{ .init(2027, 3, 5), .init(2027, 3, 24) }, .focused = true }).render(buf.area, &buf);
+    try dump(w, "calendar", &buf);
+}
+
+fn shotDatePicker(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 24, 11));
+    defer buf.deinit();
+    var picker: zui.DatePicker = .{ .calendar = .{ .cursor = .init(2027, 3, 11) }, .focused = true };
+    picker.setValue(.init(2027, 3, 11));
+    _ = picker.handleKey(.{ .code = .down });
+    const field = Rect.init(0, 0, 24, 1);
+    picker.render(field, &buf);
+    picker.renderPopup(picker.popupArea(field, buf.area), &buf);
+    try dump(w, "date_picker", &buf);
+}
+
+fn shotTimePicker(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 16, 1));
+    defer buf.deinit();
+    (zui.TimePicker{ .hour = 19, .minute = 30, .part = .minute, .twelve_hour = true, .show_seconds = true, .focused = true }).render(buf.area, &buf);
+    try dump(w, "time_picker", &buf);
+}
+
+fn shotDateRangePicker(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 38, 9));
+    defer buf.deinit();
+    (zui.DateRangePicker{ .calendar = .{ .cursor = .init(2027, 3, 18), .today = .init(2027, 3, 18) }, .start = .init(2027, 3, 12), .end = .init(2027, 3, 18), .focused = true }).render(buf.area, &buf);
+    try dump(w, "date_range_picker", &buf);
+}
+
+fn shotAgenda(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 46, 11));
+    defer buf.deinit();
+    (zui.Agenda{
+        .entries = &.{
+            .{ .title = "Prep", .start = 10 * 60, .end = 12 * 60 },
+            .{ .title = "Delivery", .start = 10 * 60 + 30, .end = 11 * 60 + 30 },
+            .{ .title = "Lunch", .start = 12 * 60, .end = 14 * 60 },
+            .{ .title = "Tasting", .start = 11 * 60, .end = 12 * 60 + 30, .day = 1 },
+            .{ .title = "Staff meal", .start = 13 * 60, .end = 14 * 60, .day = 1 },
+        },
+        .days = &.{ "Thursday", "Friday" },
+        .from = 10 * 60,
+        .to = 15 * 60,
+        .now = .{ .day = 1, .minute = 12 * 60 + 40 },
+        .focused = true,
+    }).render(buf.area, &buf);
+    try dump(w, "agenda", &buf);
+}
+
+fn shotClock(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 34, 3));
+    defer buf.deinit();
+    (zui.Clock{ .ms = (19 * 3600 + 42 * 60 + 8) * 1000 }).render(buf.area, &buf);
+    try dump(w, "clock", &buf);
+}
+
+fn shotPathInput(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 30, 6));
+    defer buf.deinit();
+    var input: zui.TextInput = .init(allocator);
+    defer input.deinit();
+    try input.setText("src/widget/ta");
+    var path: zui.PathInput = .{ .input = &input, .dir = std.Io.Dir.cwd(), .open = true, .highlight = 0, .focused = true };
+    @memcpy(path.names[0..20], "table.ziptabs.zigtag");
+    path.names[8] = 'g';
+    path.ranges[0] = .{ .start = 0, .len = 9, .folder = false };
+    path.ranges[1] = .{ .start = 9, .len = 8, .folder = false };
+    path.ranges[2] = .{ .start = 17, .len = 3, .folder = true };
+    path.len = 3;
+    const field = Rect.init(0, 0, 30, 1);
+    path.render(field, &buf);
+    path.renderPopup(path.popupArea(field, buf.area), &buf);
+    try dump(w, "path_input", &buf);
+}
+
+fn shotFileBrowser(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 42, 7));
+    defer buf.deinit();
+    var names = "docssrcbuild.zigREADME.md".*;
+    var entries = [_]zui.FileEntry{
+        .{ .start = 0, .len = 4, .folder = true },
+        .{ .start = 4, .len = 3, .folder = true },
+        .{ .start = 7, .len = 9, .folder = false },
+        .{ .start = 16, .len = 9, .folder = false },
+    };
+    var browser: zui.FileBrowser = .{ .names = &names, .entries = &entries, .len = 4, .selected = 3, .preview = 55 };
+    const path = "/home/kim/zigtui";
+    @memcpy(browser.path_bytes[0..path.len], path);
+    browser.path_len = path.len;
+    browser.render(buf.area, &buf);
+    (zui.Markdown{ .content = "# zigtui\n\nTerminal apps in **Zig**." }).render(browser.areas(buf.area).preview, &buf);
+    try dump(w, "file_browser", &buf);
+}
+
+fn shotImage(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 32, 9));
+    defer buf.deinit();
+    var picture: [64 * 36]zui.Color.Rgb = undefined;
+    for (&picture, 0..) |*p, i| {
+        const x: f64 = @floatFromInt(i % 64);
+        const y: f64 = @floatFromInt(i / 64);
+        const hill = 25 - 5 * @sin(x / 9) - 2 * @sin(x / 3.7);
+        const sun = std.math.hypot(x - 45, y - 12);
+        p.* = if (y > hill) .{ .r = 20, .g = @intFromFloat(70 + (y - hill) * 5), .b = 60 } else if (sun < 7) .{ .r = 255, .g = 225, .b = 130 } else .{ .r = @intFromFloat(70 + y * 5), .g = @intFromFloat(60 + y * 3), .b = @intFromFloat(140 - y * 2) };
+    }
+    (zui.Image{ .pixels = &picture, .width = 64, .height = 36 }).render(buf.area, &buf);
+    try dump(w, "image", &buf);
+}
+
+fn shotQrCode(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 33, 17));
+    defer buf.deinit();
+    (try zui.QrCode.init("https://github.com/dbrrt/zigtui", .low)).render(buf.area, &buf);
+    try dump(w, "qr_code", &buf);
 }
 
 fn dump(w: *std.Io.Writer, name: []const u8, buf: *const Buffer) !void {

@@ -6,6 +6,16 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const qr_code = @import("qr_code.zig");
+const image = @import("image.zig");
+const file_browser = @import("file_browser.zig");
+const path_input = @import("path_input.zig");
+const clock = @import("clock.zig");
+const agenda = @import("agenda.zig");
+const date_range_picker = @import("date_range_picker.zig");
+const time_picker = @import("time_picker.zig");
+const date_picker = @import("date_picker.zig");
+const calendar = @import("calendar.zig");
 const dial_gauge = @import("dial_gauge.zig");
 const treemap = @import("treemap.zig");
 const radar_chart = @import("radar_chart.zig");
@@ -235,8 +245,30 @@ pub const RadarAxis = radar_chart.RadarAxis;
 pub const Treemap = treemap.Treemap;
 pub const TreemapItem = treemap.TreemapItem;
 pub const DialGauge = dial_gauge.DialGauge;
+pub const Calendar = calendar.Calendar;
+pub const DatePicker = date_picker.DatePicker;
+pub const TimePicker = time_picker.TimePicker;
+pub const DateRangePicker = date_range_picker.DateRangePicker;
+pub const Agenda = agenda.Agenda;
+pub const AgendaEntry = agenda.AgendaEntry;
+pub const Clock = clock.Clock;
+pub const PathInput = path_input.PathInput;
+pub const FileBrowser = file_browser.FileBrowser;
+pub const FileEntry = file_browser.FileEntry;
+pub const Image = image.Image;
+pub const QrCode = qr_code.QrCode;
 
 test {
+    _ = qr_code;
+    _ = image;
+    _ = file_browser;
+    _ = path_input;
+    _ = clock;
+    _ = agenda;
+    _ = date_range_picker;
+    _ = time_picker;
+    _ = date_picker;
+    _ = calendar;
     _ = dial_gauge;
     _ = treemap;
     _ = radar_chart;
