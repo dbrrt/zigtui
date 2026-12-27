@@ -71,6 +71,11 @@ pub const Viewport = struct {
         return @min(to, self.total - 1);
     }
 
+    /// Where `move` takes the offset itself, for widgets without a cursor.
+    pub fn scrolled(self: Viewport, move: Move) usize {
+        return @min(self.moved(@min(self.offset, self.maxOffset()), move), self.maxOffset());
+    }
+
     /// The row drawn at `pos`, or null when there is none. `area` holds the
     /// rows only, without any header.
     pub fn rowAt(self: Viewport, area: Rect, pos: Position) ?usize {

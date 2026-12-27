@@ -51,6 +51,10 @@ pub const Text = rich.Text;
 pub const Content = rich.Content;
 pub const Alignment = rich.Alignment;
 
+// Source code and diffs
+pub const syntax = @import("syntax.zig");
+pub const diff = @import("diff.zig");
+
 // Buffer
 pub const buffer = @import("buffer.zig");
 pub const Buffer = buffer.Buffer;
@@ -139,6 +143,19 @@ pub const Divider = widget.Divider;
 pub const Drawer = widget.Drawer;
 pub const StatusBar = widget.StatusBar;
 pub const StatusSegment = widget.StatusSegment;
+pub const Link = widget.Link;
+pub const BigText = widget.BigText;
+pub const Markdown = widget.Markdown;
+pub const CodeView = widget.CodeView;
+pub const CodeMarker = widget.CodeMarker;
+pub const DiffView = widget.DiffView;
+pub const JsonView = widget.JsonView;
+pub const HexView = widget.HexView;
+pub const LogView = widget.LogView;
+pub const LogRing = widget.LogRing;
+pub const LogEntry = widget.LogEntry;
+pub const LogLevel = widget.LogLevel;
+pub const Pager = widget.Pager;
 
 // Focus management for forms
 pub const focus = @import("focus.zig");

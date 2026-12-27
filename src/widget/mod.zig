@@ -6,6 +6,15 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const pager = @import("pager.zig");
+const log_view = @import("log_view.zig");
+const hex_view = @import("hex_view.zig");
+const json_view = @import("json_view.zig");
+const diff_view = @import("diff_view.zig");
+const code_view = @import("code_view.zig");
+const markdown = @import("markdown.zig");
+const big_text = @import("big_text.zig");
+const link = @import("link.zig");
 const status_bar = @import("status_bar.zig");
 const drawer = @import("drawer.zig");
 const divider = @import("divider.zig");
@@ -116,8 +125,30 @@ pub const Divider = divider.Divider;
 pub const Drawer = drawer.Drawer;
 pub const StatusBar = status_bar.StatusBar;
 pub const StatusSegment = status_bar.StatusSegment;
+pub const Link = link.Link;
+pub const BigText = big_text.BigText;
+pub const Markdown = markdown.Markdown;
+pub const CodeView = code_view.CodeView;
+pub const CodeMarker = code_view.CodeMarker;
+pub const DiffView = diff_view.DiffView;
+pub const JsonView = json_view.JsonView;
+pub const HexView = hex_view.HexView;
+pub const LogView = log_view.LogView;
+pub const LogRing = log_view.LogRing;
+pub const LogEntry = log_view.LogEntry;
+pub const LogLevel = log_view.LogLevel;
+pub const Pager = pager.Pager;
 
 test {
+    _ = pager;
+    _ = log_view;
+    _ = hex_view;
+    _ = json_view;
+    _ = diff_view;
+    _ = code_view;
+    _ = markdown;
+    _ = big_text;
+    _ = link;
     _ = status_bar;
     _ = drawer;
     _ = divider;

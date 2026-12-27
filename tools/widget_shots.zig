@@ -57,6 +57,15 @@ pub fn main(init: std.process.Init) !void {
     try shotDivider(allocator, w);
     try shotDrawer(allocator, w);
     try shotStatusBar(allocator, w);
+    try shotLink(allocator, w);
+    try shotBigText(allocator, w);
+    try shotMarkdown(allocator, w);
+    try shotCodeView(allocator, w);
+    try shotDiffView(allocator, w);
+    try shotJsonView(allocator, w);
+    try shotHexView(allocator, w);
+    try shotLogView(allocator, w);
+    try shotPager(allocator, w);
 
     try w.flush();
 }
@@ -645,6 +654,119 @@ fn shotStatusBar(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
         .right = &.{.{ .content = .{ .text = "19:04" } }},
     }).render(buf.area, &buf);
     try dump(w, "status_bar", &buf);
+}
+
+fn shotLink(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 24, 2));
+    defer buf.deinit();
+    _ = buf.setString(0, 0, "Read the ", 24, .{});
+    (zui.Link{ .url = "https://ziglang.org", .label = .{ .text = "Zig docs" } }).render(Rect.init(9, 0, 15, 1), &buf);
+    (zui.Link{ .url = "https://ziglang.org" }).render(Rect.init(0, 1, 24, 1), &buf);
+    try dump(w, "link", &buf);
+}
+
+fn shotBigText(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 28, 3));
+    defer buf.deinit();
+    (zui.BigText{ .content = "19:04", .style = Style.default.withFg(.cyan), .alignment = .center }).render(buf.area, &buf);
+    try dump(w, "big_text", &buf);
+}
+
+fn shotMarkdown(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 32, 14));
+    defer buf.deinit();
+    (zui.Markdown{ .content =
+        \\# Ramen
+        \\A **rich** broth with *fresh* noodles. See the [menu](https://example.com).
+        \\
+        \\- [x] pork
+        \\- [ ] egg
+        \\
+        \\```zig
+        \\const n: u8 = 2;
+        \\```
+        \\
+        \\| Size | Price |
+        \\| --- | ---: |
+        \\| small | 9 |
+        \\| large | 12 |
+    }).render(buf.area, &buf);
+    try dump(w, "markdown", &buf);
+}
+
+fn shotCodeView(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 36, 6));
+    defer buf.deinit();
+    (zui.CodeView{
+        .content = "pub fn total(items: []const Item) u32 {\n    var sum: u32 = 0;\n    for (items) |item| sum += item.price;\n    // Tip not included.\n    return sum;\n}\n",
+        .language = &zui.syntax.zig,
+        .markers = &.{.{ .line = 3, .style = Style.default.withFg(.red) }},
+        .highlighted = .{ 3, 3 },
+        .highlighted_line_style = Style.default.withBg(.{ .indexed = 236 }),
+    }).render(buf.area, &buf);
+    try dump(w, "code_view", &buf);
+}
+
+fn shotDiffView(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 40, 6));
+    defer buf.deinit();
+    (zui.DiffView{ .content =
+        \\@@ -4,4 +4,5 @@ fn menu
+        \\ .{ "Tea", 3 },
+        \\-.{ "Ramen", 12 },
+        \\+.{ "Ramen", 14 },
+        \\+.{ "Pho", 11 },
+        \\ .{ "Tacos", 9 },
+        \\ .{ "Wine", 6 },
+        \\
+    }).render(buf.area, &buf);
+    try dump(w, "diff_view", &buf);
+}
+
+fn shotJsonView(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 28, 7));
+    defer buf.deinit();
+    (zui.JsonView{
+        .content = "{\"id\": 42, \"paid\": true, \"items\": [{\"dish\": \"Ramen\", \"count\": 2}, {}], \"table\": {\"number\": 7}}",
+        .open_depth = 3,
+        .selected = 5,
+    }).render(buf.area, &buf);
+    try dump(w, "json_view", &buf);
+}
+
+fn shotHexView(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 45, 4));
+    defer buf.deinit();
+    (zui.HexView{ .content = "\x7fELF\x02\x01\x01\x00Ramen, Pasta\x00Tacos\x00\xff\xfe", .cursor = 8 }).render(buf.area, &buf);
+    try dump(w, "hex_view", &buf);
+}
+
+fn shotLogView(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 34, 5));
+    defer buf.deinit();
+    var bytes: [512]u8 = undefined;
+    var entries: [16]zui.LogEntry = undefined;
+    var ring: zui.LogRing = .{ .bytes = &bytes, .entries = &entries };
+    ring.push(.info, "order 41 paid");
+    ring.push(.debug, "kitchen queue: 3");
+    ring.push(.warn, "order 42 is late");
+    ring.push(.err, "order 43: no more noodles");
+    var log: zui.LogView = .{ .ring = &ring };
+    for ("order") |c| _ = log.filter.handleKey(.{ .code = .{ .char = c } });
+    log.render(buf.area, &buf);
+    try dump(w, "log_view", &buf);
+}
+
+fn shotPager(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 34, 6));
+    defer buf.deinit();
+    var pager: zui.Pager = .{
+        .content = "Ramen is a noodle soup.\nIt has broth, noodles, a sauce\nand toppings.\n\nThe noodles are made of wheat.\nTsukemen has cold noodles.\nAbura soba has no soup.\n",
+        .title = "ramen.txt",
+    };
+    for ("noodles") |c| _ = pager.search.handleKey(.{ .code = .{ .char = c } });
+    pager.render(buf.area, &buf);
+    try dump(w, "pager", &buf);
 }
 
 fn dump(w: *std.Io.Writer, name: []const u8, buf: *const Buffer) !void {

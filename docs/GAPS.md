@@ -26,6 +26,13 @@ Worth knowing before you build on this. A change that closes a gap removes it he
 - A frame can hold 128 different links.
 - `TextArea` walks its text from the start to place the cursor. It suits notes, not files of many megabytes.
 - Undo keeps the last 500 steps.
+- `Markdown` shows quotes as plain paragraphs, without lists or code in them. It has no HTML, footnotes or reference links. A paragraph can have 256 changes of style, and a table 16 columns.
+- `Markdown`, `CodeView`, `DiffView` and `JsonView` read their text from the start for each frame. They suit files up to a few megabytes.
+- `JsonView` remembers 256 values that you opened or closed, and does not open more than 64 levels.
+- `DiffView` colors each line on its own, so a string over several lines loses its color.
+- `diff` gives up on the shortest result past 1000 changes, and shows the differing part as replaced.
+- Marks in `Pager` point at rows, so they shift when the width changes.
+- `syntax` has lexers for Zig, JSON and shell. You can add others.
 - `Accordion` shows at most 64 sections, and `StatusBar` 32 segments per side.
 - `ScrollView` draws from a `Buffer` you own and fill. Content that is costly to draw is drawn in full.
 - Double click does not select a word.

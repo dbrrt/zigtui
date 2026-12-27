@@ -71,13 +71,13 @@ pub const Theme = struct {
     /// The theme's style for a widget's style field, by the end of its name.
     fn roleOf(comptime name: []const u8) ?Role {
         const roles = .{
-            .{ Role.selection, .{ "selected_style", "selection_style", "match_style", "selected_button_style", "cursor_style", "active_style", "focused_style", "focused_thumb_style" } },
-            .{ Role.muted, .{ "placeholder_style", "help_style", "description_style", "suggestion_style", "unfilled_style", "arrow_style", "disabled_style", "off_style", "value_style", "guide_style", "badge_style", "gutter_style", "tick_style", "axis_style", "elapsed_style" } },
+            .{ Role.selection, .{ "selected_style", "selection_style", "match_style", "selected_button_style", "cursor_style", "active_style", "focused_style", "focused_thumb_style", "status_style" } },
+            .{ Role.muted, .{ "placeholder_style", "help_style", "description_style", "suggestion_style", "unfilled_style", "arrow_style", "disabled_style", "off_style", "value_style", "guide_style", "badge_style", "gutter_style", "tick_style", "axis_style", "elapsed_style", "quote_style", "marker_style", "meta_style", "debug_style", "offset_style" } },
             .{ Role.title, .{ "title_style", "header_style", "heading_style", "footer_style", "key_style" } },
-            .{ Role.accent, .{ "accent_style", "filled_style", "thumb_style", "bar_style", "checked_style", "icon_style", "primary_style" } },
-            .{ Role.success, .{ "on_style", "success_style" } },
+            .{ Role.accent, .{ "accent_style", "filled_style", "thumb_style", "bar_style", "checked_style", "icon_style", "primary_style", "code_style", "link_style", "hunk_style", "info_style" } },
+            .{ Role.success, .{ "on_style", "success_style", "added_style" } },
             .{ Role.warning, .{"warning_style"} },
-            .{ Role.danger, .{ "error_style", "required_style", "danger_style" } },
+            .{ Role.danger, .{ "error_style", "required_style", "danger_style", "removed_style" } },
             .{ Role.border, .{"border_style"} },
             .{ Role.text, .{ "style", "label_style", "message_style", "button_style", "popup_style" } },
         };
