@@ -21,6 +21,7 @@ const Buffer = buffer_mod.Buffer;
 const Key = event_mod.Key;
 const Rect = geometry.Rect;
 const Style = style_mod.Style;
+const Viewport = @import("../viewport.zig").Viewport;
 
 pub const Select = struct {
     options: []const []const u8,
@@ -68,13 +69,11 @@ pub const Select = struct {
     }
 
     fn scrollToHighlight(self: *Select) void {
-        const height = self.popupRows();
-        if (height == 0) return;
-        if (self.highlight < self.offset) {
-            self.offset = self.highlight;
-        } else if (self.highlight >= self.offset + height) {
-            self.offset = self.highlight - height + 1;
-        }
+        self.offset = self.view().reveal(self.highlight);
+    }
+
+    fn view(self: Select) Viewport {
+        return .{ .total = self.options.len, .height = self.popupRows(), .offset = self.offset };
     }
 
     fn popupRows(self: Select) u16 {
@@ -102,24 +101,8 @@ pub const Select = struct {
             return false;
         }
 
-        if (key.is(.up)) {
-            self.highlight -|= 1;
-            self.scrollToHighlight();
-            return true;
-        }
-        if (key.is(.down)) {
-            if (self.options.len > 0)
-                self.highlight = @min(self.highlight + 1, self.options.len - 1);
-            self.scrollToHighlight();
-            return true;
-        }
-        if (key.is(.home)) {
-            self.highlight = 0;
-            self.scrollToHighlight();
-            return true;
-        }
-        if (key.is(.end)) {
-            if (self.options.len > 0) self.highlight = self.options.len - 1;
+        if (Viewport.Move.fromKey(key)) |move| {
+            self.highlight = self.view().moved(self.highlight, move);
             self.scrollToHighlight();
             return true;
         }

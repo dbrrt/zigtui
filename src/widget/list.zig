@@ -9,6 +9,7 @@ const text = @import("../text.zig");
 const Buffer = buffer_mod.Buffer;
 const Rect = geometry.Rect;
 const Style = style_mod.Style;
+const Viewport = @import("../viewport.zig").Viewport;
 
 pub const List = struct {
     items: []const []const u8,
@@ -51,13 +52,8 @@ pub const List = struct {
     /// Adjusts `offset` so `selected` is visible within `height` rows.
     /// Call before rendering when the selection has moved.
     pub fn scrollToSelected(self: *List, height: u16) void {
-        if (height == 0) return;
         const sel = self.selected orelse return;
-        if (sel < self.offset) {
-            self.offset = sel;
-        } else if (sel >= self.offset + height) {
-            self.offset = sel - height + 1;
-        }
+        self.offset = (Viewport{ .total = self.items.len, .height = height, .offset = self.offset }).reveal(sel);
     }
 
     /// Moves the selection down one item, stopping at the end.

@@ -12,6 +12,7 @@ const Constraint = geometry.Constraint;
 const MouseEvent = event_mod.MouseEvent;
 const Rect = geometry.Rect;
 const Style = style_mod.Style;
+const Viewport = @import("../viewport.zig").Viewport;
 
 pub const Table = struct {
     /// One title per column.
@@ -108,13 +109,8 @@ pub const Table = struct {
     /// full area height; the header row is accounted for.
     pub fn scrollToSelected(self: *Table, height: u16) void {
         const body = height -| @as(u16, @intFromBool(self.header.len > 0));
-        if (body == 0) return;
         const sel = self.selected orelse return;
-        if (sel < self.offset) {
-            self.offset = sel;
-        } else if (sel >= self.offset + body) {
-            self.offset = sel - body + 1;
-        }
+        self.offset = (Viewport{ .total = self.rows.len, .height = body, .offset = self.offset }).reveal(sel);
     }
 
     /// A left press selects the row under it, and the wheel scrolls.
@@ -126,15 +122,14 @@ pub const Table = struct {
     pub fn handleMouse(self: *Table, event: MouseEvent, area: Rect) bool {
         if (!area.contains(event.position())) return false;
         const header = @as(u16, @intFromBool(self.header.len > 0));
-        const max_offset = self.rows.len -| (area.height - header);
-        if (event.scrolled(self.offset, max_offset)) |offset| {
+        const body: Rect = .init(area.x, area.y + header, area.width, area.height - header);
+        const view: Viewport = .{ .total = self.rows.len, .height = body.height, .offset = self.offset };
+        if (event.scrolled(self.offset, view.maxOffset())) |offset| {
             self.offset = offset;
             return true;
         }
-        if (!event.isLeft(.press) or event.row < area.y + header) return false;
-        const row = self.offset + (event.row - area.y - header);
-        if (row >= self.rows.len) return false;
-        self.selected = row;
+        if (!event.isLeft(.press)) return false;
+        self.selected = view.rowAt(body, event.position()) orelse return false;
         return true;
     }
 

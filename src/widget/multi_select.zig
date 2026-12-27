@@ -13,6 +13,7 @@ const Buffer = buffer_mod.Buffer;
 const Key = event_mod.Key;
 const Rect = geometry.Rect;
 const Style = style_mod.Style;
+const Viewport = @import("../viewport.zig").Viewport;
 
 pub const MultiSelect = struct {
     options: []const []const u8,
@@ -91,12 +92,8 @@ pub const MultiSelect = struct {
     }
 
     pub fn scrollToCursor(self: *MultiSelect, height: u16) void {
-        if (height == 0) return;
-        if (self.cursor < self.offset) {
-            self.offset = self.cursor;
-        } else if (self.cursor >= self.offset + height) {
-            self.offset = self.cursor - height + 1;
-        }
+        self.offset = (Viewport{ .total = self.options.len, .height = height, .offset = self.offset })
+            .reveal(self.cursor);
     }
 
     pub fn render(self: MultiSelect, area: Rect, buf: *Buffer) void {

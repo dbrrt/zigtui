@@ -17,6 +17,9 @@ pub const Color = style.Color;
 pub const Modifier = style.Modifier;
 pub const Style = style.Style;
 
+pub const theme = @import("theme.zig");
+pub const Theme = theme.Theme;
+
 // Geometry & layout
 pub const geometry = @import("geometry.zig");
 pub const Rect = geometry.Rect;
@@ -32,6 +35,10 @@ pub const splitInto = geometry.splitInto;
 pub const centered = geometry.centered;
 pub const centeredPercent = geometry.centeredPercent;
 
+// Scrolling arithmetic shared by the widgets
+pub const viewport = @import("viewport.zig");
+pub const Viewport = viewport.Viewport;
+
 // Text measurement and wrapping
 pub const text = @import("text.zig");
 
@@ -46,6 +53,10 @@ pub const Event = event.Event;
 pub const Key = event.Key;
 pub const MouseEvent = event.MouseEvent;
 pub const parseKey = event.parseKey;
+
+// Named actions bound to keys
+pub const keymap = @import("keymap.zig");
+pub const Keymap = keymap.Keymap;
 
 // Terminal backend
 pub const terminal = @import("terminal.zig");
