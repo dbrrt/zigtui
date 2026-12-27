@@ -113,8 +113,12 @@ A checkout can use `.zui = .{ .path = "../zigtui" }` instead of a fetch.
 | `AnsiText` | `Grid` | `Stack` | `ScrollView` |
 | ![SplitPane](docs/screenshots/split_pane.png) | ![Collapsible](docs/screenshots/collapsible.png) | ![Accordion](docs/screenshots/accordion.png) | ![Card](docs/screenshots/card.png) |
 | `SplitPane` | `Collapsible` | `Accordion` | `Card` |
-| ![Divider](docs/screenshots/divider.png) | ![Drawer](docs/screenshots/drawer.png) | ![StatusBar](docs/screenshots/status_bar.png) | |
-| `Divider` | `Drawer` | `StatusBar` | |
+| ![Divider](docs/screenshots/divider.png) | ![Drawer](docs/screenshots/drawer.png) | ![StatusBar](docs/screenshots/status_bar.png) | ![Link](docs/screenshots/link.png) |
+| `Divider` | `Drawer` | `StatusBar` | `Link` |
+| ![BigText](docs/screenshots/big_text.png) | ![Markdown](docs/screenshots/markdown.png) | ![CodeView](docs/screenshots/code_view.png) | ![DiffView](docs/screenshots/diff_view.png) |
+| `BigText` | `Markdown` | `CodeView` | `DiffView` |
+| ![JsonView](docs/screenshots/json_view.png) | ![HexView](docs/screenshots/hex_view.png) | ![LogView](docs/screenshots/log_view.png) | ![Pager](docs/screenshots/pager.png) |
+| `JsonView` | `HexView` | `LogView` | `Pager` |
 
 ## Usage
 
@@ -141,6 +145,8 @@ Set `.mouse = true` in the `run` options to receive `.mouse` events: clicks, dra
 `Block` takes padding, a shadow, and titles on both edges. Blocks with `join` connect where their edges overlap. Split with `.overlap = 1` for that.
 
 `Buffer.setLink` makes any drawn area a link, in terminals that support it.
+
+`Markdown`, `CodeView`, `DiffView`, `JsonView`, `HexView`, `LogView` and `Pager` are for reading. `diff.unified` compares two texts for `DiffView`. `syntax.Language` is the interface to add a language of your own.
 
 `Samples` keeps the last values of a series, ready for `Sparkline` or `Chart`.
 
@@ -190,7 +196,6 @@ The next 150 waves are planned in [docs/ROADMAP.md](docs/ROADMAP.md). 88 add a w
 
 | Phase | Planned widgets |
 | --- | --- |
-| Text and documents | `Link`, `BigText`, `Markdown`, `CodeView`, `DiffView`, `JsonView`, `HexView`, `LogView`, `Pager` |
 | Feedback and status | `Badge`, `Alert`, `Toast`, `Popover`, `Tooltip`, `ProgressGroup`, `Stepper`, `Skeleton`, `EmptyState`, `StatTile` |
 | Forms and pickers | `ComboBox`, `TagInput`, `MaskedInput`, `PinInput`, `SegmentedControl`, `Rating`, `ColorPicker`, `TransferList`, `KeyRecorder`, `Form` |
 | Data views | `Paginator`, `FilterBar`, `DataGrid`, `TreeTable`, `GroupedTable`, `PivotTable`, `PropertyGrid`, `MasterDetail`, `Kanban`, `Timeline` |
