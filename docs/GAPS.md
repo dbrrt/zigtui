@@ -21,7 +21,9 @@ Worth knowing before you build on this. A change that closes a gap removes it he
 - `Table` shows at most 128 columns (`Table.max_columns`) and ignores the rest.
 - Text made by a `ListSource` or `TableSource` is limited to 512 bytes per row or cell, unless it points at your own memory.
 - `Tree` counts its selection in visible rows. Folding through its own methods keeps the selection on its node. Setting `expanded` yourself does not.
-- `Chart` draws one series, without axes, ticks or a legend.
+- Where two `Chart` series cross within a cell, the cell takes the color of the later one.
+- `Block.join` connects borders of the same weight only.
+- A frame can hold 128 different links.
 - `TextArea` walks its text from the start to place the cursor. It suits notes, not files of many megabytes.
 - Undo keeps the last 500 steps.
 - Double click does not select a word.

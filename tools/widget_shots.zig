@@ -55,7 +55,12 @@ pub fn main(init: std.process.Init) !void {
 fn shotBlock(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
     var buf = try Buffer.init(allocator, Rect.init(0, 0, 22, 5));
     defer buf.deinit();
-    const block = zui.Block{ .title = " menu ", .borders = .rounded };
+    const block = zui.Block{
+        .title = " menu ",
+        .titles = &.{.{ .content = .{ .text = " 3 of 13 " }, .edge = .bottom, .alignment = .right }},
+        .borders = .rounded,
+        .padding = .symmetric(1, 0),
+    };
     block.render(buf.area, &buf);
     (zui.Paragraph{ .content = "Ramen\nPasta\nTacos", .alignment = .left })
         .render(block.innerArea(buf.area), &buf);
@@ -66,7 +71,13 @@ fn shotParagraph(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
     var buf = try Buffer.init(allocator, Rect.init(0, 0, 28, 4));
     defer buf.deinit();
     (zui.Paragraph{
-        .content = "A terminal UI library for Zig. Widgets draw into a cell buffer.",
+        .lines = &.{.{ .spans = &.{
+            .{ .text = "A terminal UI library for " },
+            .{ .text = "Zig", .style = Style.default.withFg(.yellow).withBold() },
+            .{ .text = ". Widgets draw into a " },
+            .{ .text = "cell buffer", .style = Style.default.withUnderline() },
+            .{ .text = "." },
+        } }},
         .wrap = true,
     }).render(buf.area, &buf);
     try dump(w, "paragraph", &buf);
@@ -143,9 +154,12 @@ fn shotPrompt(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
     var input: zui.TextInput = .init(allocator);
     defer input.deinit();
     try input.setText("ord");
-    var buf = try Buffer.init(allocator, Rect.init(0, 0, 24, 3));
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 24, 7));
     defer buf.deinit();
-    (zui.Prompt{ .input = &input, .suggestion = "orders" }).render(buf.area, &buf);
+    const area = Rect.init(0, 0, 24, 3);
+    const prompt: zui.Prompt = .{ .input = &input, .suggestion = "orders", .suggestions = &.{ "orders", "ordinals" }, .selected = 0 };
+    prompt.render(area, &buf);
+    prompt.renderPopup(prompt.popupArea(area, buf.area), &buf);
     try dump(w, "prompt", &buf);
 }
 
@@ -389,6 +403,7 @@ fn shotDialog(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
     defer buf.deinit();
     (zui.Paragraph{ .content = "Menu\nRamen\nPasta\nTacos\nSushi\nPho\nWine\nTea\nCoffee" })
         .render(buf.area, &buf);
+    (zui.Clear{ .dim = true }).render(buf.area, &buf);
     (zui.Dialog{
         .title = " Quit ",
         .message = "Leave without ordering?",
@@ -401,7 +416,12 @@ fn shotDialog(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
 fn shotGauge(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
     var buf = try Buffer.init(allocator, Rect.init(0, 0, 24, 3));
     defer buf.deinit();
-    (zui.Gauge{ .ratio = 0.68, .label = "68%" }).render(buf.area, &buf);
+    (zui.Gauge{ .ratio = 0.68, .label = "68%" }).render(Rect.init(0, 0, 24, 1), &buf);
+    (zui.Gauge{
+        .ratio = 0.9,
+        .segments = 8,
+        .thresholds = &.{.{ .from = 0.8, .style = Style.default.withBg(.red) }},
+    }).render(Rect.init(0, 2, 24, 1), &buf);
     try dump(w, "gauge", &buf);
 }
 
@@ -420,20 +440,24 @@ fn shotSparkline(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
     var buf = try Buffer.init(allocator, Rect.init(0, 0, 16, 3));
     defer buf.deinit();
     const covers = [_]u64{ 2, 5, 9, 14, 22, 30, 27, 19, 12, 25, 34, 41, 38, 26, 15, 8 };
-    (zui.Sparkline{ .data = &covers, .style = Style.default.withFg(.green) })
-        .render(buf.area, &buf);
+    (zui.Sparkline{
+        .data = &covers,
+        .style = Style.default.withFg(.green),
+        .thresholds = &.{.{ .from = 30, .style = Style.default.withFg(.yellow) }},
+    }).render(buf.area, &buf);
     try dump(w, "sparkline", &buf);
 }
 
 fn shotBarChart(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
-    var buf = try Buffer.init(allocator, Rect.init(0, 0, 24, 5));
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 28, 4));
     defer buf.deinit();
     (zui.BarChart{
         .bars = &.{
             .{ .label = "Ramen", .value = 42 },
             .{ .label = "Pasta", .value = 31 },
-            .{ .label = "Tacos", .value = 17 },
+            .{ .label = "Tacos", .value = -17, .style = Style.default.withFg(.red) },
         },
+        .show_axis = true,
         .bar_style = Style.default.withFg(.yellow),
         .bar_gap = 0,
     }).render(buf.area, &buf);
@@ -441,15 +465,24 @@ fn shotBarChart(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
 }
 
 fn shotChart(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
-    var buf = try Buffer.init(allocator, Rect.init(0, 0, 28, 6));
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 32, 9));
     defer buf.deinit();
-    var series: [28]f64 = undefined;
-    for (&series, 0..) |*v, i| {
-        const t = @as(f64, @floatFromInt(i)) * 0.28;
-        v.* = @sin(t) + 0.35 * @sin(t * 2.7);
+    var lunch: [48]f64 = undefined;
+    var dinner: [48]f64 = undefined;
+    for (&lunch, &dinner, 0..) |*a, *b, i| {
+        const t = @as(f64, @floatFromInt(i)) * 0.14;
+        a.* = 30 + 22 * @sin(t) + 6 * @sin(t * 2.7);
+        b.* = 34 - 20 * @cos(t * 0.8);
     }
-    (zui.Chart{ .series = &series, .style = Style.default.withFg(.cyan) })
-        .render(buf.area, &buf);
+    (zui.Chart{
+        .datasets = &.{
+            .{ .name = "lunch", .values = &lunch, .style = Style.default.withFg(.cyan) },
+            .{ .name = "dinner", .values = &dinner, .style = Style.default.withFg(.yellow) },
+        },
+        .x_axis = .{ .labels = &.{ "Mon", "Wed", "Fri", "Sun" } },
+        .y_axis = .{ .bounds = .{ 0, 80 } },
+        .legend = true,
+    }).render(buf.area, &buf);
     try dump(w, "chart", &buf);
 }
 
@@ -458,24 +491,24 @@ fn shotCanvas(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
     defer buf.deinit();
     var canvas = zui.Canvas.init(&buf, buf.area);
     canvas.style = Style.default.withFg(.cyan);
-    canvas.x_bounds = .{ 0, 10 };
-    canvas.y_bounds = .{ -1, 1 };
-    var x: f64 = 0;
-    while (x <= 10) : (x += 0.15) {
-        canvas.point(x, @sin(x));
-    }
-    canvas.line(0, 0, 10, 0);
+    // A dot is about square, so equal units keep circles round.
+    canvas.x_bounds = .{ 0, 56 };
+    canvas.y_bounds = .{ 0, 32 };
+    canvas.circle(14, 16, 12);
+    canvas.fillCircle(14, 16, 5);
+    canvas.style = Style.default.withFg(.yellow);
+    canvas.rect(32, 6, 52, 26);
+    canvas.line(32, 6, 52, 26);
+    canvas.text(34, 29, "canvas", .{});
     try dump(w, "canvas", &buf);
 }
 
 fn shotSpinner(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
-    var buf = try Buffer.init(allocator, Rect.init(0, 0, 16, 1));
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 18, 3));
     defer buf.deinit();
-    (zui.Spinner{
-        .frames = .dot,
-        .label = "idle",
-        .style = Style.default.withFg(.cyan),
-    }).render(buf.area, &buf);
+    (zui.Spinner{ .label = "test", .elapsed_ms = 65_000 }).render(Rect.init(0, 0, 18, 1), &buf);
+    (zui.Spinner{ .label = "build", .elapsed_ms = 4_000, .state = .success }).render(Rect.init(0, 1, 18, 1), &buf);
+    (zui.Spinner{ .label = "deploy", .state = .failure }).render(Rect.init(0, 2, 18, 1), &buf);
     try dump(w, "spinner", &buf);
 }
 
