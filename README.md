@@ -129,6 +129,12 @@ A checkout can use `.zui = .{ .path = "../zigtui" }` instead of a fetch.
 | `MaskedInput` | `PinInput` | `SegmentedControl` | `Rating` |
 | ![ColorPicker](docs/screenshots/color_picker.png) | ![TransferList](docs/screenshots/transfer_list.png) | ![KeyRecorder](docs/screenshots/key_recorder.png) | ![Form](docs/screenshots/form.png) |
 | `ColorPicker` | `TransferList` | `KeyRecorder` | `Form` |
+| ![Paginator](docs/screenshots/paginator.png) | ![FilterBar](docs/screenshots/filter_bar.png) | ![DataGrid](docs/screenshots/data_grid.png) | ![TreeTable](docs/screenshots/tree_table.png) |
+| `Paginator` | `FilterBar` | `DataGrid` | `TreeTable` |
+| ![GroupedTable](docs/screenshots/grouped_table.png) | ![PivotTable](docs/screenshots/pivot_table.png) | ![PropertyGrid](docs/screenshots/property_grid.png) | ![MasterDetail](docs/screenshots/master_detail.png) |
+| `GroupedTable` | `PivotTable` | `PropertyGrid` | `MasterDetail` |
+| ![Kanban](docs/screenshots/kanban.png) | ![Timeline](docs/screenshots/timeline.png) | | |
+| `Kanban` | `Timeline` | | |
 
 ## Usage
 
@@ -161,6 +167,8 @@ Set `.mouse = true` in the `run` options to receive `.mouse` events: clicks, dra
 `Popover` and `Tooltip` place themselves next to an area and stay on screen. `Toast` needs `advance` on each tick for its messages to go away.
 
 `FormOf` puts labels, focus, rules and submitting around your own inputs. Rules see the whole model, so they can compare fields. `ComboBox` and `TagInput` edit a `TextInput` that you own.
+
+`DataGrid` never changes your data: it hands the new text to a function of yours, which stores it or says what is wrong. `FilterBar` takes a line such as `status:open price>10 -late` apart into terms that you match against your rows.
 
 `Samples` keeps the last values of a series, ready for `Sparkline` or `Chart`.
 
@@ -210,7 +218,6 @@ The next 150 waves are planned in [docs/ROADMAP.md](docs/ROADMAP.md). 88 add a w
 
 | Phase | Planned widgets |
 | --- | --- |
-| Data views | `Paginator`, `FilterBar`, `DataGrid`, `TreeTable`, `GroupedTable`, `PivotTable`, `PropertyGrid`, `MasterDetail`, `Kanban`, `Timeline` |
 | Charts | `AreaChart`, `ScatterPlot`, `Histogram`, `Heatmap`, `BoxPlot`, `CandlestickChart`, `PieChart`, `RadarChart`, `Treemap`, `DialGauge` |
 | Dates, files and media | `Calendar`, `DatePicker`, `TimePicker`, `DateRangePicker`, `Agenda`, `Clock`, `PathInput`, `FileBrowser`, `Image`, `QrCode` |
 | Developer and operations tools | `StatusGrid`, `CoreMeters`, `GanttChart`, `TraceWaterfall`, `Flamegraph`, `GraphView`, `GitGraph`, `MergeView`, `TerminalPane` |
