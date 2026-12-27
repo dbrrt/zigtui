@@ -132,7 +132,13 @@ Set `.mouse = true` in the `run` options to receive `.mouse` events: clicks, dra
 
 `Tree` loads children when a node first opens. `takeRequest` returns that node.
 
-`AnsiText` draws program output in its own colors. Use it for logs.
+`AnsiText` draws program output in its own colors. Use it for logs. It can follow the end, mark matches, and keep links.
+
+`Block` takes padding, a shadow, and titles on both edges. Blocks with `join` connect where their edges overlap. Split with `.overlap = 1` for that.
+
+`Buffer.setLink` makes any drawn area a link, in terminals that support it.
+
+`Samples` keeps the last values of a series, ready for `Sparkline` or `Chart`.
 
 Declare a `Msg` type on the model to get messages. `update` then takes `EventOf(Msg)` and returns `CmdOf(Msg)`: `.later` sends a message after a delay, `.start` runs a function in the background and sends its result, `.copy` fills the clipboard, and `.pause` suspends to the shell. `.all` combines several.
 

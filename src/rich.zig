@@ -208,6 +208,28 @@ pub const Slice = struct {
         return total;
     }
 
+    /// What is left after `columns` columns. `pad` is 1 when that cuts a wide
+    /// character in half.
+    pub fn skip(self: Slice, columns: u16) struct { rest: Slice, pad: u16 } {
+        var left = columns;
+        var i = self.start.span;
+        while (i < self.spans.len and i <= self.end.span) : (i += 1) {
+            const from = if (i == self.start.span) self.start.byte else 0;
+            const to = if (i == self.end.span) self.end.byte else self.spans[i].text.len;
+            var it = text_mod.graphemes(self.spans[i].text[from..to]);
+            while (it.next()) |g| {
+                if (left > 0 and g.width <= left) {
+                    left -= g.width;
+                    continue;
+                }
+                // A mark without width stays with what it marks.
+                const byte = from + g.offset + if (left > 0) g.bytes.len else 0;
+                return .{ .rest = .{ .spans = self.spans, .start = .{ .span = i, .byte = byte }, .end = self.end }, .pad = left };
+            }
+        }
+        return .{ .rest = .{ .spans = self.spans, .start = self.end, .end = self.end }, .pad = 0 };
+    }
+
     pub fn truncate(self: Slice, max_width: u16) Slice {
         var left = max_width;
         var i = self.start.span;
@@ -344,4 +366,14 @@ test "content is cut with an ellipsis" {
     try testing.expectEqualStrings("b", buf.getCell(5, 1).bytes());
     try testing.expectEqual(2, (Content{ .text = "ab cd" }).wrappedHeight(3));
     try testing.expectEqual(1, (Content{ .text = "" }).wrappedHeight(3));
+}
+
+test "skipping columns of a line" {
+    const line: Line = .{ .spans = &.{ .{ .text = "ab" }, .{ .text = "世c" } } };
+    try testing.expectEqual(3, line.all().skip(2).rest.width());
+    const cut = line.all().skip(3);
+    try testing.expectEqual(1, cut.rest.width());
+    try testing.expectEqual(1, cut.pad);
+    try testing.expectEqual(0, line.all().skip(9).rest.width());
+    try testing.expectEqual(5, line.all().skip(0).rest.width());
 }

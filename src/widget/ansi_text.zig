@@ -24,16 +24,52 @@ pub const AnsiText = struct {
     wrap: bool = true,
     /// First visible row, counted after wrapping.
     scroll: usize = 0,
+    /// Show the end of the content, whatever `scroll` is.
+    follow: bool = false,
+    /// Text to mark wherever it occurs, in either case.
+    highlight: []const u8 = "",
+    match_style: Style = Style.default.withReverse(),
 
     pub fn render(self: AnsiText, area: Rect, buf: *Buffer) void {
         if (area.isEmpty()) return;
+        const scroll = self.firstRow(area);
         var it: Iterator = .init(self, area.width);
         while (it.next()) |glyph| {
-            if (glyph.row < self.scroll) continue;
-            const y = glyph.row - self.scroll;
+            if (glyph.row < scroll) continue;
+            const y = glyph.row - scroll;
             if (y >= area.height) return;
-            _ = buf.setCell(area.x + glyph.col, area.y + @as(u16, @intCast(y)), glyph.bytes, glyph.style);
+            const cell: Rect = .init(area.x + glyph.col, area.y + @as(u16, @intCast(y)), glyph.width, 1);
+            const st = if (glyph.matched) self.match_style.over(glyph.style) else glyph.style;
+            _ = buf.setCell(cell.x, cell.y, glyph.bytes, st);
+            buf.setLink(cell, glyph.link);
         }
+    }
+
+    fn firstRow(self: AnsiText, area: Rect) usize {
+        return if (self.follow) self.lineCount(area.width) -| area.height else self.scroll;
+    }
+
+    /// The target of the link at a position, to open on a click. `area` is
+    /// the one passed to `render`.
+    pub fn linkAt(self: AnsiText, area: Rect, pos: geometry.Position) ?[]const u8 {
+        if (!area.contains(pos)) return null;
+        const row = self.firstRow(area) + (pos.y - area.y);
+        var it: Iterator = .init(self, area.width);
+        while (it.next()) |glyph| {
+            if (glyph.row > row) return null;
+            const col = pos.x - area.x;
+            if (glyph.row == row and col >= glyph.col and col < glyph.col + glyph.width)
+                return if (glyph.link.len > 0) glyph.link else null;
+        }
+        return null;
+    }
+
+    /// The first row from `from` on with a match of `highlight`, to scroll
+    /// to.
+    pub fn findMatch(self: AnsiText, width: u16, from: usize) ?usize {
+        var it: Iterator = .init(self, width);
+        while (it.next()) |glyph| if (glyph.matched and glyph.row >= from) return glyph.row;
+        return null;
     }
 
     /// Rows the content takes at this width. A final newline does not
@@ -46,7 +82,7 @@ pub const AnsiText = struct {
     }
 };
 
-const Glyph = struct { row: usize, col: u16, bytes: []const u8, style: Style };
+const Glyph = struct { row: usize, col: u16, width: u16, bytes: []const u8, style: Style, link: []const u8, matched: bool };
 
 const Iterator = struct {
     content: []const u8,
@@ -54,7 +90,11 @@ const Iterator = struct {
     style: Style,
     wrap: bool,
     width: u16,
+    needle: []const u8,
     i: usize = 0,
+    link: []const u8 = "",
+    /// Where the match that `i` is in ends.
+    match_end: usize = 0,
     row: usize = 0,
     /// Saturates, so an endless clipped line cannot overflow it.
     col: u16 = 0,
@@ -66,6 +106,7 @@ const Iterator = struct {
             .style = widget.style,
             .wrap = widget.wrap,
             .width = width,
+            .needle = widget.highlight,
         };
     }
 
@@ -96,6 +137,8 @@ const Iterator = struct {
                 else => {},
             }
 
+            if (self.i >= self.match_end) self.match_end = self.matchAt() orelse 0;
+            const matched = self.i < self.match_end;
             var it = text.graphemes(self.content[self.i..]);
             const c = it.next().?;
             self.i += c.bytes.len;
@@ -107,9 +150,22 @@ const Iterator = struct {
                 self.col = 0;
             }
             defer self.col += w;
-            return .{ .row = self.row, .col = self.col, .bytes = c.bytes, .style = self.style };
+            return .{ .row = self.row, .col = self.col, .width = w, .bytes = c.bytes, .style = self.style, .link = self.link, .matched = matched };
         }
         return null;
+    }
+
+    /// Where a match starting at `i` ends. Sequences inside it are skipped.
+    fn matchAt(self: *const Iterator) ?usize {
+        if (self.needle.len == 0) return null;
+        var ahead = self.*;
+        for (self.needle) |wanted| {
+            while (ahead.i < ahead.content.len and ahead.content[ahead.i] == 0x1b) ahead.escape();
+            if (ahead.i >= ahead.content.len) return null;
+            if (std.ascii.toLower(ahead.content[ahead.i]) != std.ascii.toLower(wanted)) return null;
+            ahead.i += 1;
+        }
+        return ahead.i;
     }
 
     /// Consumes the sequence at `i`, applying it when it is SGR. One cut
@@ -141,6 +197,7 @@ const Iterator = struct {
             // BEL or ESC \.
             ']', 'P', '_', '^', 'X' => {
                 for (rest[2..], 2..) |b, end| {
+                    if (b == 0x07 or (b == 0x1b and end + 1 < rest.len and rest[end + 1] == '\\')) self.applyLink(rest[1..end]);
                     if (b == 0x07) {
                         self.i += end + 1;
                         return;
@@ -162,6 +219,13 @@ const Iterator = struct {
             0x30...0x4f, 0x51...0x57, 0x59...0x5a, 0x5c, 0x60...0x7e => self.i += 2,
             else => self.i += 1,
         }
+    }
+
+    /// `]8;parameters;url` starts a link, and an empty url ends it.
+    fn applyLink(self: *Iterator, sequence: []const u8) void {
+        if (!std.mem.startsWith(u8, sequence, "]8;")) return;
+        const at = std.mem.indexOfScalarPos(u8, sequence, 3, ';') orelse return;
+        self.link = sequence[at + 1 ..];
     }
 
     fn applySgr(self: *Iterator, params: []const u8) void {
@@ -311,4 +375,32 @@ test "line count ignores a final newline and survives odd sizes" {
     try testing.expectEqual(@as(usize, 0), (AnsiText{ .content = "a" }).lineCount(0));
     // A wide character can never fit in one column.
     try testing.expectEqual(@as(usize, 1), (AnsiText{ .content = "世a" }).lineCount(1));
+}
+
+test "following shows the end" {
+    const log: AnsiText = .{ .content = "one\ntwo\nthree\nfour\n", .follow = true, .scroll = 0 };
+    try @import("../testing.zig").expectRender(std.testing.allocator, 6, 2, log, "three\nfour");
+}
+
+test "matches are marked across color changes" {
+    var buf = try Buffer.init(std.testing.allocator, .init(0, 0, 12, 1));
+    defer buf.deinit();
+    const log: AnsiText = .{ .content = "an \x1b[31mER\x1b[0mror er", .highlight = "error" };
+    log.render(buf.area, &buf);
+    for (0..12) |x| try std.testing.expectEqual(x >= 3 and x < 8, buf.getCell(@intCast(x), 0).style.mods.reverse);
+    try std.testing.expect(buf.getCell(3, 0).style.fg.eql(.red));
+    try std.testing.expectEqual(0, log.findMatch(12, 0));
+    try std.testing.expectEqual(null, log.findMatch(12, 1));
+}
+
+test "links keep their target" {
+    const log: AnsiText = .{ .content = "see \x1b]8;;https://a.b\x1b\\docs\x1b]8;;\x07 now" };
+    const area: Rect = .init(0, 0, 20, 1);
+    var buf = try Buffer.init(std.testing.allocator, area);
+    defer buf.deinit();
+    log.render(area, &buf);
+    try std.testing.expectEqualStrings("https://a.b", buf.linkUrl(buf.getCell(4, 0).link).?);
+    try std.testing.expectEqual(0, buf.getCell(8, 0).link);
+    try std.testing.expectEqualStrings("https://a.b", log.linkAt(area, .{ .x = 7, .y = 0 }).?);
+    try std.testing.expectEqual(null, log.linkAt(area, .{ .x = 3, .y = 0 }));
 }

@@ -19,8 +19,9 @@ pub const Renderer = struct {
     /// Writes what changed from `previous` to `current`, then places the
     /// cursor. A frame without changes writes nothing.
     pub fn write(self: *Renderer, w: *Writer, current: *const Buffer, previous: *const Buffer, cursor: ?Position) !void {
-        var emitter: Emitter = .{ .w = w, .colors = self.colors };
+        var emitter: Emitter = .{ .w = w, .colors = self.colors, .buffer = current };
         try current.diff(previous, &emitter, Emitter.emit);
+        try emitter.setLink(0);
         if (emitter.started) try w.writeAll("\x1b[0m");
 
         // Drawing moved the terminal's cursor, so it goes back even when
@@ -38,6 +39,8 @@ pub const Renderer = struct {
     const Emitter = struct {
         w: *Writer,
         colors: ColorLevel,
+        buffer: *const Buffer,
+        link: u32 = 0,
         started: bool = false,
         last_style: ?Style = null,
         /// Where the terminal's cursor is after the last write, if known.
@@ -62,12 +65,22 @@ pub const Renderer = struct {
                 try style.writeSgr(self.w);
                 self.last_style = style;
             }
+            try self.setLink(change.cell.link);
             const bytes = change.cell.bytes();
             try self.w.writeAll(bytes);
             // How far a cluster of several codepoints moves the cursor
             // depends on the terminal, so the next cell positions itself.
             const single = bytes.len == std.unicode.utf8ByteSequenceLength(bytes[0]) catch 1;
             self.at = if (single) .{ .x = change.x + change.cell.width, .y = change.y } else null;
+        }
+
+        /// Starts or ends an OSC 8 link. The id ties together the parts of
+        /// one that is drawn in several places.
+        fn setLink(self: *Emitter, id: u32) !void {
+            if (self.link == id) return;
+            self.link = id;
+            const url = self.buffer.linkUrl(id) orelse return self.w.writeAll("\x1b]8;;\x1b\\");
+            try self.w.print("\x1b]8;id={x};{s}\x1b\\", .{ id, url });
         }
     };
 };
@@ -134,4 +147,32 @@ test "colors are reduced on the way out" {
     s.renderer.colors = .none;
     _ = s.current.setString(0, 0, "x", 10, Style.default.withFg(.rgbOf(1, 2, 3)));
     try testing.expect(std.mem.indexOf(u8, try s.frame(null), "38;2") == null);
+}
+
+test "links start and end around their cells" {
+    const gpa = std.testing.allocator;
+    var a = try Buffer.init(gpa, .init(0, 0, 6, 1));
+    defer a.deinit();
+    var b = try Buffer.init(gpa, a.area);
+    defer b.deinit();
+    _ = a.setString(0, 0, "go x", 6, .{});
+    a.setLink(.init(0, 0, 2, 1), "https://zig.guide");
+    a.setLink(.init(3, 0, 1, 1), "bad\x1burl");
+    var out: Writer.Allocating = .init(gpa);
+    defer out.deinit();
+    var renderer: Renderer = .{};
+    try renderer.write(&out.writer, &a, &b, null);
+    const written = out.written();
+    const start = std.mem.indexOf(u8, written, ";https://zig.guide\x1b\\go").?;
+    const closed = std.mem.indexOfPos(u8, written, start, "\x1b]8;;\x1b\\").?;
+    try std.testing.expect(closed < std.mem.lastIndexOfScalar(u8, written, 'x').?);
+    try std.testing.expect(std.mem.indexOf(u8, written, "bad") == null);
+
+    // Drawing over a link removes it, and that alone is a change.
+    b.reset();
+    _ = b.setString(0, 0, "go x", 6, .{});
+    out.clearRetainingCapacity();
+    try renderer.write(&out.writer, &b, &a, null);
+    try std.testing.expect(out.written().len > 0);
+    try std.testing.expect(std.mem.indexOf(u8, out.written(), "]8;") == null);
 }
