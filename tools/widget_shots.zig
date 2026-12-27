@@ -1,6 +1,6 @@
 //! Renders each built-in widget into a cell buffer and writes one JSON
 //! object per widget to stdout. `tools/render_shots.py` turns those
-//! frames into the README screenshots.
+//! frames into the screenshots in the docs.
 
 const std = @import("std");
 const zui = @import("zui");

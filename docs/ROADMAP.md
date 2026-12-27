@@ -2,7 +2,7 @@
 
 150 waves in 15 phases. A wave is one commit, and related waves share a pull request. 88 waves add a widget, 30 extend the widgets that exist, and 32 work on the library underneath.
 
-Nothing here has a date. A widget moves to the README's Widgets table when it ships.
+Nothing here has a date. A widget moves to [WIDGETS.md](WIDGETS.md) when it ships.
 
 | Phase | Waves |
 | --- | --- |
@@ -33,7 +33,7 @@ Nothing here has a date. A widget moves to the README's Widgets table when it sh
 - Tests drive it through `Harness` or `expectRender`, including an empty area, a one-cell area, and wide characters.
 - `render` does not allocate. A widget that needs storage takes the caller's buffer. An exception is argued in the pull request.
 - It is a plain struct with `render`. If it takes input, it has `focused`, `handleKey` and `handleMouse`, and the handlers return whether they consumed the event.
-- It is exported from `src/root.zig` and has a screenshot, a README entry and a place in the demo.
+- It is exported from `src/root.zig` and has a screenshot, an entry in `docs/WIDGETS.md` and a place in the demo.
 - It adds no dependency.
 - A limit that remains goes on the known gaps list.
 - A breaking change says so in the pull request and shows the migration.
@@ -48,7 +48,7 @@ Merge what is in flight and give later waves one shared base.
 | 2 | core | Windows merge | Rebase and merge `windows-backend`. It and the mouse branch both edit `terminal.zig`. | 1 |
 | 3 | core | CI | Build, test and format check on Linux and Windows for every PR. | 2 |
 | 4 | core | Known gaps | Bring back the gaps list that the README trim removed, as `docs/GAPS.md`. | 2 |
-| 5 | core | Widget coverage check | Fail the tests when an exported widget has no screenshot or no README entry. | 3 |
+| 5 | core | Widget coverage check | Fail the tests when an exported widget has no screenshot or is not in the gallery. | 3 |
 | 6 | core | Allocation-free split | `splitInto` writes rects to a caller's slice, so `view` can lay out without an allocator. `split` stays. |  |
 | 7 | core | Layout constraints | Add `.max`, `.ratio` and weighted fill, plus a gap between slots. | 6 |
 | 8 | core | Keymap | Named actions bound to keys, with conflict detection. One table drives both dispatch and help. |  |
