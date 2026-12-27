@@ -8,8 +8,10 @@
 
 const std = @import("std");
 const buffer_mod = @import("../buffer.zig");
+const format = @import("../format.zig");
 const geometry = @import("../geometry.zig");
 const style_mod = @import("../style.zig");
+const text_mod = @import("../text.zig");
 
 const Buffer = buffer_mod.Buffer;
 const Rect = geometry.Rect;
@@ -63,9 +65,108 @@ pub const Canvas = struct {
 
     /// Draws a straight line between two logical points.
     pub fn line(self: *Canvas, x0: f64, y0: f64, x1: f64, y1: f64) void {
-        const a = self.project(x0, y0) orelse return;
-        const b = self.project(x1, y1) orelse return;
+        const ends = self.clip(.{ x0, y0 }, .{ x1, y1 }) orelse return;
+        const a = self.project(ends[0][0], ends[0][1]) orelse return;
+        const b = self.project(ends[1][0], ends[1][1]) orelse return;
         self.dotLine(a[0], a[1], b[0], b[1]);
+    }
+
+    /// The part of a line inside the bounds, by Liang and Barsky.
+    fn clip(self: Canvas, a: [2]f64, b: [2]f64) ?[2][2]f64 {
+        var from: f64 = 0;
+        var to: f64 = 1;
+        for ([_][2]f64{ self.x_bounds, self.y_bounds }, 0..) |bounds, axis| {
+            const lo = @min(bounds[0], bounds[1]);
+            const hi = @max(bounds[0], bounds[1]);
+            const d = b[axis] - a[axis];
+            if (!std.math.isFinite(d)) return null;
+            if (d == 0) {
+                if (a[axis] < lo or a[axis] > hi) return null;
+                continue;
+            }
+            const t0 = (lo - a[axis]) / d;
+            const t1 = (hi - a[axis]) / d;
+            from = @max(from, @min(t0, t1));
+            to = @min(to, @max(t0, t1));
+        }
+        if (from > to) return null;
+        var ends: [2][2]f64 = undefined;
+        for ([_]f64{ from, to }, &ends) |t, *end| {
+            for (0..2) |axis| {
+                const bounds = if (axis == 0) self.x_bounds else self.y_bounds;
+                // Rounding must not push an end back outside.
+                end[axis] = std.math.clamp(a[axis] + t * (b[axis] - a[axis]), @min(bounds[0], bounds[1]), @max(bounds[0], bounds[1]));
+            }
+        }
+        return ends;
+    }
+
+    /// Outlines the rectangle with these opposite corners.
+    pub fn rect(self: *Canvas, x0: f64, y0: f64, x1: f64, y1: f64) void {
+        self.line(x0, y0, x1, y0);
+        self.line(x0, y1, x1, y1);
+        self.line(x0, y0, x0, y1);
+        self.line(x1, y0, x1, y1);
+    }
+
+    pub fn circle(self: *Canvas, x: f64, y: f64, radius: f64) void {
+        // One step per dot of the outline, and a few more to leave no gaps.
+        const span = @max(@abs(radius / (self.x_bounds[1] - self.x_bounds[0])) * @as(f64, @floatFromInt(self.dotWidth())), @abs(radius / (self.y_bounds[1] - self.y_bounds[0])) * @as(f64, @floatFromInt(self.dotHeight())));
+        if (!std.math.isFinite(span)) return;
+        const steps: usize = @intFromFloat(std.math.clamp(span * 8, 8, 20_000));
+        for (0..steps) |i| {
+            const angle = std.math.tau * @as(f64, @floatFromInt(i)) / @as(f64, @floatFromInt(steps));
+            self.point(x + radius * @cos(angle), y + radius * @sin(angle));
+        }
+    }
+
+    pub fn fillRect(self: *Canvas, x0: f64, y0: f64, x1: f64, y1: f64) void {
+        const Shape = struct {
+            lo: [2]f64,
+            hi: [2]f64,
+            fn contains(shape: @This(), x: f64, y: f64) bool {
+                return x >= shape.lo[0] and x <= shape.hi[0] and y >= shape.lo[1] and y <= shape.hi[1];
+            }
+        };
+        self.fill(Shape{ .lo = .{ @min(x0, x1), @min(y0, y1) }, .hi = .{ @max(x0, x1), @max(y0, y1) } });
+    }
+
+    pub fn fillCircle(self: *Canvas, x: f64, y: f64, radius: f64) void {
+        const Shape = struct {
+            x: f64,
+            y: f64,
+            radius: f64,
+            fn contains(shape: @This(), px: f64, py: f64) bool {
+                return std.math.hypot(px - shape.x, py - shape.y) <= shape.radius;
+            }
+        };
+        self.fill(Shape{ .x = x, .y = y, .radius = @abs(radius) });
+    }
+
+    /// Lights every dot for which `shape.contains(x, y)` is true.
+    pub fn fill(self: *Canvas, shape: anytype) void {
+        for (0..self.dotHeight()) |dy| {
+            for (0..self.dotWidth()) |dx| {
+                const pos = self.unproject(@intCast(dx), @intCast(dy));
+                if (shape.contains(pos[0], pos[1])) self.setDot(@intCast(dx), @intCast(dy));
+            }
+        }
+    }
+
+    /// Writes text starting at a logical point. It replaces the dots there.
+    pub fn text(self: *Canvas, x: f64, y: f64, string: []const u8, style: Style) void {
+        const p = self.project(x, y) orelse return;
+        const cx: u16 = @intCast(p[0] / 2);
+        _ = self.buf.setString(self.area.x + cx, self.area.y + @as(u16, @intCast(p[1] / 4)), string, self.area.width - cx, style);
+    }
+
+    fn unproject(self: Canvas, dx: u32, dy: u32) [2]f64 {
+        const fx = @as(f64, @floatFromInt(dx)) / @as(f64, @floatFromInt(self.dotWidth() - 1));
+        const fy = @as(f64, @floatFromInt(dy)) / @as(f64, @floatFromInt(self.dotHeight() - 1));
+        return .{
+            self.x_bounds[0] + fx * (self.x_bounds[1] - self.x_bounds[0]),
+            self.y_bounds[1] - fy * (self.y_bounds[1] - self.y_bounds[0]),
+        };
     }
 
     /// Maps logical coordinates to dot coordinates, or null if the point
@@ -140,45 +241,224 @@ pub const Canvas = struct {
     }
 };
 
-/// A braille line plot of a single series, sampled evenly across the
-/// width. Wrap it in a `Block` if you want a frame or a title.
+/// One series of a `Chart`.
+pub const Dataset = struct {
+    name: []const u8 = "",
+    /// Values an equal distance apart, at x = 0, 1, 2 and so on.
+    values: []const f64 = &.{},
+    /// Pairs of x and y, used instead of `values`.
+    points: []const [2]f64 = &.{},
+    style: Style = .{},
+    mode: Mode = .line,
+
+    pub const Mode = enum { line, points };
+
+    fn len(self: Dataset) usize {
+        return if (self.points.len > 0) self.points.len else self.values.len;
+    }
+
+    fn at(self: Dataset, i: usize) [2]f64 {
+        return if (self.points.len > 0) self.points[i] else .{ @floatFromInt(i), self.values[i] };
+    }
+};
+
+pub const Axis = struct {
+    title: []const u8 = "",
+    /// Defaults to the range of the data.
+    bounds: ?[2]f64 = null,
+    /// About this many labels, at round values.
+    ticks: u16 = 5,
+    /// Labels spread evenly along the axis, used instead of numbers.
+    labels: []const []const u8 = &.{},
+};
+
+/// A braille plot of one or more series, with optional axes and legend.
+/// Wrap it in a `Block` if you want a frame or a title.
 pub const Chart = struct {
-    series: []const f64,
+    /// A single series, sampled evenly across the width.
+    series: []const f64 = &.{},
+    /// Several series, drawn in order. Used instead of `series`.
+    datasets: []const Dataset = &.{},
     /// Vertical range. Defaults to the series' own min and max, padded
     /// so a flat series still renders.
     y_bounds: ?[2]f64 = null,
     style: Style = .{},
-    mode: enum { line, points } = .line,
+    mode: Dataset.Mode = .line,
+    x_axis: ?Axis = null,
+    y_axis: ?Axis = null,
+    axis_style: Style = Style.default.withDim(),
+    /// Names of the datasets, over the top right of the plot.
+    legend: bool = false,
 
     pub fn render(self: Chart, area: Rect, buf: *Buffer) void {
-        if (area.isEmpty() or self.series.len == 0) return;
+        const single = [_]Dataset{.{ .values = self.series, .style = self.style, .mode = self.mode }};
+        const datasets = if (self.datasets.len > 0) self.datasets else &single;
+        if (area.isEmpty() or !hasData(datasets)) return;
 
-        var canvas = Canvas.init(buf, area);
-        canvas.style = self.style;
-        canvas.x_bounds = .{ 0, @floatFromInt(@max(self.series.len - 1, 1)) };
-        canvas.y_bounds = self.y_bounds orelse self.autoBounds();
+        const x_bounds = (if (self.x_axis) |axis| axis.bounds else null) orelse range(datasets, 0);
+        const y_bounds = self.y_bounds orelse (if (self.y_axis) |axis| axis.bounds else null) orelse range(datasets, 1);
 
-        if (self.series.len == 1 or self.mode == .points) {
-            for (self.series, 0..) |v, i| canvas.point(@floatFromInt(i), v);
-            return;
+        const gutter = self.gutterWidth(area, y_bounds);
+        const below: u16 = if (self.x_axis != null and area.height > 3) 2 else 0;
+        const top: u16 = if (self.y_axis != null and self.y_axis.?.title.len > 0 and area.height > below + 2) 1 else 0;
+        const plot: Rect = .init(area.x + gutter, area.y + top, area.width - gutter, area.height - below - top);
+        if (gutter > 0) self.renderYAxis(plot, y_bounds, area, buf);
+        if (below > 0) self.renderXAxis(plot, x_bounds, area, buf);
+
+        for (datasets) |data| {
+            var canvas = Canvas.init(buf, plot);
+            canvas.style = data.style;
+            canvas.x_bounds = x_bounds;
+            canvas.y_bounds = y_bounds;
+            for (0..data.len()) |i| {
+                const here = data.at(i);
+                if (data.mode == .points or data.len() == 1) {
+                    canvas.point(here[0], here[1]);
+                } else if (i > 0) {
+                    const last = data.at(i - 1);
+                    canvas.line(last[0], last[1], here[0], here[1]);
+                }
+            }
         }
-        for (self.series[1..], 0..) |v, i| {
-            canvas.line(@floatFromInt(i), self.series[i], @floatFromInt(i + 1), v);
+        if (self.legend) renderLegend(datasets, plot, self.axis_style, buf);
+    }
+
+    fn hasData(datasets: []const Dataset) bool {
+        for (datasets) |data| if (data.len() > 0) return true;
+        return false;
+    }
+
+    /// Smallest and largest x (0) or y (1).
+    fn range(datasets: []const Dataset, axis: usize) [2]f64 {
+        var lo = std.math.inf(f64);
+        var hi = -std.math.inf(f64);
+        for (datasets) |data| {
+            for (0..data.len()) |i| {
+                const v = data.at(i)[axis];
+                if (!std.math.isFinite(v)) continue;
+                lo = @min(lo, v);
+                hi = @max(hi, v);
+            }
+        }
+        if (lo > hi) return .{ 0, 1 };
+        // A flat series would give a zero-height range, which projects
+        // to nothing; give it a nominal band instead.
+        if (hi - lo <= @abs(hi) * 1e-12) {
+            const pad = @max(0.5, @abs(hi) * 1e-3);
+            return .{ lo - pad, hi + pad };
+        }
+        return .{ lo, hi };
+    }
+
+    /// Steps through the round values between two bounds.
+    const Ticks = struct {
+        step: f64,
+        next_index: f64,
+        hi: f64,
+
+        fn init(bounds: [2]f64, count: u16) Ticks {
+            const lo = @min(bounds[0], bounds[1]);
+            const hi = @max(bounds[0], bounds[1]);
+            const step = format.niceStep(hi - lo, count);
+            return .{ .step = step, .next_index = @ceil(lo / step - 1e-9), .hi = hi };
+        }
+
+        fn next(self: *Ticks) ?f64 {
+            const value = self.next_index * self.step;
+            if (!(value <= self.hi + self.step * 1e-9)) return null;
+            self.next_index += 1;
+            return value;
+        }
+    };
+
+    /// Columns for the labels and the line, or 0 when there is no room.
+    fn gutterWidth(self: Chart, area: Rect, bounds: [2]f64) u16 {
+        const axis = self.y_axis orelse return 0;
+        var widest: u16 = 0;
+        for (axis.labels) |label| widest = @max(widest, text_mod.width(label));
+        if (axis.labels.len == 0) {
+            var ticks: Ticks = .init(bounds, axis.ticks);
+            var scratch: [32]u8 = undefined;
+            while (ticks.next()) |v| widest = @max(widest, text_mod.width(format.tick(v, ticks.step, &scratch)));
+        }
+        return if (widest + 1 < area.width / 2) widest + 1 else 0;
+    }
+
+    /// Where `value` is between two bounds, from 0 to 1.
+    fn position(value: f64, bounds: [2]f64) f64 {
+        return std.math.clamp((value - bounds[0]) / (bounds[1] - bounds[0]), 0, 1);
+    }
+
+    fn renderYAxis(self: Chart, plot: Rect, bounds: [2]f64, area: Rect, buf: *Buffer) void {
+        const axis = self.y_axis.?;
+        const x = plot.x - 1;
+        buf.fill(.init(x, plot.y, 1, plot.height), "│", self.axis_style);
+        if (plot.y > area.y) _ = buf.setString(area.x, area.y, axis.title, area.width, self.axis_style);
+        const last: f64 = @floatFromInt(plot.height - 1);
+        var ticks: Ticks = .init(bounds, @min(axis.ticks, @max(plot.height / 2, 1)));
+        var scratch: [32]u8 = undefined;
+        var i: usize = 0;
+        while (true) : (i += 1) {
+            const label, const at = if (axis.labels.len > 0) blk: {
+                if (i >= axis.labels.len) break;
+                break :blk .{ axis.labels[i], @as(f64, @floatFromInt(i)) / @as(f64, @floatFromInt(@max(axis.labels.len - 1, 1))) };
+            } else blk: {
+                const v = ticks.next() orelse break;
+                break :blk .{ format.tick(v, ticks.step, &scratch), position(v, bounds) };
+            };
+            const y = plot.bottom() - 1 - @as(u16, @intFromFloat(@round(at * last)));
+            _ = buf.setString(x -| text_mod.width(label), y, label, x - area.x, self.axis_style);
+            _ = buf.setCell(x, y, "┤", self.axis_style);
         }
     }
 
-    fn autoBounds(self: Chart) [2]f64 {
-        var lo = self.series[0];
-        var hi = self.series[0];
-        for (self.series) |v| {
-            if (!std.math.isFinite(v)) continue;
-            lo = @min(lo, v);
-            hi = @max(hi, v);
+    fn renderXAxis(self: Chart, plot: Rect, bounds: [2]f64, area: Rect, buf: *Buffer) void {
+        const axis = self.x_axis.?;
+        const y = plot.bottom();
+        buf.fill(.init(plot.x, y, plot.width, 1), "─", self.axis_style);
+        if (plot.x > area.x) _ = buf.setCell(plot.x - 1, y, "└", self.axis_style);
+        const title_w = if (axis.title.len > 0) text_mod.width(axis.title) + 1 else 0;
+        const end = if (title_w < plot.width / 2) area.right() - title_w else area.right();
+        if (end < area.right()) _ = buf.setString(end + 1, y + 1, axis.title, title_w, self.axis_style);
+
+        const last: f64 = @floatFromInt(plot.width - 1);
+        var ticks: Ticks = .init(bounds, axis.ticks);
+        var scratch: [32]u8 = undefined;
+        var free_from = area.x;
+        var i: usize = 0;
+        while (true) : (i += 1) {
+            const label, const at = if (axis.labels.len > 0) blk: {
+                if (i >= axis.labels.len) break;
+                break :blk .{ axis.labels[i], @as(f64, @floatFromInt(i)) / @as(f64, @floatFromInt(@max(axis.labels.len - 1, 1))) };
+            } else blk: {
+                const v = ticks.next() orelse break;
+                break :blk .{ format.tick(v, ticks.step, &scratch), position(v, bounds) };
+            };
+            const x = plot.x + @as(u16, @intFromFloat(@round(at * last)));
+            const w = text_mod.width(label);
+            if (w > end - area.x) continue;
+            const start = std.math.clamp(x -| w / 2, area.x, end - w);
+            // A label that would touch the last one is left out.
+            if (start < free_from) continue;
+            _ = buf.setCell(x, y, "┬", self.axis_style);
+            free_from = buf.setString(start, y + 1, label, w, self.axis_style) + 1;
         }
-        // A flat series would give a zero-height range, which projects
-        // to nothing; give it a nominal band instead.
-        if (hi - lo < 1e-9) return .{ lo - 0.5, hi + 0.5 };
-        return .{ lo, hi };
+    }
+
+    fn renderLegend(datasets: []const Dataset, plot: Rect, style: Style, buf: *Buffer) void {
+        var widest: u16 = 0;
+        for (datasets) |data| widest = @max(widest, text_mod.width(data.name));
+        const w = widest +| 2;
+        if (widest == 0 or w > plot.width) return;
+        var y = plot.y;
+        for (datasets) |data| {
+            if (data.name.len == 0) continue;
+            if (y >= plot.bottom()) return;
+            const x = plot.right() - w;
+            _ = buf.setString(x, y, "● ", 2, data.style);
+            _ = buf.setString(x + 2, y, data.name, widest, style);
+            y += 1;
+        }
     }
 };
 
@@ -271,4 +551,74 @@ test "explicit y bounds clip the series" {
     // Everything sits above the band, so nothing is plotted.
     (Chart{ .series = &.{ 10, 20 }, .y_bounds = .{ 0, 1 } }).render(buf.area, &buf);
     try testing.expect(!isBraille(buf.getCell(0, 0).bytes()));
+}
+
+const expectRender = @import("../testing.zig").expectRender;
+
+test "a line leaving the canvas is drawn up to the edge" {
+    var buf = try Buffer.init(testing.allocator, .init(0, 0, 4, 1));
+    defer buf.deinit();
+    var canvas = Canvas.init(&buf, buf.area);
+    canvas.line(-1, 0, 2, 0);
+    for (0..4) |x| try testing.expectEqualStrings("⣀", buf.getCell(@intCast(x), 0).bytes());
+    buf.reset();
+    canvas.line(2, 2, 3, 3);
+    canvas.line(std.math.nan(f64), 0, 1, 1);
+    canvas.line(std.math.inf(f64), 0, 1, 1);
+    try testing.expectEqualStrings(" ", buf.getCell(3, 0).bytes());
+}
+
+test "shapes and text on the canvas" {
+    var buf = try Buffer.init(testing.allocator, .init(0, 0, 4, 2));
+    defer buf.deinit();
+    var canvas = Canvas.init(&buf, buf.area);
+    canvas.rect(0, 0, 1, 1);
+    try testing.expectEqualStrings("⡏", buf.getCell(0, 0).bytes());
+    try testing.expectEqualStrings("⣸", buf.getCell(3, 1).bytes());
+    buf.reset();
+    canvas.fillRect(0, 0, 1, 1);
+    try testing.expectEqualStrings("⣿", buf.getCell(1, 1).bytes());
+    buf.reset();
+    canvas.fillCircle(0.5, 0.5, 0.5);
+    try testing.expectEqualStrings("⣶", buf.getCell(1, 0).bytes());
+    try testing.expect(!std.mem.eql(u8, "⣿", buf.getCell(0, 0).bytes()));
+    canvas.text(0, 0, "ab", .{});
+    try testing.expectEqualStrings("a", buf.getCell(0, 1).bytes());
+    buf.reset();
+    canvas.circle(0.5, 0.5, 0.5);
+    canvas.circle(0, 0, 1e300);
+    canvas.circle(0, 0, std.math.nan(f64));
+    try testing.expect(!std.mem.eql(u8, " ", buf.getCell(0, 0).bytes()));
+}
+
+test "axes label round values and the legend names the series" {
+    const chart: Chart = .{
+        .datasets = &.{ .{ .name = "in", .values = &.{ 0, 0, 0 } }, .{ .name = "out", .points = &.{ .{ 0, 0 }, .{ 10, 0 } } } },
+        .x_axis = .{ .ticks = 2, .title = "s" },
+        .y_axis = .{ .ticks = 2, .bounds = .{ 0, 100 } },
+        .legend = true,
+    };
+    try expectRender(testing.allocator, 20, 6, chart,
+        \\100┤           ● in
+        \\ 50┤           ● out
+        \\   │
+        \\  0┤⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀
+        \\   └┬───────┬──────┬
+        \\    0       5   10 s
+    );
+}
+
+test "a chart survives any size and odd data" {
+    const chart: Chart = .{
+        .datasets = &.{ .{ .name = "a", .values = &.{ 1e300, -1e300, std.math.nan(f64) } }, .{} },
+        .x_axis = .{ .title = "time" },
+        .y_axis = .{ .title = "load", .labels = &.{ "low", "high" } },
+        .legend = true,
+    };
+    for (0..14) |w| for (0..7) |h| {
+        var buf = try Buffer.init(testing.allocator, .init(0, 0, @intCast(w), @intCast(h)));
+        defer buf.deinit();
+        chart.render(buf.area, &buf);
+        (Chart{ .series = &.{7}, .x_axis = .{}, .y_axis = .{} }).render(buf.area, &buf);
+    };
 }
