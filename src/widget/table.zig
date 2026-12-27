@@ -91,52 +91,10 @@ pub const Table = struct {
         const gaps = self.column_spacing * (@as(u16, @intCast(count)) - 1);
         const available = total -| gaps;
 
-        if (self.widths.len == 0) {
-            const each = available / @as(u16, @intCast(count));
-            var extra = available % @as(u16, @intCast(count));
-            for (0..count) |i| {
-                out[i] = each + @intFromBool(extra > 0);
-                extra -|= 1;
-            }
-            return count;
-        }
-
-        var used: u32 = 0;
-        var fills: u32 = 0;
-        for (0..count) |i| {
-            const c: Constraint = if (i < self.widths.len) self.widths[i] else .fill;
-            out[i] = switch (c) {
-                .length, .min => |v| v,
-                .percentage => |p| @intCast(@as(u32, available) * @min(p, 100) / 100),
-                .fill => blk: {
-                    fills += 1;
-                    break :blk 0;
-                },
-            };
-            used += out[i];
-        }
-        if (used < available and fills > 0) {
-            const leftover: u16 = @intCast(available - used);
-            const each = leftover / @as(u16, @intCast(fills));
-            var extra = leftover % @as(u16, @intCast(fills));
-            for (0..count) |i| {
-                const c: Constraint = if (i < self.widths.len) self.widths[i] else .fill;
-                if (c == .fill) {
-                    out[i] = each + @intFromBool(extra > 0);
-                    extra -|= 1;
-                }
-            }
-        } else if (used > available) {
-            // Clip from the last column back until the row fits.
-            var excess: u32 = used - available;
-            var i = count;
-            while (i > 0 and excess > 0) {
-                i -= 1;
-                const cut: u16 = @intCast(@min(excess, out[i]));
-                out[i] -= cut;
-                excess -= cut;
-            }
-        }
+        var constraints: [max_columns]Constraint = @splat(.fill);
+        const given = @min(count, self.widths.len);
+        @memcpy(constraints[0..given], self.widths[0..given]);
+        geometry.solve(out[0..count], available, constraints[0..count], false);
         return count;
     }
 

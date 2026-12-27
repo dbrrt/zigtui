@@ -100,14 +100,184 @@ pub const Constraint = union(enum) {
     length: u16,
     /// This percentage of the available space (0-100).
     percentage: u8,
+    /// This fraction of the available space.
+    ratio: Ratio,
     /// At least this many cells.
     min: u16,
+    /// An even share of the leftover space, up to this many cells.
+    max: u16,
     /// Whatever space is left over; distributed evenly among `fill` slots.
     fill,
+    /// Like `fill`, but takes this many shares instead of one.
+    weight: u16,
+
+    pub const Ratio = struct { num: u16, den: u16 };
+
+    /// Shares of the leftover space, 0 for a slot of fixed size.
+    fn shares(self: Constraint) u32 {
+        return switch (self) {
+            .fill, .max => 1,
+            .weight => |w| w,
+            else => 0,
+        };
+    }
 };
 
+pub const SplitOptions = struct {
+    /// Blank cells between neighbouring slots.
+    gap: u16 = 0,
+};
+
+/// Marks a flexible slot in `solve` that has no size yet.
+const unsized = std.math.maxInt(u16);
+
+/// Resolves constraints into sizes that add up to at most `total`.
+/// `stretch` hands space nobody asked for to the last `min` slot, or to
+/// the last slot when there is no `max` either.
+pub fn solve(sizes: []u16, total: u16, constraints: []const Constraint, stretch: bool) void {
+    std.debug.assert(sizes.len == constraints.len);
+    if (sizes.len == 0) return;
+
+    // First pass: satisfy fixed constraints.
+    var used: u32 = 0;
+    for (constraints, sizes) |c, *size| {
+        size.* = switch (c) {
+            .length, .min => |n| n,
+            .percentage => |p| @intCast(@as(u32, total) * @min(p, 100) / 100),
+            .ratio => |r| if (r.den == 0) 0 else @intCast(@min(total, @as(u32, total) * r.num / r.den)),
+            .fill, .max, .weight => unsized,
+        };
+        if (c.shares() == 0) {
+            if (c == .weight) size.* = 0;
+            used += size.*;
+        }
+    }
+
+    if (used > total) {
+        // Overflow: clip slots from the end until the rest fits.
+        var excess = used - total;
+        var i = sizes.len;
+        while (i > 0) {
+            i -= 1;
+            if (constraints[i].shares() > 0) {
+                sizes[i] = 0;
+                continue;
+            }
+            const cut: u16 = @intCast(@min(excess, sizes[i]));
+            sizes[i] -= cut;
+            excess -= cut;
+        }
+        return;
+    }
+
+    // Second pass: settle every `max` whose share would exceed it. Each
+    // one that settles leaves more for the others, so repeat.
+    var leftover = total - used;
+    var shares: u32 = 0;
+    for (constraints) |c| shares += c.shares();
+    var settled = true;
+    while (settled and shares > 0) {
+        settled = false;
+        for (constraints, sizes) |c, *size| {
+            if (c != .max or size.* != unsized) continue;
+            const cap = @min(c.max, unsized - 1);
+            if (cap > leftover / shares) continue;
+            size.* = cap;
+            leftover -= cap;
+            shares -= 1;
+            settled = true;
+            if (shares == 0) break;
+        }
+    }
+
+    if (shares > 0) {
+        // Third pass: share out the rest, spreading the remainder from
+        // the first slot on.
+        var given: u32 = 0;
+        for (constraints, sizes) |c, *size| {
+            if (c.shares() == 0 or size.* != unsized) continue;
+            size.* = @intCast(@as(u64, leftover) * c.shares() / shares);
+            given += size.*;
+        }
+        var extra = leftover - given;
+        for (constraints, sizes) |c, *size| {
+            if (extra == 0) break;
+            if (c.shares() == 0 or (c == .max and size.* >= c.max)) continue;
+            size.* += 1;
+            extra -= 1;
+        }
+    } else if (stretch and leftover > 0) {
+        var grow: ?usize = sizes.len - 1;
+        for (constraints) |c| {
+            if (c == .max) grow = null;
+        }
+        for (constraints, 0..) |c, i| {
+            if (c == .min) grow = i;
+        }
+        if (grow) |i| sizes[i] += @intCast(leftover);
+    }
+}
+
+/// Splits `target` into one sub-rect per constraint, along `direction`,
+/// written to `out`. Needs no allocator. Constraints past the end of `out`
+/// are ignored. Returns the part of `out` that was filled.
+pub fn splitInto(
+    out: []Rect,
+    target: Rect,
+    direction: Direction,
+    constraints: []const Constraint,
+    options: SplitOptions,
+) []Rect {
+    const n = @min(out.len, constraints.len);
+    if (n == 0) return out[0..0];
+    const total, const start = switch (direction) {
+        .horizontal => .{ target.width, target.x },
+        .vertical => .{ target.height, target.y },
+    };
+    const gaps = std.math.cast(u16, @as(u64, options.gap) * (n - 1)) orelse std.math.maxInt(u16);
+
+    // Sizes live on the stack, hence the limit.
+    var sizes: [max_slots]u16 = undefined;
+    const solved = @min(n, max_slots);
+    solve(sizes[0..solved], total -| gaps, constraints[0..solved], true);
+
+    const end = start +| total;
+    var at = start;
+    for (out[0..n], 0..) |*rect, i| {
+        const size = if (i < solved) @min(sizes[i], end - at) else 0;
+        rect.* = switch (direction) {
+            .horizontal => .init(at, target.y, size, target.height),
+            .vertical => .init(target.x, at, target.width, size),
+        };
+        at = @min(end, at +| size +| options.gap);
+    }
+    return out[0..n];
+}
+
+/// Slots `splitInto` can size. Any further ones come out empty.
+pub const max_slots = 256;
+
+/// Like `splitInto`, returning an array: one rect per constraint.
+///
+/// ```zig
+/// const rows = zui.areas(3, frame.area, .vertical, .{ .{ .length = 1 }, .fill, .{ .length = 1 } }, .{});
+/// ```
+pub fn areas(
+    comptime n: usize,
+    target: Rect,
+    direction: Direction,
+    constraints: [n]Constraint,
+    options: SplitOptions,
+) [n]Rect {
+    comptime std.debug.assert(n <= max_slots);
+    var out: [n]Rect = undefined;
+    _ = splitInto(&out, target, direction, &constraints, options);
+    return out;
+}
+
 /// Splits `target` into one sub-rect per constraint, along `direction`.
-/// The caller owns the returned slice.
+/// The caller owns the returned slice. `areas` and `splitInto` do the same
+/// without an allocator.
 pub fn split(
     allocator: std.mem.Allocator,
     target: Rect,
@@ -115,78 +285,81 @@ pub fn split(
     constraints: []const Constraint,
 ) ![]Rect {
     const rects = try allocator.alloc(Rect, constraints.len);
-    errdefer allocator.free(rects);
+    return splitInto(rects, target, direction, constraints, .{});
+}
 
-    const total: u16 = switch (direction) {
-        .horizontal => target.width,
-        .vertical => target.height,
-    };
+fn expectSizes(expected: []const u16, total: u16, constraints: []const Constraint) !void {
+    var sizes: [8]u16 = undefined;
+    solve(sizes[0..constraints.len], total, constraints, true);
+    try std.testing.expectEqualSlices(u16, expected, sizes[0..constraints.len]);
+}
 
-    const sizes = try allocator.alloc(u16, constraints.len);
-    defer allocator.free(sizes);
+test "max, ratio and weight" {
+    try expectSizes(&.{ 10, 45, 45 }, 100, &.{ .{ .max = 10 }, .fill, .fill });
+    // Under the cap it is an ordinary share.
+    try expectSizes(&.{ 5, 5 }, 10, &.{ .{ .max = 8 }, .fill });
+    // One settling pushes the next over its cap.
+    try expectSizes(&.{ 2, 11, 27 }, 40, &.{ .{ .max = 2 }, .{ .max = 11 }, .fill });
+    // Nobody else wants the rest, so it stays blank.
+    try expectSizes(&.{ 3, 4 }, 20, &.{ .{ .length = 3 }, .{ .max = 4 } });
+    try expectSizes(&.{ 25, 75 }, 100, &.{ .{ .ratio = .{ .num = 1, .den = 4 } }, .fill });
+    try expectSizes(&.{ 0, 100 }, 100, &.{ .{ .ratio = .{ .num = 1, .den = 0 } }, .fill });
+    try expectSizes(&.{ 60, 30, 10 }, 100, &.{ .{ .weight = 2 }, .fill, .{ .length = 10 } });
+    try expectSizes(&.{ 0, 9 }, 9, &.{ .{ .weight = 0 }, .fill });
+}
 
-    // First pass: satisfy fixed constraints, count fills.
-    var used: u32 = 0;
-    var fill_count: u32 = 0;
-    for (constraints, 0..) |c, i| {
-        sizes[i] = switch (c) {
-            .length => |n| n,
-            .percentage => |p| @intCast(@as(u32, total) * @min(p, 100) / 100),
-            .min => |n| n,
-            .fill => blk: {
-                fill_count += 1;
-                break :blk 0;
-            },
-        };
-        used += sizes[i];
-    }
-
-    // Second pass: distribute leftover space among fills (then among mins).
-    if (used < total) {
-        var leftover: u16 = @intCast(total - used);
-        if (fill_count > 0) {
-            const each: u16 = @intCast(leftover / fill_count);
-            var extra: u16 = @intCast(leftover % fill_count);
-            for (constraints, 0..) |c, i| {
-                if (c == .fill) {
-                    sizes[i] = each + @intFromBool(extra > 0);
-                    extra -|= 1;
-                }
-            }
-        } else {
-            // Grow the last `min` slot, or the last slot overall.
-            var grow_idx: usize = constraints.len - 1;
-            for (constraints, 0..) |c, i| {
-                if (c == .min) grow_idx = i;
-            }
-            sizes[grow_idx] += leftover;
-            leftover = 0;
+test "sizes never exceed the total and fills use all of it" {
+    var prng = std.Random.DefaultPrng.init(1);
+    const random = prng.random();
+    for (0..5000) |_| {
+        var constraints: [8]Constraint = undefined;
+        const n = random.uintAtMost(usize, 8);
+        var flexible = false;
+        for (constraints[0..n]) |*c| {
+            const v = random.int(u16) >> random.int(u4);
+            c.* = switch (random.uintLessThan(u8, 7)) {
+                0 => .{ .length = v },
+                1 => .{ .percentage = random.int(u8) },
+                2 => .{ .ratio = .{ .num = v, .den = random.int(u16) } },
+                3 => .{ .min = v },
+                4 => .{ .max = v },
+                5 => .fill,
+                else => .{ .weight = v },
+            };
+            if (c.* == .fill) flexible = true;
         }
-    } else if (used > total) {
-        // Overflow: clip slots from the end until we fit.
-        var excess: u32 = used - total;
-        var i: usize = constraints.len;
-        while (i > 0 and excess > 0) {
-            i -= 1;
-            const cut: u16 = @intCast(@min(excess, sizes[i]));
-            sizes[i] -= cut;
-            excess -= cut;
+        const total = random.int(u16) >> random.int(u4);
+        var sizes: [8]u16 = undefined;
+        solve(sizes[0..n], total, constraints[0..n], random.boolean());
+        var sum: u32 = 0;
+        for (constraints[0..n], sizes[0..n]) |c, size| {
+            sum += size;
+            if (c == .max) try std.testing.expect(size <= c.max);
         }
+        try std.testing.expect(sum <= total);
+        if (flexible) try std.testing.expectEqual(@as(u32, total), sum);
     }
+}
 
-    // Materialize rects.
-    var offset: u16 = switch (direction) {
-        .horizontal => target.x,
-        .vertical => target.y,
-    };
-    for (sizes, 0..) |size, i| {
-        rects[i] = switch (direction) {
-            .horizontal => .{ .x = offset, .y = target.y, .width = size, .height = target.height },
-            .vertical => .{ .x = target.x, .y = offset, .width = target.width, .height = size },
-        };
-        offset += size;
+test "gaps sit between slots and never push one outside" {
+    const rects = areas(3, .init(2, 1, 11, 4), .horizontal, .{ .fill, .fill, .fill }, .{ .gap = 1 });
+    try std.testing.expectEqual(Rect.init(2, 1, 3, 4), rects[0]);
+    try std.testing.expectEqual(Rect.init(6, 1, 3, 4), rects[1]);
+    try std.testing.expectEqual(Rect.init(10, 1, 3, 4), rects[2]);
+
+    for (areas(3, .init(5, 0, 2, 1), .horizontal, @splat(.fill), .{ .gap = 9 })) |r| {
+        try std.testing.expect(r.x >= 5 and r.right() <= 7);
     }
-    return rects;
+}
+
+test "splitting into nothing" {
+    const none = try split(std.testing.allocator, .init(0, 0, 9, 9), .vertical, &.{});
+    defer std.testing.allocator.free(none);
+    try std.testing.expectEqual(0, none.len);
+    // A short `out` limits the slots.
+    var one: [1]Rect = undefined;
+    const got = splitInto(&one, .init(0, 0, 9, 9), .vertical, &.{ .fill, .fill }, .{});
+    try std.testing.expectEqual(1, got.len);
 }
 
 test "split vertical with fill" {

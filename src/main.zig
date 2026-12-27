@@ -348,14 +348,12 @@ const Model = struct {
         self.wire();
         const buf = frame.buffer;
 
-        var scratch: [512]u8 = undefined;
-        var fba = std.heap.FixedBufferAllocator.init(&scratch);
-        const rows = zui.split(fba.allocator(), frame.area, .vertical, &.{
+        const rows = zui.areas(4, frame.area, .vertical, .{
             .{ .length = 1 }, // tab bar
             .fill, // body
             .{ .length = 1 }, // status
             .{ .length = 1 }, // key hints
-        }) catch return;
+        }, .{});
 
         self.tabs.render(rows[0], buf);
         self.renderBody(rows[1], frame);
@@ -443,12 +441,10 @@ const Model = struct {
     fn renderOrderTab(self: *Model, area: zui.Rect, frame: *zui.Frame) void {
         const buf = frame.buffer;
 
-        var scratch: [256]u8 = undefined;
-        var fba = std.heap.FixedBufferAllocator.init(&scratch);
-        const parts = zui.split(fba.allocator(), area, .vertical, &.{
+        const parts = zui.areas(2, area, .vertical, .{
             .{ .length = 3 },
             .fill,
-        }) catch return;
+        }, .{});
 
         const field_block = zui.Block{ .title = " new order ", .borders = .rounded };
         field_block.render(parts[0], buf);
@@ -469,13 +465,11 @@ const Model = struct {
     }
 
     fn renderStatsTab(self: *Model, area: zui.Rect, buf: *zui.Buffer) void {
-        var scratch: [512]u8 = undefined;
-        var fba = std.heap.FixedBufferAllocator.init(&scratch);
-        const parts = zui.split(fba.allocator(), area, .vertical, &.{
+        const parts = zui.areas(3, area, .vertical, .{
             .{ .percentage = 45 },
             .fill,
             .{ .length = 3 },
-        }) catch return;
+        }, .{});
 
         // Braille line chart of the day's trend.
         const trend = zui.Block{ .title = " trend ", .borders = .rounded };
@@ -484,11 +478,10 @@ const Model = struct {
             .render(trend.innerArea(parts[0]), buf);
 
         // Covers per hour as a sparkline, with popularity bars beside it.
-        var inner_fba = std.heap.FixedBufferAllocator.init(scratch[256..]);
-        const cols = zui.split(inner_fba.allocator(), parts[1], .horizontal, &.{
+        const cols = zui.areas(2, parts[1], .horizontal, .{
             .{ .percentage = 50 },
             .fill,
-        }) catch return;
+        }, .{});
 
         const covers_block = zui.Block{ .title = " covers/hr ", .borders = .rounded };
         covers_block.render(cols[0], buf);
@@ -519,12 +512,10 @@ const Model = struct {
     }
 
     fn renderSetupTab(self: *Model, area: zui.Rect, buf: *zui.Buffer) void {
-        var scratch: [512]u8 = undefined;
-        var fba = std.heap.FixedBufferAllocator.init(&scratch);
-        const cols = zui.split(fba.allocator(), area, .horizontal, &.{
+        const cols = zui.areas(2, area, .horizontal, .{
             .{ .percentage = 50 },
             .fill,
-        }) catch return;
+        }, .{});
 
         const tree_block = zui.Block{ .title = " categories ", .borders = .rounded };
         tree_block.render(cols[0], buf);

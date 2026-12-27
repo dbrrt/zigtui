@@ -25,7 +25,10 @@ pub const Position = geometry.Position;
 pub const Margin = geometry.Margin;
 pub const Direction = geometry.Direction;
 pub const Constraint = geometry.Constraint;
+pub const SplitOptions = geometry.SplitOptions;
+pub const areas = geometry.areas;
 pub const split = geometry.split;
+pub const splitInto = geometry.splitInto;
 pub const centered = geometry.centered;
 pub const centeredPercent = geometry.centeredPercent;
 
