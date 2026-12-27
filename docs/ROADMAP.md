@@ -12,7 +12,7 @@ Nothing here has a date. A widget moves to the README's Widgets table when it sh
 | 4. Inputs (done) | 31-40 |
 | 5. Display widgets (done) | 41-50 |
 | 6. Containers (done) | 51-60 |
-| 7. Text and documents | 61-70 |
+| 7. Text and documents (done) | 61-70 |
 | 8. Feedback and status | 71-80 |
 | 9. Forms and pickers | 81-90 |
 | 10. Data views | 91-100 |
@@ -297,6 +297,6 @@ Prove it, document it, and freeze the API.
 
 | Wave | Question |
 | --- | --- |
-| 69, 129 | Both keep a history of output. The constitution lets only `TextInput` and `TextArea` allocate, so use fixed buffers or amend it |
+| 129 | It keeps a history of output, and only `TextInput` and `TextArea` may allocate. `LogView` (69) settled this with a ring in memory the caller gives. Do the same |
 | 119 | Kitty and sixel images bypass the cell diff, which the constitution makes non-negotiable. Half blocks do not |
 | 130 | Windows needs ConPTY, a second implementation |
