@@ -6,9 +6,45 @@ const geometry = @import("geometry.zig");
 /// Something that happened while the app was running. `update` receives these.
 pub const Event = union(enum) {
     key: Key,
+    /// Only sent when mouse reporting is on, see `RunOptions.mouse`.
+    mouse: MouseEvent,
     resize: geometry.Size,
     /// Emitted at the configured frame rate when no input arrived.
     tick,
+};
+
+/// One mouse occurrence, at a 0-based terminal cell.
+pub const MouseEvent = struct {
+    col: u16,
+    row: u16,
+    /// `none` for the wheel.
+    button: Button,
+    action: Action,
+
+    pub const Button = enum { left, middle, right, none };
+    pub const Action = enum { press, release, drag, scroll_up, scroll_down };
+
+    pub fn position(self: MouseEvent) geometry.Position {
+        return .{ .x = self.col, .y = self.row };
+    }
+
+    /// Whether this is `action` with the left button.
+    pub fn isLeft(self: MouseEvent, action: Action) bool {
+        return self.button == .left and self.action == action;
+    }
+
+    /// Where the wheel takes a scroll offset, or null when this is not
+    /// the wheel.
+    pub fn scrolled(self: MouseEvent, offset: usize, max_offset: usize) ?usize {
+        return switch (self.action) {
+            .scroll_up => @min(offset, max_offset) -| scroll_step,
+            .scroll_down => @min(offset +| scroll_step, max_offset),
+            else => null,
+        };
+    }
+
+    /// Rows per wheel event.
+    pub const scroll_step = 3;
 };
 
 pub const Key = struct {
@@ -59,7 +95,7 @@ pub const ParseResult = struct {
     consumed: usize,
 };
 
-/// Parses the next key event from raw terminal input.
+/// Parses the next key or mouse event from raw terminal input.
 ///
 /// Returns `consumed == 0` when `input` holds an incomplete sequence
 /// (caller should read more bytes before retrying). Unrecognized escape
@@ -120,6 +156,8 @@ fn parseEscape(input: []const u8) ParseResult {
             const inner = parseKey(input[1..]);
             if (inner.consumed == 0) return .{ .event = null, .consumed = 0 };
             if (inner.event) |ev| {
+                // Escape followed at once by the mouse. There is no Alt+mouse.
+                if (ev != .key) return .{ .event = ev, .consumed = 1 + inner.consumed };
                 var key = ev.key;
                 key.mods.alt = true;
                 return .{ .event = .{ .key = key }, .consumed = 1 + inner.consumed };
@@ -140,6 +178,11 @@ fn parseCsi(input: []const u8) ParseResult {
     const final = input[i];
     const params = input[2..i];
     const consumed = i + 1;
+
+    if (params.len > 0 and params[0] == '<') {
+        const mouse = parseSgrMouse(params[1..], final);
+        return .{ .event = if (mouse) |m| .{ .mouse = m } else null, .consumed = consumed };
+    }
 
     // Parse `;`-separated numeric parameters.
     var nums: [4]u16 = .{ 0, 0, 0, 0 };
@@ -182,6 +225,69 @@ fn parseCsi(input: []const u8) ParseResult {
         },
         else => .{ .event = null, .consumed = consumed },
     };
+}
+
+/// Parses an SGR mouse report: `ESC [ < button ; column ; row`, then `M`,
+/// or `m` for a release.
+fn parseSgrMouse(params: []const u8, final: u8) ?MouseEvent {
+    if (final != 'M' and final != 'm') return null;
+    var it = std.mem.splitScalar(u8, params, ';');
+    var nums: [3]u16 = undefined;
+    for (&nums) |*n| n.* = std.fmt.parseInt(u16, it.next() orelse return null, 10) catch return null;
+    if (it.next() != null) return null;
+    const code, const col, const row = nums;
+    if (col == 0 or row == 0) return null; // reported positions start at 1
+
+    var event: MouseEvent = .{ .col = col - 1, .row = row - 1, .button = .none, .action = .press };
+    // Bits 2-4 are shift, alt and ctrl.
+    switch (code & ~@as(u16, 0b11100)) {
+        64 => event.action = .scroll_up,
+        65 => event.action = .scroll_down,
+        0...2, 32...34 => |c| {
+            event.button = @enumFromInt(c & 0b11);
+            event.action = if (final == 'm') .release else if (c >= 32) .drag else .press;
+        },
+        else => return null, // motion without a button, extra buttons
+    }
+    return event;
+}
+
+test "parse mouse press, drag, release and wheel" {
+    const cases = [_]struct { []const u8, MouseEvent }{
+        .{ "\x1b[<0;10;5M", .{ .col = 9, .row = 4, .button = .left, .action = .press } },
+        .{ "\x1b[<2;1;1M", .{ .col = 0, .row = 0, .button = .right, .action = .press } },
+        .{ "\x1b[<32;11;5M", .{ .col = 10, .row = 4, .button = .left, .action = .drag } },
+        .{ "\x1b[<0;300;5m", .{ .col = 299, .row = 4, .button = .left, .action = .release } },
+        .{ "\x1b[<64;2;3M", .{ .col = 1, .row = 2, .button = .none, .action = .scroll_up } },
+        .{ "\x1b[<65;2;3M", .{ .col = 1, .row = 2, .button = .none, .action = .scroll_down } },
+        // Ctrl held.
+        .{ "\x1b[<16;1;1M", .{ .col = 0, .row = 0, .button = .left, .action = .press } },
+    };
+    for (cases) |case| {
+        const r = parseKey(case[0]);
+        try std.testing.expectEqual(case[1], r.event.?.mouse);
+        try std.testing.expectEqual(case[0].len, r.consumed);
+    }
+}
+
+test "malformed mouse reports are consumed without an event" {
+    for ([_][]const u8{
+        "\x1b[<0;0;5M", "\x1b[<0;5M",    "\x1b[<0;1;2;3M", "\x1b[<?;1;1M",   "\x1b[<0;99999;1M",
+        "\x1b[<0;1;1A", "\x1b[<35;1;1M", "\x1b[<66;1;1M",  "\x1b[<128;1;1M",
+    }) |input| {
+        const r = parseKey(input);
+        try std.testing.expect(r.event == null);
+        try std.testing.expectEqual(input.len, r.consumed);
+    }
+}
+
+test "incomplete mouse report requests more bytes" {
+    try std.testing.expectEqual(@as(usize, 0), parseKey("\x1b[<0;10").consumed);
+}
+
+test "escape right before a mouse report" {
+    const r = parseKey("\x1b\x1b[<0;1;1M");
+    try std.testing.expect(r.event.?.mouse.isLeft(.press));
 }
 
 test "parse plain characters" {

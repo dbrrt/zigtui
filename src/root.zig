@@ -41,6 +41,7 @@ pub const Cell = buffer.Cell;
 pub const event = @import("event.zig");
 pub const Event = event.Event;
 pub const Key = event.Key;
+pub const MouseEvent = event.MouseEvent;
 pub const parseKey = event.parseKey;
 
 // Terminal backend
@@ -55,6 +56,7 @@ pub const Sides = widget.Sides;
 pub const Span = widget.Span;
 pub const Paragraph = widget.Paragraph;
 pub const Alignment = widget.Alignment;
+pub const AnsiText = widget.AnsiText;
 pub const List = widget.List;
 pub const Gauge = widget.Gauge;
 pub const Tabs = widget.Tabs;
