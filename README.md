@@ -119,6 +119,12 @@ A checkout can use `.zui = .{ .path = "../zigtui" }` instead of a fetch.
 | `BigText` | `Markdown` | `CodeView` | `DiffView` |
 | ![JsonView](docs/screenshots/json_view.png) | ![HexView](docs/screenshots/hex_view.png) | ![LogView](docs/screenshots/log_view.png) | ![Pager](docs/screenshots/pager.png) |
 | `JsonView` | `HexView` | `LogView` | `Pager` |
+| ![Badge](docs/screenshots/badge.png) | ![Alert](docs/screenshots/alert.png) | ![Toast](docs/screenshots/toast.png) | ![Popover](docs/screenshots/popover.png) |
+| `Badge` | `Alert` | `Toast` | `Popover` |
+| ![Tooltip](docs/screenshots/tooltip.png) | ![ProgressGroup](docs/screenshots/progress_group.png) | ![Stepper](docs/screenshots/stepper.png) | ![Skeleton](docs/screenshots/skeleton.png) |
+| `Tooltip` | `ProgressGroup` | `Stepper` | `Skeleton` |
+| ![EmptyState](docs/screenshots/empty_state.png) | ![StatTile](docs/screenshots/stat_tile.png) | | |
+| `EmptyState` | `StatTile` | | |
 
 ## Usage
 
@@ -147,6 +153,8 @@ Set `.mouse = true` in the `run` options to receive `.mouse` events: clicks, dra
 `Buffer.setLink` makes any drawn area a link, in terminals that support it.
 
 `Markdown`, `CodeView`, `DiffView`, `JsonView`, `HexView`, `LogView` and `Pager` are for reading. `diff.unified` compares two texts for `DiffView`. `syntax.Language` is the interface to add a language of your own.
+
+`Popover` and `Tooltip` place themselves next to an area and stay on screen. `Toast` needs `advance` on each tick for its messages to go away.
 
 `Samples` keeps the last values of a series, ready for `Sparkline` or `Chart`.
 
@@ -196,7 +204,6 @@ The next 150 waves are planned in [docs/ROADMAP.md](docs/ROADMAP.md). 88 add a w
 
 | Phase | Planned widgets |
 | --- | --- |
-| Feedback and status | `Badge`, `Alert`, `Toast`, `Popover`, `Tooltip`, `ProgressGroup`, `Stepper`, `Skeleton`, `EmptyState`, `StatTile` |
 | Forms and pickers | `ComboBox`, `TagInput`, `MaskedInput`, `PinInput`, `SegmentedControl`, `Rating`, `ColorPicker`, `TransferList`, `KeyRecorder`, `Form` |
 | Data views | `Paginator`, `FilterBar`, `DataGrid`, `TreeTable`, `GroupedTable`, `PivotTable`, `PropertyGrid`, `MasterDetail`, `Kanban`, `Timeline` |
 | Charts | `AreaChart`, `ScatterPlot`, `Histogram`, `Heatmap`, `BoxPlot`, `CandlestickChart`, `PieChart`, `RadarChart`, `Treemap`, `DialGauge` |

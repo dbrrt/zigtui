@@ -6,6 +6,16 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const stat_tile = @import("stat_tile.zig");
+const empty_state = @import("empty_state.zig");
+const skeleton = @import("skeleton.zig");
+const stepper = @import("stepper.zig");
+const progress_group = @import("progress_group.zig");
+const tooltip = @import("tooltip.zig");
+const popover = @import("popover.zig");
+const toast = @import("toast.zig");
+const alert = @import("alert.zig");
+const badge = @import("badge.zig");
 const pager = @import("pager.zig");
 const log_view = @import("log_view.zig");
 const hex_view = @import("hex_view.zig");
@@ -138,8 +148,31 @@ pub const LogRing = log_view.LogRing;
 pub const LogEntry = log_view.LogEntry;
 pub const LogLevel = log_view.LogLevel;
 pub const Pager = pager.Pager;
+pub const Badge = badge.Badge;
+pub const Level = badge.Level;
+pub const Alert = alert.Alert;
+pub const Toast = toast.Toast;
+pub const Popover = popover.Popover;
+pub const Tooltip = tooltip.Tooltip;
+pub const ProgressGroup = progress_group.ProgressGroup;
+pub const ProgressTask = progress_group.ProgressTask;
+pub const Stepper = stepper.Stepper;
+pub const Step = stepper.Step;
+pub const Skeleton = skeleton.Skeleton;
+pub const EmptyState = empty_state.EmptyState;
+pub const StatTile = stat_tile.StatTile;
 
 test {
+    _ = stat_tile;
+    _ = empty_state;
+    _ = skeleton;
+    _ = stepper;
+    _ = progress_group;
+    _ = tooltip;
+    _ = popover;
+    _ = toast;
+    _ = alert;
+    _ = badge;
     _ = pager;
     _ = log_view;
     _ = hex_view;

@@ -26,6 +26,8 @@ Worth knowing before you build on this. A change that closes a gap removes it he
 - A frame can hold 128 different links.
 - `TextArea` walks its text from the start to place the cursor. It suits notes, not files of many megabytes.
 - Undo keeps the last 500 steps.
+- `Toast` holds five messages of 200 bytes each.
+- `BigText` has the letters, digits and marks of ASCII only.
 - `Markdown` shows quotes as plain paragraphs, without lists or code in them. It has no HTML, footnotes or reference links. A paragraph can have 256 changes of style, and a table 16 columns.
 - `Markdown`, `CodeView`, `DiffView` and `JsonView` read their text from the start for each frame. They suit files up to a few megabytes.
 - `JsonView` remembers 256 values that you opened or closed, and does not open more than 64 levels.
