@@ -58,5 +58,11 @@ Every built-in widget. The pictures are made from the widgets by `tools/widget_s
 | `Image` | `QrCode` | `StatusGrid` | `CoreMeters` |
 | ![GanttChart](screenshots/gantt_chart.png) | ![TraceWaterfall](screenshots/trace_waterfall.png) | ![Flamegraph](screenshots/flamegraph.png) | ![GraphView](screenshots/graph_view.png) |
 | `GanttChart` | `TraceWaterfall` | `Flamegraph` | `GraphView` |
-| ![GitGraph](screenshots/git_graph.png) | ![MergeView](screenshots/merge_view.png) | ![TerminalPane](screenshots/terminal_pane.png) | |
-| `GitGraph` | `MergeView` | `TerminalPane` | |
+| ![GitGraph](screenshots/git_graph.png) | ![MergeView](screenshots/merge_view.png) | ![TerminalPane](screenshots/terminal_pane.png) | ![MenuBar](screenshots/menu_bar.png) |
+| `GitGraph` | `MergeView` | `TerminalPane` | `MenuBar` |
+| ![ContextMenu](screenshots/context_menu.png) | ![CommandPalette](screenshots/command_palette.png) | ![HelpOverlay](screenshots/help_overlay.png) | ![ViewStackOf](screenshots/view_stack_of.png) |
+| `ContextMenu` | `CommandPalette` | `HelpOverlay` | `ViewStackOf` |
+| ![Wizard](screenshots/wizard.png) | ![NotificationCenter](screenshots/notification_center.png) | ![SettingsView](screenshots/settings_view.png) | ![ChatView](screenshots/chat_view.png) |
+| `Wizard` | `NotificationCenter` | `SettingsView` | `ChatView` |
+| ![DockLayout](screenshots/dock_layout.png) | | | |
+| `DockLayout` | | | |

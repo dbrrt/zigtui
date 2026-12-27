@@ -6,6 +6,16 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const dock_layout = @import("dock_layout.zig");
+const chat_view = @import("chat_view.zig");
+const settings_view = @import("settings_view.zig");
+const notification_center = @import("notification_center.zig");
+const wizard = @import("wizard.zig");
+const view_stack = @import("view_stack.zig");
+const help_overlay = @import("help_overlay.zig");
+const command_palette = @import("command_palette.zig");
+const context_menu = @import("context_menu.zig");
+const menu_bar = @import("menu_bar.zig");
 const terminal_pane = @import("terminal_pane.zig");
 const merge_view = @import("merge_view.zig");
 const git_graph = @import("git_graph.zig");
@@ -283,8 +293,34 @@ pub const GitCommit = git_graph.GitCommit;
 pub const MergeView = merge_view.MergeView;
 pub const MergeChoice = merge_view.MergeChoice;
 pub const TerminalPane = terminal_pane.TerminalPane;
+pub const MenuBar = menu_bar.MenuBar;
+pub const Menu = menu_bar.Menu;
+pub const ContextMenu = context_menu.ContextMenu;
+pub const MenuItem = context_menu.MenuItem;
+pub const CommandPalette = command_palette.CommandPalette;
+pub const Command = command_palette.Command;
+pub const HelpOverlay = help_overlay.HelpOverlay;
+pub const HelpItem = help_overlay.HelpItem;
+pub const ViewStackOf = view_stack.ViewStackOf;
+pub const Wizard = wizard.Wizard;
+pub const NotificationCenter = notification_center.NotificationCenter;
+pub const SettingsView = settings_view.SettingsView;
+pub const SettingsSection = settings_view.SettingsSection;
+pub const ChatView = chat_view.ChatView;
+pub const ChatMessage = chat_view.ChatMessage;
+pub const DockLayout = dock_layout.DockLayout;
 
 test {
+    _ = dock_layout;
+    _ = chat_view;
+    _ = settings_view;
+    _ = notification_center;
+    _ = wizard;
+    _ = view_stack;
+    _ = help_overlay;
+    _ = command_palette;
+    _ = context_menu;
+    _ = menu_bar;
     _ = terminal_pane;
     _ = merge_view;
     _ = git_graph;
