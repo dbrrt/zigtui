@@ -11,7 +11,7 @@ Nothing here has a date. A widget moves to the README's Widgets table when it sh
 | 3. Lists, tables and trees (done) | 21-30 |
 | 4. Inputs (done) | 31-40 |
 | 5. Display widgets (done) | 41-50 |
-| 6. Containers | 51-60 |
+| 6. Containers (done) | 51-60 |
 | 7. Text and documents | 61-70 |
 | 8. Feedback and status | 71-80 |
 | 9. Forms and pickers | 81-90 |

@@ -6,6 +6,16 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const status_bar = @import("status_bar.zig");
+const drawer = @import("drawer.zig");
+const divider = @import("divider.zig");
+const card = @import("card.zig");
+const accordion = @import("accordion.zig");
+const collapsible = @import("collapsible.zig");
+const split_pane = @import("split_pane.zig");
+const scroll_view = @import("scroll_view.zig");
+const stack = @import("stack.zig");
+const grid = @import("grid.zig");
 const ansi_text = @import("ansi_text.zig");
 const barchart = @import("barchart.zig");
 const block = @import("block.zig");
@@ -94,8 +104,30 @@ pub const Slider = slider.Slider;
 pub const MultiSelect = multi_select.MultiSelect;
 pub const Field = field.Field;
 pub const SpinnerFrames = spinner.Frames;
+pub const Grid = grid.Grid;
+pub const Stack = stack.Stack;
+pub const ScrollView = scroll_view.ScrollView;
+pub const SplitPane = split_pane.SplitPane;
+pub const Collapsible = collapsible.Collapsible;
+pub const Accordion = accordion.Accordion;
+pub const AccordionSection = accordion.AccordionSection;
+pub const Card = card.Card;
+pub const Divider = divider.Divider;
+pub const Drawer = drawer.Drawer;
+pub const StatusBar = status_bar.StatusBar;
+pub const StatusSegment = status_bar.StatusSegment;
 
 test {
+    _ = status_bar;
+    _ = drawer;
+    _ = divider;
+    _ = card;
+    _ = accordion;
+    _ = collapsible;
+    _ = split_pane;
+    _ = scroll_view;
+    _ = stack;
+    _ = grid;
     _ = ansi_text;
     _ = barchart;
     _ = block;

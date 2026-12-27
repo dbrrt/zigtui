@@ -127,6 +127,18 @@ pub const NumberInput = widget.NumberInput;
 pub const Slider = widget.Slider;
 pub const MultiSelect = widget.MultiSelect;
 pub const Field = widget.Field;
+pub const Grid = widget.Grid;
+pub const Stack = widget.Stack;
+pub const ScrollView = widget.ScrollView;
+pub const SplitPane = widget.SplitPane;
+pub const Collapsible = widget.Collapsible;
+pub const Accordion = widget.Accordion;
+pub const AccordionSection = widget.AccordionSection;
+pub const Card = widget.Card;
+pub const Divider = widget.Divider;
+pub const Drawer = widget.Drawer;
+pub const StatusBar = widget.StatusBar;
+pub const StatusSegment = widget.StatusSegment;
 
 // Focus management for forms
 pub const focus = @import("focus.zig");

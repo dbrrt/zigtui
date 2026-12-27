@@ -26,6 +26,8 @@ Worth knowing before you build on this. A change that closes a gap removes it he
 - A frame can hold 128 different links.
 - `TextArea` walks its text from the start to place the cursor. It suits notes, not files of many megabytes.
 - Undo keeps the last 500 steps.
+- `Accordion` shows at most 64 sections, and `StatusBar` 32 segments per side.
+- `ScrollView` draws from a `Buffer` you own and fill. Content that is costly to draw is drawn in full.
 - Double click does not select a word.
 - A `Select` or `MultiSelect` search holds 64 bytes.
 - `Button` reacts to the press of the mouse, not the release.
