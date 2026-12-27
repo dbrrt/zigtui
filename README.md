@@ -109,8 +109,12 @@ A checkout can use `.zui = .{ .path = "../zigtui" }` instead of a fetch.
 | `BarChart` | `Chart` | `Canvas` | `Spinner` |
 | ![KeyMenu](docs/screenshots/key_menu.png) | ![KeyValues](docs/screenshots/key_values.png) | ![Breadcrumbs](docs/screenshots/breadcrumbs.png) | ![Prompt](docs/screenshots/prompt.png) |
 | `KeyMenu` | `KeyValues` | `Breadcrumbs` | `Prompt` |
-| ![AnsiText](docs/screenshots/ansi_text.png) | | | |
-| `AnsiText` | | | |
+| ![AnsiText](docs/screenshots/ansi_text.png) | ![Grid](docs/screenshots/grid.png) | ![Stack](docs/screenshots/stack.png) | ![ScrollView](docs/screenshots/scroll_view.png) |
+| `AnsiText` | `Grid` | `Stack` | `ScrollView` |
+| ![SplitPane](docs/screenshots/split_pane.png) | ![Collapsible](docs/screenshots/collapsible.png) | ![Accordion](docs/screenshots/accordion.png) | ![Card](docs/screenshots/card.png) |
+| `SplitPane` | `Collapsible` | `Accordion` | `Card` |
+| ![Divider](docs/screenshots/divider.png) | ![Drawer](docs/screenshots/drawer.png) | ![StatusBar](docs/screenshots/status_bar.png) | |
+| `Divider` | `Drawer` | `StatusBar` | |
 
 ## Usage
 
@@ -139,6 +143,8 @@ Set `.mouse = true` in the `run` options to receive `.mouse` events: clicks, dra
 `Buffer.setLink` makes any drawn area a link, in terminals that support it.
 
 `Samples` keeps the last values of a series, ready for `Sparkline` or `Chart`.
+
+`Grid` and `Stack` draw nothing. They give you the areas to render into. `Collapsible`, `Accordion`, `Card`, `Drawer` and `SplitPane` draw their frame, and `bodyArea` or `panes` says where your content goes.
 
 Declare a `Msg` type on the model to get messages. `update` then takes `EventOf(Msg)` and returns `CmdOf(Msg)`: `.later` sends a message after a delay, `.start` runs a function in the background and sends its result, `.copy` fills the clipboard, and `.pause` suspends to the shell. `.all` combines several.
 
@@ -184,7 +190,6 @@ The next 150 waves are planned in [docs/ROADMAP.md](docs/ROADMAP.md). 88 add a w
 
 | Phase | Planned widgets |
 | --- | --- |
-| Containers | `Grid`, `Stack`, `ScrollView`, `SplitPane`, `Collapsible`, `Accordion`, `Card`, `Divider`, `Drawer`, `StatusBar` |
 | Text and documents | `Link`, `BigText`, `Markdown`, `CodeView`, `DiffView`, `JsonView`, `HexView`, `LogView`, `Pager` |
 | Feedback and status | `Badge`, `Alert`, `Toast`, `Popover`, `Tooltip`, `ProgressGroup`, `Stepper`, `Skeleton`, `EmptyState`, `StatTile` |
 | Forms and pickers | `ComboBox`, `TagInput`, `MaskedInput`, `PinInput`, `SegmentedControl`, `Rating`, `ColorPicker`, `TransferList`, `KeyRecorder`, `Form` |

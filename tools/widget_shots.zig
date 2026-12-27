@@ -14,7 +14,6 @@ pub fn main(init: std.process.Init) !void {
     var out_buf: [64 * 1024]u8 = undefined;
     var stdout: std.Io.File.Writer = .init(.stdout(), init.io, &out_buf);
     const w = &stdout.interface;
-
     try shotBlock(allocator, w);
     try shotParagraph(allocator, w);
     try shotClear(allocator, w);
@@ -48,6 +47,16 @@ pub fn main(init: std.process.Init) !void {
     try shotBreadcrumbs(allocator, w);
     try shotPrompt(allocator, w);
     try shotAnsiText(allocator, w);
+    try shotGrid(allocator, w);
+    try shotStack(allocator, w);
+    try shotScrollView(allocator, w);
+    try shotSplitPane(allocator, w);
+    try shotCollapsible(allocator, w);
+    try shotAccordion(allocator, w);
+    try shotCard(allocator, w);
+    try shotDivider(allocator, w);
+    try shotDrawer(allocator, w);
+    try shotStatusBar(allocator, w);
 
     try w.flush();
 }
@@ -510,6 +519,132 @@ fn shotSpinner(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
     (zui.Spinner{ .label = "build", .elapsed_ms = 4_000, .state = .success }).render(Rect.init(0, 1, 18, 1), &buf);
     (zui.Spinner{ .label = "deploy", .state = .failure }).render(Rect.init(0, 2, 18, 1), &buf);
     try dump(w, "spinner", &buf);
+}
+
+fn shotGrid(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 28, 7));
+    defer buf.deinit();
+    const grid: zui.Grid = .{
+        .columns = &.{ .{ .length = 9 }, .fill, .fill },
+        .rows = &.{ .{ .length = 3 }, .fill },
+        .overlap = 1,
+    };
+    const at = grid.named(enum { side, head, a, b }, buf.area, &.{ &.{ .side, .head, .head }, &.{ .side, .a, .b } });
+    for ([_]Rect{ at.get(.side), at.get(.head), at.get(.a), at.get(.b) }, [_][]const u8{ "side", "head", "a", "b" }) |area, name| {
+        const block: zui.Block = .{ .borders = .rounded, .join = true };
+        block.render(area, &buf);
+        (zui.Paragraph{ .content = name, .alignment = .center }).render(block.innerArea(area), &buf);
+    }
+    try dump(w, "grid", &buf);
+}
+
+fn shotStack(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 28, 3));
+    defer buf.deinit();
+    const labels = [_][]const u8{ "Ramen", "Pasta", "Tacos", "Pho", "Sushi", "Curry" };
+    var sizes: [labels.len]zui.Size = undefined;
+    for (labels, &sizes) |label, *size| size.* = .{ .width = @intCast(label.len + 2), .height = 1 };
+    var areas: [labels.len]Rect = undefined;
+    const stack: zui.Stack = .{ .wrap = true, .gap = 1, .line_gap = 1 };
+    for (stack.place(&areas, buf.area, &sizes), labels) |area, label| {
+        buf.fill(area, " ", Style.default.withBg(.blue));
+        _ = buf.setString(area.x + 1, area.y, label, area.width, Style.default.withFg(.bright_white).withBg(.blue));
+    }
+    try dump(w, "stack", &buf);
+}
+
+fn shotScrollView(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 28, 6));
+    defer buf.deinit();
+    var page = try Buffer.init(allocator, Rect.init(0, 0, 48, 14));
+    defer page.deinit();
+    (zui.BarChart{ .bars = &.{
+        .{ .label = "Ramen", .value = 42 }, .{ .label = "Pasta", .value = 31 }, .{ .label = "Tacos", .value = 17 },
+        .{ .label = "Pho", .value = 24 },   .{ .label = "Sushi", .value = 38 }, .{ .label = "Curry", .value = 12 },
+    }, .bar_style = Style.default.withFg(.yellow) }).render(page.area, &page);
+    (zui.ScrollView{ .content = &page, .y = 2 }).render(buf.area, &buf);
+    try dump(w, "scroll_view", &buf);
+}
+
+fn shotSplitPane(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 28, 5));
+    defer buf.deinit();
+    const split: zui.SplitPane = .{ .ratio = 0.35, .focused = true };
+    const panes = split.panes(buf.area);
+    split.render(buf.area, &buf);
+    (zui.List{ .items = &.{ "Mains", "Drinks", "Sweets" }, .selected = 0 }).render(panes.first, &buf);
+    (zui.Paragraph{ .content = "Ramen\nPasta\nTacos\nPho" }).render(panes.second, &buf);
+    try dump(w, "split_pane", &buf);
+}
+
+fn shotCollapsible(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 24, 4));
+    defer buf.deinit();
+    const open: zui.Collapsible = .{ .title = .{ .text = "Allergens" }, .expanded = true, .focused = true };
+    open.render(buf.area, &buf);
+    (zui.Paragraph{ .content = "egg\nwheat" }).render(open.bodyArea(buf.area), &buf);
+    (zui.Collapsible{ .title = .{ .text = "Nutrition" } }).render(Rect.init(0, 3, 24, 1), &buf);
+    try dump(w, "collapsible", &buf);
+}
+
+fn shotAccordion(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 24, 6));
+    defer buf.deinit();
+    var flags = [_]bool{ false, true, false };
+    const accordion: zui.Accordion = .{
+        .sections = &.{ .{ .title = .{ .text = "Mains" } }, .{ .title = .{ .text = "Drinks" } }, .{ .title = .{ .text = "Sweets" } } },
+        .open = &flags,
+        .cursor = 1,
+        .focused = true,
+    };
+    accordion.render(buf.area, &buf);
+    (zui.Paragraph{ .content = "Tea\nWine\nLemonade" }).render(accordion.bodyArea(1, buf.area), &buf);
+    try dump(w, "accordion", &buf);
+}
+
+fn shotCard(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 24, 8));
+    defer buf.deinit();
+    const card: zui.Card = .{
+        .header = .{ .text = "Order 42" },
+        .extra = .{ .text = "19:04" },
+        .footer = .{ .text = "table 7" },
+    };
+    card.render(buf.area, &buf);
+    (zui.Paragraph{ .content = "2 Ramen\n1 Tea" }).render(card.bodyArea(buf.area), &buf);
+    try dump(w, "card", &buf);
+}
+
+fn shotDivider(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 24, 3));
+    defer buf.deinit();
+    (zui.Divider{}).render(Rect.init(0, 0, 24, 1), &buf);
+    (zui.Divider{ .label = .{ .text = "or" } }).render(Rect.init(0, 1, 24, 1), &buf);
+    (zui.Divider{ .label = .{ .text = "today" }, .alignment = .left, .symbol = "┄" }).render(Rect.init(0, 2, 24, 1), &buf);
+    try dump(w, "divider", &buf);
+}
+
+fn shotDrawer(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 28, 6));
+    defer buf.deinit();
+    (zui.Paragraph{ .content = "Menu\nRamen\nPasta\nTacos\nSushi\nPho" }).render(buf.area, &buf);
+    (zui.Clear{ .dim = true }).render(buf.area, &buf);
+    const drawer: zui.Drawer = .{ .open = true, .edge = .right, .size = .{ .length = 14 }, .title = " Cart" };
+    const panel = drawer.place(buf.area);
+    drawer.render(panel, &buf);
+    (zui.Paragraph{ .content = " 2 Ramen\n 1 Tea" }).render(drawer.bodyArea(panel), &buf);
+    try dump(w, "drawer", &buf);
+}
+
+fn shotStatusBar(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 40, 1));
+    defer buf.deinit();
+    (zui.StatusBar{
+        .left = &.{ .{ .content = .{ .text = "OPEN" }, .style = Style.default.withBold() }, .{ .content = .{ .text = "table 7" } } },
+        .center = &.{.{ .content = .{ .text = "3 orders" } }},
+        .right = &.{.{ .content = .{ .text = "19:04" } }},
+    }).render(buf.area, &buf);
+    try dump(w, "status_bar", &buf);
 }
 
 fn dump(w: *std.Io.Writer, name: []const u8, buf: *const Buffer) !void {
