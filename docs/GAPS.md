@@ -44,6 +44,8 @@ Worth knowing before you build on this. A change that closes a gap removes it he
 - `TagInput` holds 32 tags and 1024 bytes, `MaskedInput` 64 characters and `PinInput` 12, all but the tags in ASCII.
 - `PivotTable` shows 100 columns and `Kanban` 16. `PivotTable` adds up its sums on every frame, so give it figures that are already grouped.
 - `DataGrid` edits the text of a cell, up to 512 bytes. It has no undo of saved cells.
+- A cell has room for two colors, so where three areas of an `AreaChart` meet in one, the lowest edge is left out. Braille lines of different series that share a cell take the color of the last.
+- Charts are not interactive, except that `Treemap` has a selection. `CandlestickChart` looks back with `skip`.
 - The hex code in `ColorPicker` is typed as a whole, not edited in place.
 
 ## Testing
