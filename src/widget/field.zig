@@ -25,6 +25,14 @@ pub const Field = struct {
     help: []const u8 = "",
     /// When set, the field reads as invalid and this replaces the help.
     error_message: ?[]const u8 = null,
+    /// Shown instead of the help while there is no error. The field still
+    /// counts as valid.
+    warning_message: ?[]const u8 = null,
+    warning_style: Style = Style.default.withFg(.yellow),
+    /// Characters typed so far, shown at the right under the input.
+    count: ?usize = null,
+    /// The most there may be. Going over it turns the count red.
+    max_count: ?usize = null,
     /// Marks the label with `required_marker`.
     required: bool = false,
     label_style: Style = .{},
@@ -45,6 +53,7 @@ pub const Field = struct {
     /// The message shown beneath the input, if any.
     fn footer(self: Field) ?struct { message: []const u8, style: Style } {
         if (self.error_message) |message| return .{ .message = message, .style = self.error_style };
+        if (self.warning_message) |message| return .{ .message = message, .style = self.warning_style };
         if (self.help.len > 0) return .{ .message = self.help, .style = self.help_style };
         return null;
     }
@@ -53,7 +62,7 @@ pub const Field = struct {
     pub fn height(self: Field) u16 {
         var h = self.input_height;
         if (self.label_width == null and self.label.len > 0) h += 1;
-        if (self.footer() != null) h += 1;
+        if (self.footer() != null or self.count != null) h += 1;
         return h;
     }
 
@@ -89,9 +98,22 @@ pub const Field = struct {
         const input = self.inputArea(area);
         const footer_y = if (input.isEmpty()) area.y else input.bottom();
         if (footer_y >= area.bottom()) return;
+        const x = if (input.isEmpty()) area.x else input.x;
+        var room = area.right() -| x;
+        if (self.count) |count| {
+            var scratch: [48]u8 = undefined;
+            const shown = if (self.max_count) |max|
+                std.fmt.bufPrint(&scratch, "{d}/{d}", .{ count, max }) catch unreachable
+            else
+                std.fmt.bufPrint(&scratch, "{d}", .{count}) catch unreachable;
+            const over = count > self.max_count orelse count;
+            if (shown.len <= room) {
+                room -= @intCast(shown.len);
+                _ = buf.setString(x + room, footer_y, shown, area.right(), if (over) self.error_style else self.help_style);
+                room -|= 1;
+            }
+        }
         if (self.footer()) |f| {
-            const x = if (input.isEmpty()) area.x else input.x;
-            const room = area.right() -| x;
             _ = buf.setString(x, footer_y, text.truncate(f.message, room), room, f.style);
         }
     }
@@ -194,4 +216,15 @@ test "a gutter field aligns its error under the input" {
     try testing.expectEqualStrings("N", buf.getCell(0, 0).bytes());
     try testing.expectEqualStrings(" ", buf.getCell(0, 1).bytes());
     try testing.expectEqualStrings("R", buf.getCell(9, 1).bytes());
+}
+
+test "a count and a warning share the row under the input" {
+    const expectRender = @import("../testing.zig").expectRender;
+    var field: Field = .{ .label = "Note", .help = "short", .warning_message = "Almost full", .count = 38, .max_count = 40 };
+    try expectRender(testing.allocator, 20, 3, field, "Note\n\nAlmost full    38/40");
+    try testing.expect(field.isValid());
+    try testing.expectEqual(3, field.height());
+    field.error_message = "Far too long for this";
+    field.count = 41;
+    try expectRender(testing.allocator, 20, 3, field, "Note\n\nFar too long f 41/40");
 }

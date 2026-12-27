@@ -21,10 +21,12 @@ Worth knowing before you build on this. A change that closes a gap removes it he
 - `Table` shows at most 128 columns (`Table.max_columns`) and ignores the rest.
 - Text made by a `ListSource` or `TableSource` is limited to 512 bytes per row or cell, unless it points at your own memory.
 - `Tree` counts its selection in visible rows. Folding through its own methods keeps the selection on its node. Setting `expanded` yourself does not.
-- `Select`, `Slider`, `Button` and the other inputs do not react to the mouse.
 - `Chart` draws one series, without axes, ticks or a legend.
-- `NumberInput` takes whole numbers only.
-- `TextInput` and `TextArea` have no selection, clipboard or undo.
+- `TextArea` walks its text from the start to place the cursor. It suits notes, not files of many megabytes.
+- Undo keeps the last 500 steps.
+- Double click does not select a word.
+- A `Select` or `MultiSelect` search holds 64 bytes.
+- `Button` reacts to the press of the mouse, not the release.
 - Validation is setting `Field.error_message` yourself.
 
 ## Testing

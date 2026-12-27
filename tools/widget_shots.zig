@@ -249,7 +249,8 @@ fn shotTextInput(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
     defer buf.deinit();
     var input = zui.TextInput.init(allocator);
     defer input.deinit();
-    try input.setText("ramen");
+    try input.setText("ramen, extra egg");
+    input.anchor = 7;
     input.placeholder = "what would you like?";
     input.render(buf.area, &buf);
     try dump(w, "text_input", &buf);
@@ -260,19 +261,24 @@ fn shotTextArea(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
     defer buf.deinit();
     var area = zui.TextArea.init(allocator);
     defer area.deinit();
-    try area.setText("no coriander\nextra broth\nfor two");
+    try area.setText("no coriander, extra broth please\nfor two");
+    area.line_numbers = true;
+    area.wrap = true;
+    area.fit(buf.area);
     area.render(buf.area, &buf);
     try dump(w, "text_area", &buf);
 }
 
 fn shotSelect(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
-    var buf = try Buffer.init(allocator, Rect.init(0, 0, 22, 8));
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 22, 10));
     defer buf.deinit();
     var select = zui.Select{
         .options = &.{ "Window", "Terrace", "Bar", "Booth" },
         .selected = 1,
         .focused = true,
         .placeholder = "choose...",
+        .searchable = true,
+        .groups = &.{ "Quiet", "Quiet", "Lively", "Lively" },
     };
     select.openPopup();
     const field = Rect.init(0, 0, 22, 1);
@@ -284,16 +290,19 @@ fn shotSelect(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
 fn shotNumberInput(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
     var buf = try Buffer.init(allocator, Rect.init(0, 0, 12, 1));
     defer buf.deinit();
-    (zui.NumberInput{ .value = 2, .min = 1, .max = 12, .focused = true })
+    (zui.NumberInput{ .value = 1250, .max = 9999, .decimals = 2, .prefix = "$", .focused = true })
         .render(buf.area, &buf);
     try dump(w, "number_input", &buf);
 }
 
 fn shotSlider(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
-    var buf = try Buffer.init(allocator, Rect.init(0, 0, 24, 1));
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 28, 3));
     defer buf.deinit();
     (zui.Slider{ .value = 10, .min = 0, .max = 30, .suffix = "%", .focused = true })
-        .render(buf.area, &buf);
+        .render(Rect.init(0, 0, 28, 1), &buf);
+    (zui.Slider{ .value = 12, .high = 20, .max = 24, .suffix = "h", .ticks = &.{
+        .{ .value = 0, .label = "0" }, .{ .value = 12, .label = "noon" }, .{ .value = 24, .label = "24" },
+    } }).render(Rect.init(0, 1, 28, 2), &buf);
     try dump(w, "slider", &buf);
 }
 
@@ -304,7 +313,7 @@ fn shotCheckbox(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
         .render(Rect.init(0, 0, 20, 1), &buf);
     (zui.Checkbox{ .label = "Vegetarian only", .focused = true })
         .render(Rect.init(0, 1, 20, 1), &buf);
-    (zui.Checkbox{ .label = "Large print" })
+    (zui.Checkbox{ .label = "Allergens", .mixed = true })
         .render(Rect.init(0, 2, 20, 1), &buf);
     try dump(w, "checkbox", &buf);
 }
@@ -344,12 +353,14 @@ fn shotSwitch(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
 }
 
 fn shotButton(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
-    var buf = try Buffer.init(allocator, Rect.init(0, 0, 24, 1));
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 32, 1));
     defer buf.deinit();
     const book = zui.Button{ .label = "Book", .focused = true };
     book.render(Rect.init(0, 0, book.width(), 1), &buf);
-    const reset = zui.Button{ .label = "Reset" };
-    reset.render(Rect.init(book.width() + 1, 0, reset.width(), 1), &buf);
+    const send = zui.Button{ .label = "Send", .busy = true };
+    send.render(Rect.init(book.width() + 1, 0, send.width(), 1), &buf);
+    const cancel = zui.Button{ .label = "Cancel", .variant = .danger };
+    cancel.render(Rect.init(book.width() + send.width() + 2, 0, cancel.width(), 1), &buf);
     try dump(w, "button", &buf);
 }
 
@@ -361,6 +372,8 @@ fn shotField(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
         .required = true,
         .label_width = 9,
         .error_message = "Required",
+        .count = 0,
+        .max_count = 40,
     };
     field.render(buf.area, &buf);
     var input = zui.TextInput.init(allocator);

@@ -18,13 +18,21 @@ const text = @import("../text.zig");
 const Block = block_mod.Block;
 const BorderSet = block_mod.BorderSet;
 const Buffer = buffer_mod.Buffer;
+const Filter = @import("../filter.zig").Filter;
 const Key = event_mod.Key;
+const MouseEvent = event_mod.MouseEvent;
 const Rect = geometry.Rect;
 const Style = style_mod.Style;
 const Viewport = @import("../viewport.zig").Viewport;
 
 pub const Select = struct {
     options: []const []const u8,
+    /// The group each option is in, one entry per option. Options of one
+    /// group go next to each other.
+    groups: []const []const u8 = &.{},
+    /// Typing narrows down the open list.
+    searchable: bool = false,
+    filter: Filter = .{},
     /// Index of the committed value, or null when nothing is chosen.
     selected: ?usize = null,
     /// Row the cursor sits on while the popup is open.
@@ -37,6 +45,8 @@ pub const Select = struct {
     placeholder_style: Style = Style.default.withDim(),
     popup_style: Style = .{},
     popup_selected_style: Style = Style.default.withReverse(),
+    heading_style: Style = Style.default.withBold(),
+    no_match: []const u8 = "no matches",
     borders: BorderSet = .plain,
     open_indicator: []const u8 = "▴",
     closed_indicator: []const u8 = "▾",
@@ -55,7 +65,9 @@ pub const Select = struct {
     /// Opens the popup with the cursor on the current value.
     pub fn openPopup(self: *Select) void {
         self.open = true;
+        self.filter.clear();
         self.highlight = self.selected orelse 0;
+        self.offset = 0;
         self.scrollToHighlight();
     }
 
@@ -64,27 +76,100 @@ pub const Select = struct {
     }
 
     fn commit(self: *Select) void {
-        if (self.highlight < self.options.len) self.selected = self.highlight;
+        if (self.highlight < self.options.len and self.filter.matches(self.options[self.highlight]))
+            self.selected = self.highlight;
         self.open = false;
     }
 
+    /// A line of the popup.
+    const Row = union(enum) { group: []const u8, option: usize };
+
+    /// The options that match the filter, under their groups.
+    const Rows = struct {
+        select: *const Select,
+        i: usize = 0,
+        group: []const u8 = "",
+
+        fn next(self: *Rows) ?Row {
+            const s = self.select;
+            while (self.i < s.options.len) : (self.i += 1) {
+                if (!s.filter.matches(s.options[self.i])) continue;
+                const group = if (self.i < s.groups.len) s.groups[self.i] else "";
+                if (group.len > 0 and !std.mem.eql(u8, group, self.group)) {
+                    self.group = group;
+                    return .{ .group = group };
+                }
+                defer self.i += 1;
+                return .{ .option = self.i };
+            }
+            return null;
+        }
+    };
+
+    fn rowCount(self: *const Select) usize {
+        var rows: Rows = .{ .select = self };
+        var n: usize = 0;
+        while (rows.next()) |_| n += 1;
+        return n;
+    }
+
+    /// The popup row of an option.
+    fn rowOf(self: *const Select, option: usize) ?usize {
+        var rows: Rows = .{ .select = self };
+        var n: usize = 0;
+        while (rows.next()) |row| : (n += 1) {
+            if (row == .option and row.option == option) return n;
+        }
+        return null;
+    }
+
     fn scrollToHighlight(self: *Select) void {
-        self.offset = self.view().reveal(self.highlight);
+        const row = self.rowOf(self.highlight) orelse {
+            self.offset = 0;
+            return;
+        };
+        self.offset = self.view().reveal(row);
+        // The first option comes with its group.
+        if (row == 1 and self.offset == 1) self.offset = 0;
     }
 
-    fn view(self: Select) Viewport {
-        return .{ .total = self.options.len, .height = self.popupRows(), .offset = self.offset };
+    fn view(self: *const Select) Viewport {
+        return .{ .total = self.rowCount(), .height = self.popupRows(), .offset = self.offset };
     }
 
-    fn popupRows(self: Select) u16 {
-        return @min(@as(u16, @intCast(@min(self.options.len, 255))), self.max_popup_height);
+    /// Rows for options and groups, without the search line.
+    fn popupRows(self: *const Select) u16 {
+        return @max(1, @min(std.math.lossyCast(u16, self.rowCount()), self.max_popup_height));
+    }
+
+    fn move(self: *Select, by: Viewport.Move) void {
+        // Step through the matches alone, so groups are passed over.
+        var matching: usize = 0;
+        var at: usize = 0;
+        for (self.options, 0..) |option, i| {
+            if (!self.filter.matches(option)) continue;
+            if (i == self.highlight) at = matching;
+            matching += 1;
+        }
+        if (matching == 0) return;
+        var left = (Viewport{ .total = matching, .height = self.popupRows() }).moved(at, by);
+        for (self.options, 0..) |option, i| {
+            if (!self.filter.matches(option)) continue;
+            if (left == 0) {
+                self.highlight = i;
+                break;
+            }
+            left -= 1;
+        }
+        self.scrollToHighlight();
     }
 
     /// Handles a key. Returns whether it was consumed.
     ///
     /// Closed: Enter, Space or Down opens the list. Open: Up/Down move,
-    /// Enter commits, Escape cancels. Tab is never consumed, so it can
-    /// always move focus — it closes the popup on the way out.
+    /// Enter commits, Escape cancels, and with `searchable` typing narrows
+    /// the list down. Tab is never consumed, so it can always move focus —
+    /// it closes the popup on the way out.
     pub fn handleKey(self: *Select, key: Key) bool {
         if (!self.focused) return false;
 
@@ -101,9 +186,14 @@ pub const Select = struct {
             return false;
         }
 
-        if (Viewport.Move.fromKey(key)) |move| {
-            self.highlight = self.view().moved(self.highlight, move);
+        if (self.searchable and self.filter.handleKey(key)) {
+            if (self.highlight >= self.options.len or !self.filter.matches(self.options[self.highlight]))
+                self.move(.first);
             self.scrollToHighlight();
+            return true;
+        }
+        if (Viewport.Move.fromKey(key)) |by| {
+            self.move(by);
             return true;
         }
         if (key.is(.enter) or key.matches(' ', .{})) {
@@ -115,6 +205,46 @@ pub const Select = struct {
             return true;
         }
         return true; // the open popup swallows everything else
+    }
+
+    /// A left press on the field opens or closes the popup, one on an
+    /// option picks it, and one anywhere else closes it. The wheel scrolls
+    /// the popup. `field` is the area passed to `render`, and `popup` the
+    /// one passed to `renderPopup`. Returns whether the event was consumed.
+    pub fn handleMouse(self: *Select, event: MouseEvent, field: Rect, popup: Rect) bool {
+        const pos = event.position();
+        const on_field = pos.y == field.y and field.contains(pos);
+        if (!self.open) {
+            if (!event.isLeft(.press) or !on_field) return false;
+            self.openPopup();
+            return true;
+        }
+        const inner = self.listArea(popup);
+        if (popup.contains(pos)) {
+            if (event.scrolled(self.offset, self.rowCount() -| inner.height)) |offset| {
+                self.offset = offset;
+            } else if (event.isLeft(.press) and inner.contains(pos)) {
+                var rows: Rows = .{ .select = self };
+                for (0..self.offset + (pos.y - inner.y)) |_| _ = rows.next() orelse break;
+                if (rows.next()) |row| if (row == .option) {
+                    self.highlight = row.option;
+                    self.commit();
+                };
+            }
+            return true;
+        }
+        if (event.action == .press) self.open = false;
+        return true; // like for keys, nothing gets past an open popup
+    }
+
+    /// The part of the popup with the options.
+    fn listArea(self: *const Select, popup: Rect) Rect {
+        var inner = (Block{ .borders = self.borders }).innerArea(popup);
+        if (self.searchable and !inner.isEmpty()) {
+            inner.y += 1;
+            inner.height -= 1;
+        }
+        return inner;
     }
 
     /// Draws the closed field: the current value plus an indicator.
@@ -149,7 +279,7 @@ pub const Select = struct {
     pub fn popupArea(self: Select, field: Rect, screen: Rect) Rect {
         if (!self.open or self.options.len == 0) return .{};
         const rows = self.popupRows();
-        const height = rows + 2; // borders
+        const height = rows + 2 + @intFromBool(self.searchable); // borders
 
         const below_y = field.bottom();
         if (below_y + height <= screen.bottom())
@@ -175,22 +305,28 @@ pub const Select = struct {
         const inner = frame.innerArea(area);
         if (inner.isEmpty()) return;
 
-        var y = inner.y;
-        var i = self.offset;
-        while (i < self.options.len and y < inner.bottom()) : ({
-            i += 1;
-            y += 1;
-        }) {
-            const on_cursor = i == self.highlight;
-            const st = if (on_cursor) self.popup_selected_style else self.popup_style;
-            if (on_cursor) buf.fill(.init(inner.x, y, inner.width, 1), " ", st);
-            _ = buf.setString(
-                inner.x,
-                y,
-                text.truncate(self.options[i], inner.width),
-                inner.width,
-                st,
-            );
+        if (self.searchable) {
+            const x = buf.setString(inner.x, inner.y, "/", inner.width, self.placeholder_style.over(self.popup_style));
+            _ = buf.setString(x, inner.y, self.filter.text(), inner.right() - x, self.popup_style);
+        }
+
+        const list = self.listArea(area);
+        var rows: Rows = .{ .select = &self };
+        for (0..self.offset) |_| _ = rows.next() orelse break;
+        var y = list.y;
+        while (y < list.bottom()) : (y += 1) {
+            const row = rows.next() orelse {
+                if (y == list.y and self.offset == 0)
+                    _ = buf.setString(list.x, y, self.no_match, list.width, self.placeholder_style.over(self.popup_style));
+                return;
+            };
+            const line: Rect = .init(list.x, y, list.width, 1);
+            const label, const st = switch (row) {
+                .group => |group| .{ group, self.heading_style.over(self.popup_style) },
+                .option => |i| .{ self.options[i], if (i == self.highlight) self.popup_selected_style else self.popup_style },
+            };
+            if (row == .option and row.option == self.highlight) buf.fill(line, " ", st);
+            _ = buf.setString(line.x, y, text.truncate(label, line.width), line.width, st);
         }
     }
 };
@@ -331,4 +467,57 @@ test "a long option list scrolls in the popup" {
 test "a closed select has no popup area" {
     const select = Select{ .options = &.{"a"} };
     try testing.expect(select.popupArea(.init(0, 0, 5, 1), .init(0, 0, 20, 20)).isEmpty());
+}
+
+const food = [_][]const u8{ "Ramen", "Pasta", "Pho", "Tea", "Wine" };
+const food_groups = [_][]const u8{ "Mains", "Mains", "Mains", "Drinks", "Drinks" };
+
+test "typing narrows the open list and enter picks a match" {
+    var select: Select = .{ .options = &food, .groups = &food_groups, .searchable = true, .focused = true };
+    const screen: Rect = .init(0, 0, 12, 12);
+    _ = select.handleKey(.{ .code = .enter });
+    for ("P") |c| try testing.expect(select.handleKey(.{ .code = .{ .char = c } }));
+    try testing.expectEqual(1, select.highlight);
+
+    var buf = try Buffer.init(testing.allocator, .init(0, 0, 12, 7));
+    defer buf.deinit();
+    select.renderPopup(select.popupArea(.init(0, 0, 12, 1), screen), &buf);
+    const shown = try @import("../testing.zig").dump(testing.allocator, &buf);
+    defer testing.allocator.free(shown);
+    try testing.expect(std.mem.indexOf(u8, shown, "│/P        │") != null);
+    try testing.expect(std.mem.indexOf(u8, shown, "│Mains     │\n│Pasta     │\n│Pho       │\n└") != null);
+
+    _ = select.handleKey(.{ .code = .down });
+    _ = select.handleKey(.{ .code = .enter });
+    try testing.expectEqualStrings("Pho", select.value().?);
+
+    _ = select.handleKey(.{ .code = .enter });
+    for ("zz") |c| _ = select.handleKey(.{ .code = .{ .char = c } });
+    _ = select.handleKey(.{ .code = .enter });
+    try testing.expectEqualStrings("Pho", select.value().?);
+    try testing.expect(!select.open);
+}
+
+test "the mouse opens, picks, and closes" {
+    var select: Select = .{ .options = &food, .groups = &food_groups, .max_popup_height = 4 };
+    const field: Rect = .init(0, 0, 12, 1);
+    var press: MouseEvent = .{ .col = 3, .row = 0, .button = .left, .action = .press };
+    try testing.expect(select.handleMouse(press, field, .{}));
+    const popup = select.popupArea(field, .init(0, 0, 12, 12));
+    try testing.expectEqual(6, popup.height);
+
+    press.row = 2; // the first group
+    try testing.expect(select.handleMouse(press, field, popup));
+    try testing.expect(select.open);
+    try testing.expect(select.handleMouse(.{ .col = 3, .row = 3, .button = .none, .action = .scroll_down }, field, popup));
+    try testing.expectEqual(3, select.offset);
+    press.row = 4; // under Pho and the second group
+    _ = select.handleMouse(press, field, popup);
+    try testing.expectEqualStrings("Tea", select.value().?);
+    try testing.expect(!select.open);
+    select.openPopup();
+    press.row = 11;
+    try testing.expect(select.handleMouse(press, field, popup));
+    try testing.expect(!select.open);
+    try testing.expect(!select.handleMouse(press, field, popup));
 }
