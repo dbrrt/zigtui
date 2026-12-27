@@ -15,7 +15,7 @@ Nothing here has a date. A widget moves to the README's Widgets table when it sh
 | 7. Text and documents (done) | 61-70 |
 | 8. Feedback and status (done) | 71-80 |
 | 9. Forms and pickers (done) | 81-90 |
-| 10. Data views | 91-100 |
+| 10. Data views (done) | 91-100 |
 | 11. Charts | 101-110 |
 | 12. Dates, files and media | 111-120 |
 | 13. Developer and operations tools | 121-130 |
