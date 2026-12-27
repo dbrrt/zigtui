@@ -156,6 +156,19 @@ pub const LogRing = widget.LogRing;
 pub const LogEntry = widget.LogEntry;
 pub const LogLevel = widget.LogLevel;
 pub const Pager = widget.Pager;
+pub const Badge = widget.Badge;
+pub const Level = widget.Level;
+pub const Alert = widget.Alert;
+pub const Toast = widget.Toast;
+pub const Popover = widget.Popover;
+pub const Tooltip = widget.Tooltip;
+pub const ProgressGroup = widget.ProgressGroup;
+pub const ProgressTask = widget.ProgressTask;
+pub const Stepper = widget.Stepper;
+pub const Step = widget.Step;
+pub const Skeleton = widget.Skeleton;
+pub const EmptyState = widget.EmptyState;
+pub const StatTile = widget.StatTile;
 
 // Focus management for forms
 pub const focus = @import("focus.zig");

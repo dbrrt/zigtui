@@ -66,6 +66,16 @@ pub fn main(init: std.process.Init) !void {
     try shotHexView(allocator, w);
     try shotLogView(allocator, w);
     try shotPager(allocator, w);
+    try shotBadge(allocator, w);
+    try shotAlert(allocator, w);
+    try shotToast(allocator, w);
+    try shotPopover(allocator, w);
+    try shotTooltip(allocator, w);
+    try shotProgressGroup(allocator, w);
+    try shotStepper(allocator, w);
+    try shotSkeleton(allocator, w);
+    try shotEmptyState(allocator, w);
+    try shotStatTile(allocator, w);
 
     try w.flush();
 }
@@ -767,6 +777,117 @@ fn shotPager(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
     for ("noodles") |c| _ = pager.search.handleKey(.{ .code = .{ .char = c } });
     pager.render(buf.area, &buf);
     try dump(w, "pager", &buf);
+}
+
+fn shotBadge(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 34, 1));
+    defer buf.deinit();
+    var x: u16 = 0;
+    for ([_]zui.Badge{
+        .{ .label = "open", .level = .success },
+        .{ .label = "late", .count = 3, .level = .danger },
+        .{ .label = "draft" },
+        .{ .label = "v0.1", .variant = .outline, .level = .info },
+    }) |badge| {
+        badge.render(Rect.init(x, 0, badge.width(), 1), &buf);
+        x += badge.width() + 1;
+    }
+    try dump(w, "badge", &buf);
+}
+
+fn shotAlert(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 34, 4));
+    defer buf.deinit();
+    (zui.Alert{
+        .title = "The kitchen closes soon",
+        .message = .{ .text = "Last orders are at 21:30." },
+        .level = .warning,
+        .dismissible = true,
+    }).render(Rect.init(0, 0, 34, 4), &buf);
+    try dump(w, "alert", &buf);
+}
+
+fn shotToast(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 32, 7));
+    defer buf.deinit();
+    (zui.Paragraph{ .content = "Menu\nRamen\nPasta\nTacos\nSushi\nPho\nWine" }).render(buf.area, &buf);
+    var toast: zui.Toast = .{};
+    toast.push(.success, "Order sent");
+    toast.push(.danger, "No more noodles");
+    toast.render(buf.area, &buf);
+    try dump(w, "toast", &buf);
+}
+
+fn shotPopover(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 28, 6));
+    defer buf.deinit();
+    const button = Rect.init(1, 0, 11, 1);
+    (zui.Button{ .label = "Sort by" }).render(button, &buf);
+    const popover: zui.Popover = .{ .anchor = button, .size = .{ .width = 14, .height = 3 } };
+    const place = popover.place(buf.area);
+    popover.render(place, &buf);
+    (zui.List{ .items = &.{ "Name", "Price", "Rating" }, .selected = 1 }).render(popover.bodyArea(place), &buf);
+    try dump(w, "popover", &buf);
+}
+
+fn shotTooltip(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 30, 3));
+    defer buf.deinit();
+    _ = buf.setString(2, 2, "Extras: egg, nori", 28, .{});
+    (zui.Tooltip{ .anchor = Rect.init(10, 2, 9, 1), .content = .{ .text = "Up to four" } }).render(buf.area, &buf);
+    try dump(w, "tooltip", &buf);
+}
+
+fn shotProgressGroup(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 44, 4));
+    defer buf.deinit();
+    (zui.ProgressGroup{
+        .tasks = &.{
+            .{ .label = "base.tar", .done = 48 << 20, .total = 48 << 20, .state = .success },
+            .{ .label = "fonts.tar", .done = 9 << 20, .total = 20 << 20 },
+            .{ .label = "docs.tar", .total = 12 << 20, .state = .waiting },
+        },
+        .unit = .bytes,
+        .elapsed_ms = 12_000,
+    }).render(buf.area, &buf);
+    try dump(w, "progress_group", &buf);
+}
+
+fn shotStepper(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 34, 6));
+    defer buf.deinit();
+    const steps = [_]zui.Step{ .{ .label = "Cart" }, .{ .label = "Pay", .detail = "waiting for the card" }, .{ .label = "Eat" } };
+    (zui.Stepper{ .steps = &steps, .current = 1, .direction = .vertical }).render(buf.area, &buf);
+    try dump(w, "stepper", &buf);
+}
+
+fn shotSkeleton(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 28, 4));
+    defer buf.deinit();
+    (zui.Skeleton{ .shape = .list, .step = 14 }).render(buf.area, &buf);
+    try dump(w, "skeleton", &buf);
+}
+
+fn shotEmptyState(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 28, 6));
+    defer buf.deinit();
+    (zui.EmptyState{
+        .icon = "∅",
+        .title = "No orders yet",
+        .message = .{ .text = "New ones show up here." },
+        .action = "Add one",
+        .focused = true,
+    }).render(buf.area, &buf);
+    try dump(w, "empty_state", &buf);
+}
+
+fn shotStatTile(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 40, 6));
+    defer buf.deinit();
+    const history = [_]f64{ 3, 5, 4, 6, 8, 7, 9, 12, 11, 14, 13, 16, 15, 18 };
+    (zui.StatTile{ .label = "Orders today", .value = "142", .change = 12.5, .history = &history, .big = true }).render(Rect.init(0, 0, 19, 6), &buf);
+    (zui.StatTile{ .label = "Waiting time", .value = "9:30", .change = 4.2, .rising_is = .bad, .history = &history, .big = true }).render(Rect.init(21, 0, 19, 6), &buf);
+    try dump(w, "stat_tile", &buf);
 }
 
 fn dump(w: *std.Io.Writer, name: []const u8, buf: *const Buffer) !void {
