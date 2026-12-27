@@ -41,10 +41,10 @@ pub const Calendar = struct {
     disabled_style: Style = Style.default.withDim(),
     marked_style: Style = Style.default.withFg(.yellow).withBold(),
     today_style: Style = Style.default.withUnderline(),
-    range_style: Style = Style.default.withBg(.bright_black),
+    range_style: Style = Style.default.withBg(.bright_black).withUnderline(),
     selected_style: Style = Style.default.withReverse(),
     /// The cursor, when it is not on the selected day.
-    focused_style: Style = Style.default.withFg(.black).withBg(.cyan),
+    focused_style: Style = Style.default.withFg(.black).withBg(.cyan).withBold().withUnderline(),
 
     pub const width = 20;
     pub const height = 8;

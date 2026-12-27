@@ -75,7 +75,7 @@ pub const all: []const Sample = &.{
     .{ .name = "Stepper", .size = .{ .width = 34, .height = 6 }, .draw = drawStepper },
     .{ .name = "Skeleton", .size = .{ .width = 28, .height = 4 }, .draw = drawSkeleton },
     .{ .name = "EmptyState", .size = .{ .width = 28, .height = 6 }, .draw = drawEmptyState },
-    .{ .name = "StatTile", .size = .{ .width = 40, .height = 6 }, .draw = drawStatTile },
+    .{ .name = "StatTile", .size = .{ .width = 42, .height = 6 }, .draw = drawStatTile },
     .{ .name = "ComboBox", .size = .{ .width = 24, .height = 5 }, .draw = drawComboBox },
     .{ .name = "TagInput", .size = .{ .width = 30, .height = 2 }, .draw = drawTagInput },
     .{ .name = "MaskedInput", .size = .{ .width = 24, .height = 2 }, .draw = drawMaskedInput },
@@ -757,7 +757,7 @@ fn drawEmptyState(s: *Stage) !void {
 fn drawStatTile(s: *Stage) !void {
     const history = [_]f64{ 3, 5, 4, 6, 8, 7, 9, 12, 11, 14, 13, 16, 15, 18 };
     _ = try s.on(s.at(0, 0, 19, 6), zui.StatTile{ .label = "Orders today", .value = "142", .change = 12.5, .history = &history, .big = true });
-    _ = try s.on(s.at(21, 0, 19, 6), zui.StatTile{ .label = "Waiting time", .value = "9:30", .change = 4.2, .rising_is = .bad, .history = &history, .big = true });
+    _ = try s.on(s.at(21, 0, 21, 6), zui.StatTile{ .label = "Waiting time", .value = "9:30", .change = 4.2, .rising_is = .bad, .history = &history, .big = true });
 }
 
 fn drawComboBox(s: *Stage) !void {

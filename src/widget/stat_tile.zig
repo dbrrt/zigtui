@@ -65,9 +65,11 @@ pub const StatTile = struct {
         const size = @min(@abs(change), 999_999);
         // What rounds to nothing has no direction.
         const flat = size < 0.05;
-        const shown = std.fmt.bufPrint(&scratch, " {s}{d:.1}%", .{ if (flat) "=" else if (change > 0) "▲" else "▼", size }) catch unreachable;
+        const bad = !flat and self.rising_is != .neutral and (change > 0) != (self.rising_is == .good);
+        // The mark says without color what the color says.
+        const shown = std.fmt.bufPrint(&scratch, " {s}{d:.1}%{s}", .{ if (flat) "=" else if (change > 0) "▲" else "▼", size, if (bad) "!" else "" }) catch unreachable;
         if (text.width(shown) > area.width) return;
-        const st = if (flat or self.rising_is == .neutral) self.label_style else if ((change > 0) == (self.rising_is == .good)) self.success_style else self.error_style;
+        const st = if (flat or self.rising_is == .neutral) self.label_style else if (bad) self.error_style else self.success_style;
         _ = buf.setString(area.x, area.y, shown, area.width, st);
     }
 };
@@ -76,7 +78,7 @@ test "a tile with its change and history" {
     const testing = std.testing;
     const expectRender = @import("../testing.zig").expectRender;
     var tile: StatTile = .{ .label = "Orders", .value = "142", .change = -3.14, .history = &.{ 0, 4, 8 } };
-    try expectRender(testing.allocator, 14, 3, tile, "Orders\n142 ▼3.1%\n ▄█");
+    try expectRender(testing.allocator, 14, 3, tile, "Orders\n142 ▼3.1%!\n ▄█");
     var buf = try Buffer.init(testing.allocator, .init(0, 0, 14, 2));
     defer buf.deinit();
     tile.render(buf.area, &buf);

@@ -122,6 +122,44 @@ fn randomEvent(random: std.Random, area: Rect) zui.Event {
     } };
 }
 
+test "no state is shown by color alone" {
+    var failed: usize = 0;
+    for (samples.all) |sample| {
+        var trial: Trial = undefined;
+        try trial.init(sample, sample.size.width, sample.size.height);
+        defer trial.deinit();
+        try trial.run(null);
+        const subject = trial.stage.subject orelse continue;
+        const before = try testing.allocator.dupe(zui.Cell, trial.buf.cells);
+        defer testing.allocator.free(before);
+        for (subject.options) |option| {
+            // It is meant to be outside.
+            if (std.mem.eql(u8, option.name, "shadow")) continue;
+            const count: i64 = switch (option.kind) {
+                .flag => 2,
+                .choice => |names| @intCast(names.len),
+                .number => continue,
+            };
+            const was = option.get(subject.pointer);
+            defer option.set(subject.pointer, was);
+            for (0..@intCast(count)) |to| {
+                option.set(subject.pointer, @intCast(to));
+                try trial.run(null);
+                var colors = false;
+                var others = false;
+                for (before, trial.buf.cells) |a, b| {
+                    colors = colors or !a.style.fg.eql(b.style.fg) or !a.style.bg.eql(b.style.bg);
+                    others = others or !std.mem.eql(u8, a.bytes(), b.bytes()) or a.style.mods != b.style.mods;
+                }
+                if (!colors or others) continue;
+                std.debug.print("{s}.{s} changes nothing but colors\n", .{ sample.name, option.name });
+                failed += 1;
+            }
+        }
+    }
+    try testing.expectEqual(0, failed);
+}
+
 test "every widget takes any input" {
     var failed: usize = 0;
     samples: for (samples.all, 0..) |sample, n| {

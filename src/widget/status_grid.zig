@@ -30,13 +30,25 @@ pub const StatusGrid = struct {
     /// First visible row.
     offset: usize = 0,
     focused: bool = false,
-    symbol: []const u8 = "■",
+    /// One sign for all items. Without it each level has its own, so that
+    /// they can be told apart without color.
+    symbol: ?[]const u8 = null,
     cell_width: u16 = 2,
     /// The name and the detail of the selected item, in the last row.
     show_detail: bool = true,
     selected_style: Style = Style.default.withReverse(),
     label_style: Style = Style.default.withBold(),
     detail_style: Style = Style.default.withDim(),
+
+    fn signOf(level: Level) []const u8 {
+        return switch (level) {
+            .neutral => "□",
+            .info => "◆",
+            .success => "■",
+            .warning => "▲",
+            .danger => "✗",
+        };
+    }
 
     fn perRow(self: *const StatusGrid, area: Rect) usize {
         return @max(area.width / @max(self.cell_width, 1), 1);
@@ -110,9 +122,10 @@ pub const StatusGrid = struct {
                 const i = (self.offset + row) * n + column;
                 if (i >= self.items.len) break;
                 const x = area.x + @as(u16, @intCast(column)) * self.cell_width;
-                const color = Style.default.withFg(self.items[i].level.color());
+                const level = self.items[i].level;
+                const color = Style.default.withFg(level.color());
                 const st = if (self.focused and i == self.selected) self.selected_style.over(color) else color;
-                _ = buf.setString(x, area.y + @as(u16, @intCast(row)), self.symbol, area.right() - x, st);
+                _ = buf.setString(x, area.y + @as(u16, @intCast(row)), self.symbol orelse signOf(level), area.right() - x, st);
             }
         }
         if (self.gridHeight(area) == area.height or self.selected >= self.items.len) return;
@@ -126,10 +139,10 @@ test "a grid of checks" {
     const testing = std.testing;
     var grid: StatusGrid = .{ .items = &.{ .{ .name = "oven" }, .{ .name = "fridge" }, .{ .name = "till", .level = .danger, .detail = "no paper" }, .{ .name = "door" } }, .focused = true };
     const area: Rect = .init(0, 0, 14, 3);
-    try @import("../testing.zig").expectRender(testing.allocator, 6, 3, grid, "■ ■ ■\n■\noven");
+    try @import("../testing.zig").expectRender(testing.allocator, 6, 3, grid, "■ ■ ✗\n■\noven");
     _ = grid.handleKey(.{ .code = .{ .char = 'n' } }, area);
     try testing.expectEqual(2, grid.selected);
-    try @import("../testing.zig").expectRender(testing.allocator, 14, 2, grid, "■ ■ ■ ■\ntill no paper");
+    try @import("../testing.zig").expectRender(testing.allocator, 14, 2, grid, "■ ■ ✗ ■\ntill no paper");
     const narrow: Rect = .init(0, 0, 4, 2);
     grid.selected = 0;
     _ = grid.handleKey(.{ .code = .down }, narrow);
