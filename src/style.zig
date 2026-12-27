@@ -68,6 +68,34 @@ pub const Color = union(enum) {
         .{ 127, 127, 127 }, .{ 255, 0, 0 },   .{ 0, 255, 0 },   .{ 255, 255, 0 },
         .{ 92, 92, 255 },   .{ 255, 0, 255 }, .{ 0, 255, 255 }, .{ 255, 255, 255 },
     };
+    /// What it looks like in most terminals, or null for the default color.
+    pub fn toRgb(self: Color) ?Rgb {
+        return switch (self) {
+            .default => null,
+            .rgb => |c| c,
+            .indexed => |i| indexedRgb(i),
+            else => for (named, 0..) |color, i| {
+                if (self.eql(color)) break indexedRgb(@intCast(i));
+            } else null,
+        };
+    }
+
+    /// The contrast of two colors as WCAG defines it, from 1 to 21. Text
+    /// needs 4.5, or 7 to be easy to read.
+    pub fn contrast(a: Rgb, b: Rgb) f64 {
+        const light = [2]f64{ luminance(a), luminance(b) };
+        return (@max(light[0], light[1]) + 0.05) / (@min(light[0], light[1]) + 0.05);
+    }
+
+    fn luminance(c: Rgb) f64 {
+        var sum: f64 = 0;
+        inline for (.{ c.r, c.g, c.b }, .{ 0.2126, 0.7152, 0.0722 }) |channel, weight| {
+            const v = @as(f64, @floatFromInt(channel)) / 255;
+            sum += @as(f64, weight) * if (v <= 0.04045) v / 12.92 else std.math.pow(f64, (v + 0.055) / 1.055, 2.4);
+        }
+        return sum;
+    }
+
     const cube = [6]u8{ 0, 95, 135, 175, 215, 255 };
 
     fn indexedRgb(i: u8) Rgb {

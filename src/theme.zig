@@ -53,6 +53,19 @@ pub const Theme = struct {
         .border = Style.default.withFg(.bright_black),
     };
 
+    /// For a dark screen, with bright colors only and nothing dimmed.
+    pub const high_contrast: Theme = .{
+        .text = Style.default.withFg(.bright_white),
+        .muted = Style.default.withFg(.white),
+        .title = Style.default.withFg(.bright_cyan).withBold(),
+        .accent = Style.default.withFg(.bright_cyan),
+        .selection = Style.default.withFg(.black).withBg(.bright_yellow).withBold(),
+        .success = Style.default.withFg(.bright_green),
+        .warning = Style.default.withFg(.bright_yellow).withBold(),
+        .danger = Style.default.withFg(.rgbOf(255, 150, 150)).withBold(),
+        .border = Style.default.withFg(.bright_white),
+    };
+
     /// `widget` with every style it left at its default taken from here.
     pub fn apply(self: Theme, widget: anytype) @TypeOf(widget) {
         var themed = widget;
@@ -130,5 +143,15 @@ test "every style field of the built-in widgets has a role" {
                 return error.StyleWithoutRole;
             }
         }
+    }
+}
+
+test "the high contrast theme is easy to read" {
+    const black: Color.Rgb = .{ .r = 0, .g = 0, .b = 0 };
+    try testing.expectApproxEqAbs(21, Color.contrast(black, .{ .r = 255, .g = 255, .b = 255 }), 0.01);
+    inline for (@typeInfo(Theme).@"struct".fields) |field| {
+        const st: Style = @field(Theme.high_contrast, field.name);
+        try testing.expect(Color.contrast(st.fg.toRgb().?, st.bg.toRgb() orelse black) >= 7);
+        try testing.expect(!st.mods.dim);
     }
 }
