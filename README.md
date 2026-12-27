@@ -126,7 +126,11 @@ A widget is a value with `render(self, area: Rect, buf: *Buffer) void`.
 
 Set `.mouse = true` in the `run` options to receive `.mouse` events: clicks, drags, and the wheel. Most terminals then select text only with Shift held.
 
-`Table`, `Tabs`, `Scrollbar`, and `Dialog` have a `handleMouse`. Pass it the event and the `Rect` the widget was drawn in. The method returns whether the widget consumed the event.
+`List`, `Table`, `Tree`, `Tabs`, `Scrollbar`, and `Dialog` have a `handleMouse`. Pass it the event and the `Rect` the widget was drawn in. The method returns whether the widget consumed the event.
+
+`List` and `Table` take plain strings, styled content, or a `source` that makes rows on demand. A long table then costs only what is on screen. `Table.applySort` sorts an index of the rows and leaves your data in place.
+
+`Tree` loads children when a node first opens. `takeRequest` returns that node.
 
 `AnsiText` draws program output in its own colors. Use it for logs.
 

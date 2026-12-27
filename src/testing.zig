@@ -222,6 +222,8 @@ pub fn Harness(comptime Model: type) type {
                 decoder.added(n);
                 rest = rest[n..];
                 while (try decoder.next()) |ev| {
+                    // Mouse events go by where things were last drawn.
+                    if (ev == .mouse) self.render();
                     _ = self.dispatch(.from(ev));
                     if (self.quit) return;
                 }
@@ -242,8 +244,10 @@ pub fn Harness(comptime Model: type) type {
             return self.dispatch(.{ .key = .{ .code = code, .mods = mods } });
         }
 
-        /// Dispatches a mouse event. `send` also accepts raw SGR reports.
+        /// Draws, so the model knows where things are, and dispatches a mouse
+        /// event. `send` also accepts raw SGR reports.
         pub fn sendMouse(self: *Self, event: MouseEvent) Command {
+            self.render();
             return self.dispatch(.{ .mouse = event });
         }
 

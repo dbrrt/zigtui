@@ -48,9 +48,14 @@ pub const Alignment = paragraph.Alignment;
 pub const AnsiText = ansi_text.AnsiText;
 
 pub const List = list.List;
+pub const ListEntry = list.ListEntry;
+pub const ListSource = list.ListSource;
 pub const Gauge = gauge.Gauge;
 pub const Tabs = tabs.Tabs;
 pub const Table = table.Table;
+pub const TableColumn = table.TableColumn;
+pub const TableSource = table.TableSource;
+pub const TableSort = table.TableSort;
 pub const TextInput = text_input.TextInput;
 pub const Scrollbar = scrollbar.Scrollbar;
 pub const Spinner = spinner.Spinner;

@@ -48,6 +48,7 @@ pub const rich = @import("rich.zig");
 pub const Span = rich.Span;
 pub const Line = rich.Line;
 pub const Text = rich.Text;
+pub const Content = rich.Content;
 pub const Alignment = rich.Alignment;
 
 // Buffer
@@ -80,9 +81,14 @@ pub const Sides = widget.Sides;
 pub const Paragraph = widget.Paragraph;
 pub const AnsiText = widget.AnsiText;
 pub const List = widget.List;
+pub const ListEntry = widget.ListEntry;
+pub const ListSource = widget.ListSource;
 pub const Gauge = widget.Gauge;
 pub const Tabs = widget.Tabs;
 pub const Table = widget.Table;
+pub const TableColumn = widget.TableColumn;
+pub const TableSource = widget.TableSource;
+pub const TableSort = widget.TableSort;
 pub const TextInput = widget.TextInput;
 pub const Scrollbar = widget.Scrollbar;
 pub const Spinner = widget.Spinner;
