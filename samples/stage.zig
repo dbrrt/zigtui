@@ -1,0 +1,223 @@
+//! Where a sample is drawn. A sample runs from the start for every frame and
+//! every event, and keeps what has to last with `keep`:
+//!
+//! ```zig
+//! pub fn draw(s: *Stage) !void {
+//!     try s.widget(zui.List{ .items = &.{ "Ramen", "Pasta" } });
+//! }
+//! ```
+
+const std = @import("std");
+const zui = @import("zui");
+
+const Buffer = zui.Buffer;
+const Rect = zui.Rect;
+
+pub const Stage = struct {
+    /// Lives as long as the sample.
+    arena: std.mem.Allocator,
+    io: std.Io,
+    buf: *Buffer,
+    /// The part of `buf` for the sample.
+    area: Rect,
+    /// The widget the sample is about. It gets the events.
+    name: []const u8,
+    event: ?zui.Event = null,
+    /// Whether the widget consumed the event.
+    consumed: bool = false,
+    /// The first run, to set things up.
+    first: bool = true,
+    kept: std.ArrayList(*anyopaque) = .empty,
+    next: usize = 0,
+    subject: ?Subject = null,
+
+    /// The widget the sample is about, for changing its options.
+    pub const Subject = struct {
+        pointer: *anyopaque,
+        options: []const Option,
+    };
+
+    /// Runs a sample: once to show it, or to pass an event to it.
+    pub fn run(self: *Stage, sample: Sample, event: ?zui.Event) !void {
+        self.event = event;
+        self.consumed = false;
+        self.next = 0;
+        try sample.draw(self);
+        self.first = false;
+    }
+
+    /// Keeps a value from the first run on, and returns the same pointer in
+    /// each run. Everything it points to has to be constant or kept too.
+    /// `value` is worked out in every run: what has an effect goes behind
+    /// `if (s.first)`.
+    pub fn keep(self: *Stage, value: anytype) !*@TypeOf(value) {
+        const T = @TypeOf(value);
+        defer self.next += 1;
+        if (self.next < self.kept.items.len) return @ptrCast(@alignCast(self.kept.items[self.next]));
+        const pointer = try self.arena.create(T);
+        pointer.* = value;
+        try self.kept.append(self.arena, @ptrCast(pointer));
+        return pointer;
+    }
+
+    /// Keeps a widget and shows it on the whole stage.
+    pub fn widget(self: *Stage, value: anytype) !void {
+        _ = try self.on(self.area, value);
+    }
+
+    /// Keeps a widget and shows it in a part.
+    pub fn on(self: *Stage, area: Rect, value: anytype) !*@TypeOf(value) {
+        const pointer = try self.keep(value);
+        try self.show(pointer, area);
+        return pointer;
+    }
+
+    /// Shows a widget that was kept. The one the sample is about first gets
+    /// the event.
+    pub fn show(self: *Stage, pointer: anytype, area: Rect) !void {
+        const T = @TypeOf(pointer.*);
+        if (comptime @typeInfo(T) == .@"struct") {
+            if (isNamed(T, self.name) and (self.subject == null or self.subject.?.pointer == @as(*anyopaque, @ptrCast(pointer)))) {
+                self.subject = .{ .pointer = @ptrCast(pointer), .options = comptime optionsOf(T) };
+                if (self.event) |event| try self.send(pointer, area, event);
+            }
+        }
+        pointer.render(area, self.buf);
+    }
+
+    fn isNamed(comptime T: type, name: []const u8) bool {
+        const full = @typeName(T);
+        const end = std.mem.indexOfScalar(u8, full, '(') orelse full.len;
+        const start = if (std.mem.lastIndexOfScalar(u8, full[0..end], '.')) |i| i + 1 else 0;
+        // `FormOf` makes the type of a `Form`.
+        const found = if (end < full.len and std.mem.endsWith(u8, full[start..end], "Of") and !std.mem.endsWith(u8, name, "Of")) full[start .. end - 2] else full[start..end];
+        return std.mem.eql(u8, found, name);
+    }
+
+    /// Calls the handler of a widget, whatever else it takes.
+    fn send(self: *Stage, pointer: anytype, area: Rect, event: zui.Event) !void {
+        const T = @TypeOf(pointer.*);
+        switch (event) {
+            .key => |key| if (@hasDecl(T, "handleKey")) try self.call(T.handleKey, pointer, key, area),
+            .mouse => |mouse| if (@hasDecl(T, "handleMouse")) try self.call(T.handleMouse, pointer, mouse, area),
+            else => {},
+        }
+    }
+
+    fn call(self: *Stage, comptime handler: anytype, pointer: anytype, payload: anytype, area: Rect) !void {
+        const params = @typeInfo(@TypeOf(handler)).@"fn".params;
+        // Those that take a function of the app are for the sample to call.
+        inline for (params) |param| if (param.type == null) return;
+        var args: std.meta.ArgsTuple(@TypeOf(handler)) = undefined;
+        comptime var areas = 0;
+        inline for (params, 0..) |param, i| {
+            const P = param.type.?;
+            if (i == 0) {
+                args[i] = if (@typeInfo(P) == .pointer) pointer else pointer.*;
+            } else if (P == @TypeOf(payload)) {
+                args[i] = payload;
+            } else if (P == std.Io) {
+                args[i] = self.io;
+            } else {
+                args[i] = if (areas == 0) area else self.popupArea(pointer, area);
+                areas += 1;
+            }
+        }
+        const result = @call(.auto, handler, args);
+        const value = if (@typeInfo(@TypeOf(result)) == .error_union) try result else result;
+        self.consumed = switch (@typeInfo(@TypeOf(value))) {
+            .bool => value,
+            .optional => value != null,
+            else => false,
+        };
+    }
+
+    fn popupArea(self: *Stage, pointer: anytype, area: Rect) Rect {
+        if (@hasDecl(@TypeOf(pointer.*), "popupArea")) return pointer.popupArea(area, self.area);
+        return self.area;
+    }
+
+    /// A part of the stage, by its place from the upper left corner.
+    pub fn at(self: *const Stage, x: u16, y: u16, width: u16, height: u16) Rect {
+        return self.area.intersection(.init(self.area.x + x, self.area.y + y, width, height));
+    }
+
+    pub fn text(self: *Stage, x: u16, y: u16, content: []const u8) void {
+        const room = self.at(x, y, self.area.width, 1);
+        if (!room.isEmpty()) _ = self.buf.setString(room.x, room.y, content, room.width, .{});
+    }
+};
+
+pub const Sample = struct {
+    name: []const u8,
+    /// What it is meant to be drawn at.
+    size: zui.Size,
+    draw: *const fn (*Stage) anyerror!void,
+};
+
+/// A field that can be changed while the widget is shown.
+pub const Option = struct {
+    name: []const u8,
+    kind: union(enum) {
+        flag,
+        /// The names, for an enum.
+        choice: []const []const u8,
+        number: struct { min: i64, max: i64 },
+    },
+    get: *const fn (*const anyopaque) i64,
+    set: *const fn (*anyopaque, i64) void,
+};
+
+/// Numbers that only the widget may set, such as how much of its storage is
+/// in use.
+fn isInternal(comptime T: type, comptime field: std.builtin.Type.StructField) bool {
+    if (@typeInfo(field.type) != .int) return false;
+    for ([_][]const u8{ "len", "depth", "active" }) |name| if (std.mem.eql(u8, field.name, name)) return true;
+    if (std.mem.startsWith(u8, field.name, "n_") or std.mem.endsWith(u8, field.name, "_len")) return true;
+    // An offset into the text.
+    return @hasDecl(T, "setText") and std.mem.eql(u8, field.name, "cursor");
+}
+
+fn optionsOf(comptime T: type) []const Option {
+    comptime {
+        @setEvalBranchQuota(20_000);
+        var out: []const Option = &.{};
+        for (@typeInfo(T).@"struct".fields) |field| {
+            if (isInternal(T, field)) continue;
+            const Access = struct {
+                fn value(p: *const anyopaque) *const field.type {
+                    return &@field(@as(*const T, @ptrCast(@alignCast(p))), field.name);
+                }
+                fn get(p: *const anyopaque) i64 {
+                    return switch (@typeInfo(field.type)) {
+                        .bool => @intFromBool(value(p).*),
+                        .int => std.math.cast(i64, value(p).*) orelse 0,
+                        .@"enum" => |e| inline for (e.fields, 0..) |f, i| {
+                            if (value(p).* == @field(field.type, f.name)) break @intCast(i);
+                        } else 0,
+                        else => unreachable,
+                    };
+                }
+                fn set(p: *anyopaque, to: i64) void {
+                    const target: *field.type = @constCast(value(p));
+                    switch (@typeInfo(field.type)) {
+                        .bool => target.* = to != 0,
+                        .int => target.* = std.math.cast(field.type, to) orelse return,
+                        .@"enum" => |e| inline for (e.fields, 0..) |f, i| {
+                            if (to == i) target.* = @field(field.type, f.name);
+                        },
+                        else => unreachable,
+                    }
+                }
+            };
+            const kind: @FieldType(Option, "kind") = switch (@typeInfo(field.type)) {
+                .bool => .flag,
+                .int => |int| if (int.bits < 8) continue else .{ .number = .{ .min = if (int.signedness == .signed) -1000 else 0, .max = if (int.bits == 8) 100 else 1000 } },
+                .@"enum" => .{ .choice = std.meta.fieldNames(field.type) },
+                else => continue,
+            };
+            out = out ++ &[_]Option{.{ .name = field.name, .kind = kind, .get = Access.get, .set = Access.set }};
+        }
+        return out;
+    }
+}
