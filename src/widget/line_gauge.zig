@@ -49,7 +49,9 @@ pub const LineGauge = struct {
             pct = std.fmt.bufPrint(&pct_buf, " {d}%", .{
                 @as(u32, @intFromFloat(@round(clamped * 100))),
             }) catch "";
-            right -|= @intCast(text.width(pct));
+            // Without room for it, the line matters more.
+            if (text.width(pct) >= right -| x) pct = "";
+            right -= @intCast(text.width(pct));
         }
 
         const span = right -| x;
