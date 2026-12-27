@@ -110,7 +110,9 @@ pub fn unified(gpa: Allocator, old_text: []const u8, new_text: []const u8, optio
     return out.toOwnedSlice();
 }
 
-fn splitLines(gpa: Allocator, text: []const u8) Allocator.Error![][]const u8 {
+/// The lines of a text. The caller owns the result, which points into
+/// `text`.
+pub fn splitLines(gpa: Allocator, text: []const u8) Allocator.Error![][]const u8 {
     var lines: std.ArrayList([]const u8) = .empty;
     errdefer lines.deinit(gpa);
     var it = std.mem.splitScalar(u8, text, '\n');
