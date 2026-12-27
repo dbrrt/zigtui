@@ -19,7 +19,7 @@ Nothing here has a date. A widget moves to [WIDGETS.md](WIDGETS.md) when it ship
 | 11. Charts (done) | 101-110 |
 | 12. Dates, files and media (done) | 111-120 |
 | 13. Developer and operations tools (done) | 121-130 |
-| 14. App shells | 131-140 |
+| 14. App shells (done) | 131-140 |
 | 15. Toward 1.0 | 141-150 |
 
 ## How to read it
@@ -259,7 +259,7 @@ New widgets for the dashboards that terminals are used for.
 | 129 | core | Terminal emulator | Parse a program's output into a cell grid with scrollback. | 12, 43 |
 | 130 | new | `TerminalPane` | Run a program inside a pane, with input and resize. | 16, 17, 129 |
 
-## 14. App shells
+## 14. App shells (done)
 
 New widgets for whole-app structure.
 

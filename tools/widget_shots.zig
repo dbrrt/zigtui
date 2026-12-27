@@ -125,6 +125,16 @@ pub fn main(init: std.process.Init) !void {
     try shotGitGraph(allocator, w);
     try shotMergeView(allocator, w);
     try shotTerminalPane(allocator, w);
+    try shotMenuBar(allocator, w);
+    try shotContextMenu(allocator, w);
+    try shotCommandPalette(allocator, w);
+    try shotHelpOverlay(allocator, w);
+    try shotViewStackOf(allocator, w);
+    try shotWizard(allocator, w);
+    try shotNotificationCenter(allocator, w);
+    try shotSettingsView(allocator, w);
+    try shotChatView(allocator, w);
+    try shotDockLayout(allocator, w);
 
     try w.flush();
 }
@@ -1560,6 +1570,152 @@ fn shotTerminalPane(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
     box.render(buf.area, &buf);
     (zui.TerminalPane{ .emulator = &emulator, .focused = true }).render(box.innerArea(buf.area), &buf);
     try dump(w, "terminal_pane", &buf);
+}
+
+fn shotMenuBar(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 44, 10));
+    defer buf.deinit();
+    const file = [_]zui.MenuItem{
+        .{ .label = "New order", .key = "ctrl+n" },
+        .{ .label = "Open recent", .items = &.{ .{ .label = "Table 4" }, .{ .label = "Table 7" } } },
+        .separator,
+        .{ .label = "Sound", .checked = true },
+        .{ .label = "Print", .key = "ctrl+p", .disabled = true },
+        .{ .label = "Quit", .key = "q" },
+    };
+    var bar: zui.MenuBar = .{ .menus = &.{ .{ .label = "File", .items = &file }, .{ .label = "Edit", .items = &.{} }, .{ .label = "View", .items = &.{} } } };
+    bar.open(0, buf.area);
+    bar.popup.path[0] = 1;
+    bar.popup.path[1] = 0;
+    bar.popup.depth = 1;
+    bar.render(buf.area, &buf);
+    bar.renderPopup(buf.area, &buf);
+    try dump(w, "menu_bar", &buf);
+}
+
+fn shotContextMenu(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 30, 8));
+    defer buf.deinit();
+    (zui.Paragraph{ .content = "ramen      12\ntacos       9\npho        11\ndal         8" }).render(buf.area, &buf);
+    var menu: zui.ContextMenu = .{ .items = &.{ .{ .label = "Edit", .key = "e" }, .{ .label = "Duplicate", .key = "d" }, .separator, .{ .label = "Delete", .key = "del" } } };
+    menu.openAt(.init(6, 1, 1, 1));
+    menu.path[0] = 1;
+    menu.render(buf.area, &buf);
+    try dump(w, "context_menu", &buf);
+}
+
+fn shotCommandPalette(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 46, 9));
+    defer buf.deinit();
+    var palette: zui.CommandPalette = .{ .commands = &.{
+        .{ .id = 0, .name = "Open file", .key = "ctrl+o", .group = "File" },
+        .{ .id = 1, .name = "Open folder", .group = "File" },
+        .{ .id = 2, .name = "Toggle focus mode", .key = "f11", .group = "View" },
+        .{ .id = 3, .name = "Close all", .group = "File" },
+        .{ .id = 4, .name = "Reopen first tab", .group = "View" },
+    }, .max_rows = 5 };
+    palette.open();
+    for ("opf") |c| _ = palette.handleKey(.{ .code = .{ .char = c } }, buf.area);
+    palette.render(buf.area, &buf);
+    try dump(w, "command_palette", &buf);
+}
+
+fn shotHelpOverlay(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 60, 9));
+    defer buf.deinit();
+    (zui.HelpOverlay{ .is_open = true, .column_width = 28, .key_width = 13, .items = &.{
+        .{ .keys = &.{ "q", "ctrl+c" }, .description = "Quit", .group = "App" },
+        .{ .keys = &.{"?"}, .description = "This help", .group = "App" },
+        .{ .keys = &.{ "up", "k" }, .description = "Previous", .group = "List" },
+        .{ .keys = &.{ "down", "j" }, .description = "Next", .group = "List" },
+        .{ .keys = &.{"/"}, .description = "Search", .group = "List" },
+        .{ .keys = &.{"enter"}, .description = "Open", .group = "Order" },
+        .{ .keys = &.{"ctrl+p"}, .description = "Print", .group = "Order" },
+    } }).render(buf.area, &buf);
+    try dump(w, "help_overlay", &buf);
+}
+
+fn shotViewStackOf(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 40, 5));
+    defer buf.deinit();
+    const Screen = enum { orders, order, dish };
+    var views: zui.ViewStackOf(Screen) = .init(.orders, "Orders");
+    views.push(.order, "Order 42", 0);
+    views.push(.dish, "Ramen", 0);
+    views.render(buf.area, &buf);
+    (zui.Paragraph{ .content = "\nNo egg, extra noodles\nTable 7, in 12 minutes" }).render(views.bodyArea(buf.area), &buf);
+    try dump(w, "view_stack_of", &buf);
+}
+
+fn shotWizard(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 44, 8));
+    defer buf.deinit();
+    const wizard: zui.Wizard = .{ .steps = &.{ .{ .label = "Table" }, .{ .label = "Guests" }, .{ .label = "Confirm" } }, .current = 1, .focused = true, .error_message = "At least one guest" };
+    wizard.render(buf.area, &buf);
+    (zui.Paragraph{ .content = "How many guests?\n0" }).render(wizard.bodyArea(buf.area), &buf);
+    try dump(w, "wizard", &buf);
+}
+
+fn shotNotificationCenter(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 40, 7));
+    defer buf.deinit();
+    var center: zui.NotificationCenter = .{ .now = 10_000, .focused = true };
+    center.push(.info, "New menu from Monday", .{ .at = 1000 });
+    center.push(.success, "Backup done", .{ .at = 6000 });
+    center.push(.danger, "Kitchen printer has no paper", .{ .at = 9500, .action = "Retry" });
+    center.items[1].read = true;
+    center.items[2].read = true;
+    center.selected = 0;
+    center.render(buf.area, &buf);
+    try dump(w, "notification_center", &buf);
+}
+
+fn shotSettingsView(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 50, 7));
+    defer buf.deinit();
+    var sound = true;
+    var volume: i64 = 60;
+    var theme: usize = 1;
+    (zui.SettingsView{ .sections = &.{
+        .{ .name = "General", .properties = &.{
+            .{ .name = "Theme", .value = .{ .choice = .{ .selected = &theme, .options = &.{ "Light", "Dark" } } } },
+            .{ .name = "Sound", .value = .{ .flag = &sound }, .help = "Ring when an order is ready" },
+            .{ .name = "Volume", .value = .{ .number = .{ .value = &volume, .unit = "%" } } },
+        } },
+        .{ .name = "Kitchen", .properties = &.{} },
+        .{ .name = "Printing", .properties = &.{} },
+    }, .part = .settings, .focused = true, .sidebar_width = 11, .grid = .{ .properties = &.{}, .selected = 1, .name_width = 10 } }).render(buf.area, &buf);
+    try dump(w, "settings_view", &buf);
+}
+
+fn shotChatView(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 46, 12));
+    defer buf.deinit();
+    var composer: zui.TextArea = .init(allocator);
+    defer composer.deinit();
+    composer.placeholder = "Write a message";
+    (zui.ChatView{ .messages = &.{
+        .{ .author = "Kim", .note = "12:04", .text = "Is the ramen for table 7 ready?" },
+        .{ .author = "Noor", .note = "12:05", .text = "Two more minutes", .own = true },
+        .{ .author = "Kim", .text = "Great, they are", .streaming = true },
+    }, .composer = &composer, .focused = true }).render(buf.area, &buf);
+    try dump(w, "chat_view", &buf);
+}
+
+fn shotDockLayout(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 50, 10));
+    defer buf.deinit();
+    var dock: zui.DockLayout = .init(&.{ "Files", "menu.md", "soups.md", "Log" }, 0);
+    dock.add(1, 0, .right);
+    dock.add(2, 1, .tab);
+    dock.add(3, 2, .below);
+    dock.focus(2);
+    dock.nodes[0].split.pane.ratio = 0.3;
+    dock.render(buf.area, &buf);
+    (zui.Paragraph{ .content = "menu.md\nsoups.md" }).render(dock.paneArea(0, buf.area).?, &buf);
+    (zui.Paragraph{ .content = "# Soups\nramen 12" }).render(dock.paneArea(2, buf.area).?, &buf);
+    (zui.Paragraph{ .content = "saved soups.md" }).render(dock.paneArea(3, buf.area).?, &buf);
+    try dump(w, "dock_layout", &buf);
 }
 
 fn dump(w: *std.Io.Writer, name: []const u8, buf: *const Buffer) !void {

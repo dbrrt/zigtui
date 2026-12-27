@@ -17,6 +17,8 @@ const std = @import("std");
 const event_mod = @import("event.zig");
 const key_hints = @import("widget/key_hints.zig");
 
+const Command = @import("widget/command_palette.zig").Command;
+const HelpItem = @import("widget/help_overlay.zig").HelpItem;
 const Hint = key_hints.Hint;
 const Key = event_mod.Key;
 
@@ -157,6 +159,37 @@ pub fn Keymap(comptime Action: type) type {
             }
             return out[0..n];
         }
+
+        /// Fills `out` with every binding for `HelpOverlay`, hidden ones
+        /// left out.
+        pub fn help(self: Self, out: []HelpItem) []const HelpItem {
+            var n: usize = 0;
+            for (self.bindings) |binding| {
+                if (binding.hidden or binding.keys.len == 0) continue;
+                if (n == out.len) break;
+                out[n] = .{ .keys = binding.keys, .description = binding.description, .group = binding.group };
+                n += 1;
+            }
+            return out[0..n];
+        }
+
+        /// Fills `out` with the actions for `CommandPalette`. The `id` of
+        /// each is the number of its enum value.
+        pub fn commands(self: Self, out: []Command) []const Command {
+            var n: usize = 0;
+            for (self.bindings) |binding| {
+                if (binding.hidden or binding.description.len == 0) continue;
+                if (n == out.len) break;
+                out[n] = .{
+                    .id = @intFromEnum(binding.action),
+                    .name = binding.description,
+                    .key = if (binding.keys.len > 0) binding.keys[0] else "",
+                    .group = binding.group,
+                };
+                n += 1;
+            }
+            return out[0..n];
+        }
     };
 }
 
@@ -209,6 +242,16 @@ test "hints skip hidden bindings and stop when full" {
     try testing.expectEqual(2, all.len);
     try testing.expectEqualStrings("q", all[0].key);
     try testing.expectEqual(1, sample.hints(storage[0..1]).len);
+}
+
+test "help and commands come from the same table" {
+    var items: [4]HelpItem = undefined;
+    try testing.expectEqual(2, sample.help(&items).len);
+    var list: [4]Command = undefined;
+    const all = sample.commands(&list);
+    try testing.expectEqual(2, all.len);
+    try testing.expectEqual(SampleAction.save, @as(SampleAction, @enumFromInt(all[1].id)));
+    try testing.expectEqualStrings("ctrl+s", all[1].key);
 }
 
 test "a key's name reads back as the same key" {
