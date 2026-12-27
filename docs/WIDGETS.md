@@ -50,3 +50,9 @@ Every built-in widget. The pictures are made from the widgets by `tools/widget_s
 | `Histogram` | `Heatmap` | `BoxPlot` | `CandlestickChart` |
 | ![PieChart](screenshots/pie_chart.png) | ![RadarChart](screenshots/radar_chart.png) | ![Treemap](screenshots/treemap.png) | ![DialGauge](screenshots/dial_gauge.png) |
 | `PieChart` | `RadarChart` | `Treemap` | `DialGauge` |
+| ![Calendar](screenshots/calendar.png) | ![DatePicker](screenshots/date_picker.png) | ![TimePicker](screenshots/time_picker.png) | ![DateRangePicker](screenshots/date_range_picker.png) |
+| `Calendar` | `DatePicker` | `TimePicker` | `DateRangePicker` |
+| ![Agenda](screenshots/agenda.png) | ![Clock](screenshots/clock.png) | ![PathInput](screenshots/path_input.png) | ![FileBrowser](screenshots/file_browser.png) |
+| `Agenda` | `Clock` | `PathInput` | `FileBrowser` |
+| ![Image](screenshots/image.png) | ![QrCode](screenshots/qr_code.png) | | |
+| `Image` | `QrCode` | | |

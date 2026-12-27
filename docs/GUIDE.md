@@ -58,6 +58,14 @@ Declare a `Msg` type on the model to get messages. `update` then takes `EventOf(
 
 `Prompt` draws a command line around a `TextInput`. `Prompt.complete` picks the suggestion.
 
+## Dates and files
+
+`Date` is a day without a time. `Date.fromTimestamp` makes one from the seconds since 1970, in UTC, so add the offset of your zone first. `DatePicker` draws in two parts, as `Select` does.
+
+`FileBrowser` works in memory that you give it. After a key, `takePicked` returns the file that was chosen. `PathInput` completes with Tab, and leaves the key alone when there is nothing to complete.
+
+`Clock.advance` takes the time since the last tick. `QrCode.init` works out the code, so keep the result instead of making it on every frame.
+
 ## Reading
 
 `Markdown`, `CodeView`, `DiffView`, `JsonView`, `HexView`, `LogView` and `Pager` are for reading. `diff.unified` compares two texts for `DiffView`. `syntax.Language` is the interface to add a language of your own.

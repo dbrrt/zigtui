@@ -46,6 +46,11 @@ Worth knowing before you build on this. A change that closes a gap removes it he
 - `DataGrid` edits the text of a cell, up to 512 bytes. It has no undo of saved cells.
 - A cell has room for two colors, so where three areas of an `AreaChart` meet in one, the lowest edge is left out. Braille lines of different series that share a cell take the color of the last.
 - Charts are not interactive, except that `Treemap` has a selection. `CandlestickChart` looks back with `skip`.
+- `Date` has no time zones, and `DatePicker` types dates as year, month and day only.
+- `Agenda` shows 128 entries, and an entry ends at midnight.
+- `PathInput` and `FileBrowser` read a folder while handling the key. On a slow drive that holds up the app. `~` is not expanded. `PathInput` offers up to 128 names.
+- `Image` takes pixels, not image files, and draws two of them per cell. There is no kitty or sixel output.
+- `QrCode` makes versions 1 to 10, for up to 271 bytes.
 - The hex code in `ColorPicker` is typed as a whole, not edited in place.
 
 ## Testing

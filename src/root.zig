@@ -213,11 +213,26 @@ pub const RadarAxis = widget.RadarAxis;
 pub const Treemap = widget.Treemap;
 pub const TreemapItem = widget.TreemapItem;
 pub const DialGauge = widget.DialGauge;
+pub const Calendar = widget.Calendar;
+pub const DatePicker = widget.DatePicker;
+pub const TimePicker = widget.TimePicker;
+pub const DateRangePicker = widget.DateRangePicker;
+pub const Agenda = widget.Agenda;
+pub const AgendaEntry = widget.AgendaEntry;
+pub const Clock = widget.Clock;
+pub const PathInput = widget.PathInput;
+pub const FileBrowser = widget.FileBrowser;
+pub const FileEntry = widget.FileEntry;
+pub const Image = widget.Image;
+pub const QrCode = widget.QrCode;
 
 // Focus management for forms
 pub const focus = @import("focus.zig");
 pub const filter = @import("filter.zig");
 pub const format = @import("format.zig");
+pub const date = @import("date.zig");
+pub const Date = date.Date;
+pub const Weekday = date.Weekday;
 pub const bars = @import("bars.zig");
 pub const Focus = focus.Focus;
 pub const Filter = filter.Filter;
