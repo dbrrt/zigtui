@@ -81,6 +81,9 @@ pub fn CmdOf(comptime Msg: type) type {
         pause,
         /// Put this text on the clipboard, if the terminal allows it.
         copy: []const u8,
+        /// Put this text above the frame, where it stays in the scrollback.
+        /// Only with `RunOptions.inline_rows`.
+        print: []const u8,
         /// Call `update` again with this message.
         message: Msg,
         /// Send a message after a delay.
@@ -107,6 +110,7 @@ pub fn CmdOf(comptime Msg: type) type {
             quit,
             pause,
             copy: []const u8,
+            print: []const u8,
             message: Msg,
             after: if (has_messages) After else noreturn,
             task: if (has_messages) TaskOf(Msg) else noreturn,
@@ -160,6 +164,7 @@ pub fn CmdOf(comptime Msg: type) type {
                 .quit => .quit,
                 .pause => .pause,
                 .copy => |v| .{ .copy = v },
+                .print => |v| .{ .print = v },
                 else => null,
             };
         }
@@ -199,6 +204,10 @@ pub const RunOptions = struct {
     /// Send `.mouse` events. Off by default, because it takes over the
     /// terminal's own text selection.
     mouse: bool = false,
+    /// Draw in this many rows of the normal screen, below what is there, and
+    /// leave the last frame behind. For prompts and progress in a command
+    /// line tool. There are no mouse events then.
+    inline_rows: ?u16 = null,
     /// Also report movement with no button held, for hovering. That is a
     /// lot of events. Implies `mouse`.
     mouse_motion: bool = false,
@@ -285,6 +294,7 @@ pub fn Loop(comptime Model: type) type {
                 .quit => self.quit = true,
                 .pause => try host.pause(),
                 .copy => |text| try host.copy(text),
+                .print => |text| try host.print(text),
                 else => unreachable,
             }
         }
@@ -322,12 +332,16 @@ pub fn run(comptime Model: type, model: *Model, options: RunOptions) !void {
     defer terminal.deinit();
     terminal.renderer.colors = options.colors;
     terminal.modes = .{
-        .mouse = options.mouse,
-        .mouse_motion = options.mouse_motion,
+        // Positions count from the top of the screen, and where the rows are
+        // on it is not known.
+        .mouse = options.mouse and options.inline_rows == null,
+        .mouse_motion = options.mouse_motion and options.inline_rows == null,
         .paste = options.paste,
         .focus = options.focus_events,
         .kitty_keys = options.kitty_keys,
     };
+
+    terminal.inline_rows = if (options.inline_rows) |rows| @max(rows, 1) else null;
 
     try terminal.enter();
     // Restore the terminal even when `view`/`update` fail, so the error
@@ -344,13 +358,7 @@ pub fn run(comptime Model: type, model: *Model, options: RunOptions) !void {
     var next_tick = loop.now + options.tick_ms;
     while (!loop.quit) {
         // 1. View: compose the frame and flush the diff.
-        const sz = terminal.size();
-        var frame: Frame = .{
-            .buffer = terminal.frame(),
-            .area = .{ .width = sz.width, .height = sz.height },
-        };
-        model.view(&frame);
-        try terminal.draw(frame.cursor);
+        try drawFrame(Model, model, &terminal);
 
         // 2. Wait for input, a timer, a finished task, a resize or a tick.
         var due = loop.nextDue();
@@ -382,6 +390,18 @@ pub fn run(comptime Model: type, model: *Model, options: RunOptions) !void {
             _ = try loop.dispatch(&host, .tick);
         }
     }
+    // What stays behind has to show how it ended.
+    if (options.inline_rows != null) try drawFrame(Model, model, &terminal);
+}
+
+fn drawFrame(comptime Model: type, model: *Model, terminal: *Terminal) !void {
+    const sz = terminal.size();
+    var frame: Frame = .{
+        .buffer = terminal.frame(),
+        .area = .{ .width = sz.width, .height = sz.height },
+    };
+    model.view(&frame);
+    try terminal.draw(frame.cursor);
 }
 
 fn milliseconds(io: Io) i64 {
@@ -447,6 +467,10 @@ fn Host(comptime Msg: type) type {
 
         pub fn copy(self: *Self, text: []const u8) !void {
             try self.terminal.copy(text);
+        }
+
+        pub fn print(self: *Self, text: []const u8) !void {
+            try self.terminal.print(text);
         }
     };
 }
