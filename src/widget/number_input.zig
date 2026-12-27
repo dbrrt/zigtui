@@ -1,4 +1,7 @@
-//! `NumberInput`: an integer field with bounds, stepping and typing.
+//! `NumberInput`: a number field with bounds, stepping and typing.
+//!
+//! The value is a whole number. With `decimals` it counts the smallest
+//! unit, so 1250 with two decimals reads 12.50 and never rounds.
 
 const std = @import("std");
 const buffer_mod = @import("../buffer.zig");
@@ -9,6 +12,7 @@ const text = @import("../text.zig");
 
 const Buffer = buffer_mod.Buffer;
 const Key = event_mod.Key;
+const MouseEvent = event_mod.MouseEvent;
 const Rect = geometry.Rect;
 const Style = style_mod.Style;
 
@@ -21,6 +25,14 @@ pub const NumberInput = struct {
     style: Style = .{},
     focused_style: Style = Style.default.withReverse(),
     arrow_style: Style = Style.default.withDim(),
+    /// Digits after the decimal point. Typed digits come in from the right,
+    /// as on a cash register.
+    decimals: u8 = 0,
+    decimal_point: []const u8 = ".",
+    /// Goes between groups of three digits, e.g. ",".
+    separator: []const u8 = "",
+    /// Rendered before the number, e.g. "$".
+    prefix: []const u8 = "",
     /// Rendered after the number, e.g. " kg".
     suffix: []const u8 = "",
     /// Draw ▴▾ hints on the right.
@@ -101,20 +113,76 @@ pub const NumberInput = struct {
         }
     }
 
+    /// The number as shown, with its prefix and suffix.
+    pub fn format(self: NumberInput, w: *std.Io.Writer) std.Io.Writer.Error!void {
+        var scratch: [24]u8 = undefined;
+        const digits = std.fmt.bufPrint(&scratch, "{d}", .{@abs(self.value)}) catch unreachable;
+        if (self.value < 0) try w.writeByte('-');
+        try w.writeAll(self.prefix);
+        // Pad so there is a digit before the point.
+        const len = @max(digits.len, @as(usize, self.decimals) + 1);
+        for (0..len) |i| {
+            const after = len - i;
+            if (i > 0 and after == self.decimals) {
+                try w.writeAll(self.decimal_point);
+            } else if (i > 0 and after > self.decimals and (after - self.decimals) % 3 == 0) {
+                try w.writeAll(self.separator);
+            }
+            const pad = len - digits.len;
+            try w.writeByte(if (i < pad) '0' else digits[i - pad]);
+        }
+        try w.writeAll(self.suffix);
+    }
+
+    /// The value as a fraction, 12.5 for 1250 with two decimals.
+    pub fn toFloat(self: NumberInput) f64 {
+        return @as(f64, @floatFromInt(self.value)) / std.math.pow(f64, 10, @floatFromInt(self.decimals));
+    }
+
+    /// A left press on an arrow steps, and so does the wheel. Returns
+    /// whether the event was consumed. `area` is the one passed to `render`.
+    pub fn handleMouse(self: *NumberInput, event: MouseEvent, area: Rect) bool {
+        if (event.row != area.y or !area.contains(event.position())) return false;
+        switch (event.action) {
+            .scroll_up => self.increment(),
+            .scroll_down => self.decrement(),
+            .press => {
+                if (event.button != .left) return false;
+                var scratch: [128]u8 = undefined;
+                if (!self.fitsArrows(self.shown(&scratch), area)) return false;
+                if (event.col == area.right() - 2) {
+                    self.increment();
+                } else if (event.col == area.right() - 1) {
+                    self.decrement();
+                } else return false;
+            },
+            else => return false,
+        }
+        return true;
+    }
+
+    fn shown(self: NumberInput, scratch: []u8) []const u8 {
+        var w: std.Io.Writer = .fixed(scratch);
+        // Only a very long prefix or suffix is cut.
+        self.format(&w) catch {};
+        return w.buffered();
+    }
+
+    fn fitsArrows(self: NumberInput, number: []const u8, area: Rect) bool {
+        return self.show_arrows and area.width >= text.width(number) - text.width(self.suffix) + 3;
+    }
+
     pub fn render(self: NumberInput, area: Rect, buf: *Buffer) void {
         if (area.isEmpty()) return;
         const st = if (self.focused) self.focused_style else self.style;
         buf.fill(.init(area.x, area.y, area.width, 1), " ", st);
 
-        var scratch: [24]u8 = undefined;
-        const digits = std.fmt.bufPrint(&scratch, "{d}", .{self.value}) catch "?";
-
-        var x = buf.setString(area.x, area.y, digits, area.width, st);
-        if (self.suffix.len > 0)
-            x = buf.setString(x, area.y, self.suffix, area.right() -| x, st);
+        var scratch: [128]u8 = undefined;
+        const number = self.shown(&scratch);
+        _ = buf.setString(area.x, area.y, number, area.width, st);
 
         // Arrows sit at the right edge and only when they fit.
-        if (self.show_arrows and area.width >= text.width(digits) + 3) {
+        if (self.fitsArrows(number, area)) {
             const up = if (self.value < self.max) "▴" else " ";
             const down = if (self.value > self.min) "▾" else " ";
             _ = buf.setString(area.right() - 2, area.y, up, 1, self.arrow_style);
@@ -206,4 +274,34 @@ test "arrows hide at the bounds" {
     // Nothing below the minimum, so no down arrow.
     try testing.expectEqualStrings("▴", buf.getCell(6, 0).bytes());
     try testing.expectEqualStrings(" ", buf.getCell(7, 0).bytes());
+}
+
+test "decimals, groups and a prefix" {
+    var price: NumberInput = .{ .value = 1234567, .min = -9_999_999, .max = 9_999_999, .decimals = 2, .separator = ",", .prefix = "$", .show_arrows = false };
+    const expectRender = @import("../testing.zig").expectRender;
+    try expectRender(testing.allocator, 12, 1, price, "$12,345.67");
+    price.value = -5;
+    try expectRender(testing.allocator, 12, 1, price, "-$0.05");
+    price.decimals = 0;
+    price.value = 999;
+    try expectRender(testing.allocator, 12, 1, price, "$999");
+    price.value = 1000;
+    try expectRender(testing.allocator, 12, 1, price, "$1,000");
+    price.min = std.math.minInt(i64);
+    price.set(std.math.minInt(i64));
+    try expectRender(testing.allocator, 30, 1, price, "-$9,223,372,036,854,775,808");
+    price.value = 1250;
+    price.decimals = 2;
+    try testing.expectEqual(12.5, price.toFloat());
+}
+
+test "clicking the arrows and turning the wheel step" {
+    var n: NumberInput = .{ .value = 5 };
+    const area: Rect = .init(0, 0, 8, 1);
+    try testing.expect(n.handleMouse(.{ .col = 6, .row = 0, .button = .left, .action = .press }, area));
+    try testing.expectEqual(6, n.value);
+    try testing.expect(n.handleMouse(.{ .col = 7, .row = 0, .button = .left, .action = .press }, area));
+    try testing.expect(n.handleMouse(.{ .col = 1, .row = 0, .button = .none, .action = .scroll_down }, area));
+    try testing.expectEqual(4, n.value);
+    try testing.expect(!n.handleMouse(.{ .col = 1, .row = 0, .button = .left, .action = .press }, area));
 }

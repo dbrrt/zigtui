@@ -4,9 +4,22 @@
 //! whether it consumed the key so the caller can fall through to its own
 //! bindings. `cursorPosition` tells the runtime where to park the
 //! terminal cursor.
+//!
+//! Shift with a moving key selects, as does dragging the mouse. Ctrl or Alt
+//! with Left and Right goes by word. Ctrl-Z and Ctrl-Y undo and redo.
+//! Ctrl-C and Ctrl-X keep the selection for Ctrl-V, and `takeCopied` hands
+//! it to the terminal:
+//!
+//! ```zig
+//! if (try self.name.handleKey(key)) {
+//!     if (self.name.takeCopied()) |text| return .{ .copy = text };
+//!     return .none;
+//! }
+//! ```
 
 const std = @import("std");
 const buffer_mod = @import("../buffer.zig");
+const edit = @import("../edit.zig");
 const event_mod = @import("../event.zig");
 const geometry = @import("../geometry.zig");
 const style_mod = @import("../style.zig");
@@ -14,6 +27,7 @@ const txt = @import("../text.zig");
 
 const Buffer = buffer_mod.Buffer;
 const Key = event_mod.Key;
+const MouseEvent = event_mod.MouseEvent;
 const Position = geometry.Position;
 const Rect = geometry.Rect;
 const Style = style_mod.Style;
@@ -36,6 +50,18 @@ pub const TextInput = struct {
     mask: ?u21 = null,
     /// Rejects insertions beyond this many bytes when set.
     max_len: ?usize = null,
+    /// Other end of the selection, or null for none.
+    anchor: ?usize = null,
+    selection_style: Style = Style.default.withReverse(),
+    /// Earlier entries, oldest first. Up and Down go through them.
+    entries: []const []const u8 = &.{},
+    recalled: ?usize = null,
+    /// What was typed before going to an earlier entry.
+    draft: std.ArrayList(u8) = .empty,
+    history: edit.History = .{},
+    clipboard: std.ArrayList(u8) = .empty,
+    copied: bool = false,
+    dragging: bool = false,
 
     pub fn init(allocator: std.mem.Allocator) TextInput {
         return .{ .allocator = allocator };
@@ -48,6 +74,9 @@ pub const TextInput = struct {
 
     pub fn deinit(self: *TextInput) void {
         self.value.deinit(self.allocator);
+        self.draft.deinit(self.allocator);
+        self.clipboard.deinit(self.allocator);
+        self.history.deinit(self.allocator);
         self.* = undefined;
     }
 
@@ -55,101 +84,148 @@ pub const TextInput = struct {
         return self.value.items;
     }
 
+    /// Replaces the text. This cannot be undone.
     pub fn setText(self: *TextInput, new_text: []const u8) !void {
-        self.value.clearRetainingCapacity();
-        try self.value.appendSlice(self.allocator, new_text);
+        try self.value.ensureTotalCapacity(self.allocator, new_text.len);
+        self.clear();
+        self.value.appendSliceAssumeCapacity(new_text);
         self.cursor = self.value.items.len;
     }
 
     pub fn clear(self: *TextInput) void {
         self.value.clearRetainingCapacity();
+        self.history.clear(self.allocator);
         self.cursor = 0;
         self.offset = 0;
+        self.anchor = null;
+        self.recalled = null;
+    }
+
+    /// The selected text, empty when nothing is selected.
+    pub fn selected(self: *const TextInput) []const u8 {
+        const range = edit.selection(self) orelse return "";
+        return self.value.items[range.start..range.end];
+    }
+
+    pub fn selectAll(self: *TextInput) void {
+        self.anchor = 0;
+        self.cursor = self.value.items.len;
+    }
+
+    /// Text that was just copied or cut, once. Valid until the next key.
+    pub fn takeCopied(self: *TextInput) ?[]const u8 {
+        defer self.copied = false;
+        return if (self.copied) self.clipboard.items else null;
+    }
+
+    /// Inserts text from a `.paste` event. Line breaks become spaces, and
+    /// what goes over `max_len` is left out.
+    pub fn paste(self: *TextInput, pasted: []const u8) !void {
+        const line = try self.allocator.dupe(u8, pasted);
+        defer self.allocator.free(line);
+        std.mem.replaceScalar(u8, line, '\n', ' ');
+        std.mem.replaceScalar(u8, line, '\t', ' ');
+        var fits = line;
+        if (self.max_len) |limit| {
+            const room = limit -| (self.value.items.len - self.selected().len);
+            if (fits.len > room) fits = fits[0..clusterStart(fits, room)];
+        }
+        self.history.sealed = true;
+        if (fits.len > 0) try edit.insert(self, fits);
+        self.history.sealed = true;
+    }
+
+    /// The last cluster boundary at or before `index`.
+    fn clusterStart(bytes: []const u8, index: usize) usize {
+        var end: usize = 0;
+        var it = txt.graphemes(bytes);
+        while (it.next()) |g| {
+            if (g.offset + g.bytes.len > index) break;
+            end = g.offset + g.bytes.len;
+        }
+        return end;
     }
 
     /// Handles one key. Returns true if the key was consumed, so callers
     /// can pass unhandled keys (Enter, Tab, Escape) to their own logic.
     pub fn handleKey(self: *TextInput, key: Key) !bool {
         if (!self.focused) return false;
+        self.copied = false;
 
         switch (key.code) {
-            .char => |cp| {
-                // Ctrl-chords are editing commands, not text.
-                if (key.mods.ctrl) return switch (cp) {
-                    'a' => {
-                        self.cursor = 0;
-                        return true;
-                    },
-                    'e' => {
-                        self.cursor = self.value.items.len;
-                        return true;
-                    },
-                    'u' => {
-                        // Delete to start of line.
-                        self.value.replaceRangeAssumeCapacity(0, self.cursor, "");
-                        self.cursor = 0;
-                        return true;
-                    },
-                    'k' => {
-                        self.value.shrinkRetainingCapacity(self.cursor);
-                        return true;
-                    },
-                    'w' => {
-                        self.deleteWordBefore();
-                        return true;
-                    },
-                    else => false,
-                };
-                if (key.mods.alt) return false;
-
+            .char => |cp| if (!key.mods.ctrl and !key.mods.alt) {
                 var encoded: [4]u8 = undefined;
                 const n = std.unicode.utf8Encode(cp, &encoded) catch return false;
                 if (self.max_len) |limit| {
-                    if (self.value.items.len + n > limit) return true;
+                    if (self.value.items.len - self.selected().len + n > limit) return true;
                 }
-                try self.value.insertSlice(self.allocator, self.cursor, encoded[0..n]);
-                self.cursor += n;
+                try edit.insert(self, encoded[0..n]);
                 return true;
             },
-            .backspace => {
-                if (self.cursor == 0) return true;
-                const prev = txt.prevBoundary(self.value.items, self.cursor);
-                self.value.replaceRangeAssumeCapacity(prev, self.cursor - prev, "");
-                self.cursor = prev;
-                return true;
-            },
-            .delete => {
-                if (self.cursor >= self.value.items.len) return true;
-                const next = txt.nextBoundary(self.value.items, self.cursor);
-                self.value.replaceRangeAssumeCapacity(self.cursor, next - self.cursor, "");
-                return true;
-            },
-            .left => {
-                self.cursor = txt.prevBoundary(self.value.items, self.cursor);
-                return true;
-            },
-            .right => {
-                self.cursor = txt.nextBoundary(self.value.items, self.cursor);
-                return true;
-            },
-            .home => {
-                self.cursor = 0;
-                return true;
-            },
-            .end => {
-                self.cursor = self.value.items.len;
-                return true;
-            },
-            else => return false,
+            .up => return self.recall(true),
+            .down => return self.recall(false),
+            else => {},
         }
+        if (key.matches('v', .{ .ctrl = true })) {
+            // `paste` may not read from the list it could be growing.
+            if (self.clipboard.items.len == 0) return false;
+            try self.paste(self.clipboard.items);
+            return true;
+        }
+        const consumed = try edit.handleKey(self, key, self.mask != null);
+        self.copied = consumed and key.mods.ctrl and key.code == .char and
+            (key.code.char == 'c' or key.code.char == 'x');
+        return consumed;
     }
 
-    fn deleteWordBefore(self: *TextInput) void {
-        var i = self.cursor;
-        while (i > 0 and self.value.items[i - 1] == ' ') i -= 1;
-        while (i > 0 and self.value.items[i - 1] != ' ') i -= 1;
-        self.value.replaceRangeAssumeCapacity(i, self.cursor - i, "");
-        self.cursor = i;
+    fn recall(self: *TextInput, back: bool) !bool {
+        if (self.entries.len == 0) return false;
+        const at = @min(self.recalled orelse self.entries.len, self.entries.len);
+        if (back) {
+            if (at == 0) return true;
+            if (at == self.entries.len) {
+                self.draft.clearRetainingCapacity();
+                try self.draft.appendSlice(self.allocator, self.value.items);
+            }
+            try self.setText(self.entries[at - 1]);
+            self.recalled = at - 1;
+        } else {
+            if (at == self.entries.len) return true;
+            const last = at + 1 == self.entries.len;
+            try self.setText(if (last) self.draft.items else self.entries[at + 1]);
+            self.recalled = if (last) null else at + 1;
+        }
+        return true;
+    }
+
+    /// A left press moves the cursor and a drag selects. Returns whether the
+    /// event was consumed. `area` is the one passed to `render`.
+    pub fn handleMouse(self: *TextInput, event: MouseEvent, area: Rect) bool {
+        if (event.isLeft(.press) and area.contains(event.position())) {
+            edit.moveTo(self, self.indexAt(area, event.col), event.mods.shift);
+            self.dragging = true;
+            return true;
+        }
+        if (!self.dragging) return false;
+        if (event.isLeft(.drag)) {
+            edit.moveTo(self, self.indexAt(area, event.col), true);
+            return true;
+        }
+        self.dragging = false;
+        return event.isLeft(.release);
+    }
+
+    fn indexAt(self: *const TextInput, area: Rect, x: u16) usize {
+        // Dragging past the left edge scrolls back one column at a time.
+        if (x < area.x) return txt.prevBoundary(self.value.items, self.cursor);
+        const target = self.offset +| (x - area.x);
+        var col: u16 = 0;
+        var it = txt.graphemes(self.value.items);
+        while (it.next()) |g| {
+            col +|= if (self.mask) |mask| txt.charWidth(mask) else g.width;
+            if (col > target) return g.offset;
+        }
+        return self.value.items.len;
     }
 
     /// Columns from the start of the value to the cursor. A masked
@@ -208,10 +284,13 @@ pub const TextInput = struct {
         }
 
         // Walk characters, skipping those scrolled off to the left.
+        const range = if (self.focused) edit.selection(&self) else null;
         var col: u16 = 0;
         var x = area.x;
         var it = txt.graphemes(self.value.items);
         while (it.next()) |c| {
+            const in_selection = if (range) |r| c.offset >= r.start and c.offset < r.end else false;
+            const st = if (in_selection) self.selection_style.over(self.style) else self.style;
             const w: u16 = if (self.mask) |m| txt.charWidth(m) else c.width;
             if (w == 0) continue;
             if (col + w <= self.offset) {
@@ -220,7 +299,7 @@ pub const TextInput = struct {
             }
             if (x >= area.right()) break;
             if (w == 2 and x + 1 >= area.right()) break;
-            x += buf.setCell(x, area.y, if (mask_slice.len > 0) mask_slice else c.bytes, self.style);
+            x += buf.setCell(x, area.y, if (mask_slice.len > 0) mask_slice else c.bytes, st);
             col += w;
         }
     }
@@ -374,4 +453,108 @@ test "the cursor tracks mask width, not character width" {
 
     const pos = input.cursorPosition(.init(0, 0, 10, 1)).?;
     try testing.expectEqual(@as(u16, 2), pos.x);
+}
+
+const ctrl: Key.Mods = .{ .ctrl = true };
+const shift: Key.Mods = .{ .shift = true };
+
+test "selecting, copying and typing over" {
+    var input = TextInput.init(testing.allocator);
+    defer input.deinit();
+    try input.setText("one two");
+    for (0..3) |_| _ = try input.handleKey(.{ .code = .left, .mods = shift });
+    try testing.expectEqualStrings("two", input.selected());
+    try testing.expect(try input.handleKey(.{ .code = .{ .char = 'c' }, .mods = ctrl }));
+    try testing.expectEqualStrings("two", input.takeCopied().?);
+    try testing.expectEqual(null, input.takeCopied());
+
+    _ = try input.handleKey(charKey('X'));
+    try testing.expectEqualStrings("one X", input.text());
+    try testing.expect(try input.handleKey(.{ .code = .{ .char = 'v' }, .mods = ctrl }));
+    try testing.expectEqualStrings("one Xtwo", input.text());
+    // Nothing selected, so the app may use it to quit.
+    try testing.expect(!try input.handleKey(.{ .code = .{ .char = 'c' }, .mods = ctrl }));
+
+    _ = try input.handleKey(.{ .code = .left, .mods = ctrl });
+    try testing.expectEqual(4, input.cursor);
+    _ = try input.handleKey(.{ .code = .delete, .mods = ctrl });
+    try testing.expectEqualStrings("one ", input.text());
+}
+
+test "undo goes word by word and redo comes back" {
+    var input = TextInput.init(testing.allocator);
+    defer input.deinit();
+    const undo: Key = .{ .code = .{ .char = 'z' }, .mods = ctrl };
+    const redo: Key = .{ .code = .{ .char = 'y' }, .mods = ctrl };
+    for ("ab cd") |c| _ = try input.handleKey(charKey(c));
+    _ = try input.handleKey(.{ .code = .backspace });
+    _ = try input.handleKey(undo);
+    try testing.expectEqualStrings("ab cd", input.text());
+    _ = try input.handleKey(undo);
+    try testing.expectEqualStrings("ab ", input.text());
+    _ = try input.handleKey(undo);
+    _ = try input.handleKey(undo);
+    try testing.expectEqualStrings("", input.text());
+    for (0..4) |_| _ = try input.handleKey(redo);
+    try testing.expectEqualStrings("ab c", input.text());
+    try testing.expectEqual(4, input.cursor);
+}
+
+test "a pasted text loses its line breaks and stops at max_len" {
+    var input = TextInput.init(testing.allocator);
+    defer input.deinit();
+    input.max_len = 6;
+    try input.setText("[]");
+    input.cursor = 1;
+    try input.paste("a\nbéé");
+    // The second é would not fit whole.
+    try testing.expectEqualStrings("[a b]", input.text()[0..5]);
+    try testing.expectEqual(5, input.text().len);
+}
+
+test "up and down go through earlier entries and back to the draft" {
+    var input = TextInput.init(testing.allocator);
+    defer input.deinit();
+    try testing.expect(!try input.handleKey(.{ .code = .up }));
+    input.entries = &.{ "first", "second" };
+    try input.setText("dra");
+    _ = try input.handleKey(.{ .code = .up });
+    try testing.expectEqualStrings("second", input.text());
+    _ = try input.handleKey(.{ .code = .up });
+    _ = try input.handleKey(.{ .code = .up });
+    try testing.expectEqualStrings("first", input.text());
+    _ = try input.handleKey(.{ .code = .down });
+    _ = try input.handleKey(.{ .code = .down });
+    try testing.expectEqualStrings("dra", input.text());
+}
+
+test "a password is never copied" {
+    var input = TextInput.initPassword(testing.allocator);
+    defer input.deinit();
+    try input.setText("hunter2");
+    input.selectAll();
+    try testing.expect(!try input.handleKey(.{ .code = .{ .char = 'c' }, .mods = ctrl }));
+    try testing.expect(!try input.handleKey(.{ .code = .{ .char = 'x' }, .mods = ctrl }));
+    try testing.expectEqualStrings("hunter2", input.text());
+}
+
+test "dragging selects, on wide characters too" {
+    var input = TextInput.init(testing.allocator);
+    defer input.deinit();
+    try input.setText("a世b");
+    const area: Rect = .init(2, 0, 10, 1);
+    var event: MouseEvent = .{ .col = 3, .row = 0, .button = .left, .action = .press };
+    try testing.expect(input.handleMouse(event, area));
+    event = .{ .col = 40, .row = 7, .button = .left, .action = .drag };
+    try testing.expect(input.handleMouse(event, area));
+    try testing.expectEqualStrings("世b", input.selected());
+
+    var buf = try Buffer.init(testing.allocator, area);
+    defer buf.deinit();
+    input.render(area, &buf);
+    try testing.expect(!buf.getCell(2, 0).style.mods.reverse);
+    try testing.expect(buf.getCell(3, 0).style.mods.reverse);
+    event.action = .release;
+    try testing.expect(input.handleMouse(event, area));
+    try testing.expect(!input.handleMouse(event, area));
 }

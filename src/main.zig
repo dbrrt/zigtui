@@ -25,19 +25,7 @@ const covers = [_]u64{ 2, 5, 9, 14, 22, 30, 27, 19, 12, 25, 34, 41, 38, 26, 15, 
 const Tab = enum(usize) { menu = 0, stock = 1, order = 2, stats = 3, setup = 4, form = 5 };
 
 /// Field order for the form tab's focus ring.
-const FormField = enum(usize) {
-    name = 0,
-    password = 1,
-    table = 2,
-    guests = 3,
-    tip = 4,
-    seating = 5,
-    newsletter = 6,
-    submit = 7,
-    reset = 8,
-
-    const count = 9;
-};
+const FormField = enum { name, password, table, guests, tip, seating, newsletter, submit, reset };
 
 const Model = struct {
     tabs: zui.Tabs = .{ .titles = &.{ "Menu", "Stock", "Order", "Stats", "Setup", "Form" } },
@@ -56,6 +44,7 @@ const Model = struct {
     status: []const u8 = "",
 
     // Where the last frame drew things, for the mouse.
+    screen: zui.Rect = .{},
     tabs_area: zui.Rect = .{},
     body_area: zui.Rect = .{},
     /// Scroll to the selection on the next frame. Not on every frame, or
@@ -90,7 +79,7 @@ const Model = struct {
 
     // Form tab. `focus` owns which field is active; each widget's own
     // `focused` flag is synced from it before keys are dispatched.
-    focus: zui.Focus = .init(FormField.count),
+    focus: zui.FocusOf(FormField) = .{},
     name: zui.TextInput,
     password: zui.TextInput,
     table_select: zui.Select = .{
@@ -147,15 +136,15 @@ const Model = struct {
 
     /// Pushes the focus ring's index out to each widget's own flag.
     fn syncFormFocus(self: *Model) void {
-        self.name.focused = self.focus.isAt(@intFromEnum(FormField.name));
-        self.password.focused = self.focus.isAt(@intFromEnum(FormField.password));
-        self.table_select.focused = self.focus.isAt(@intFromEnum(FormField.table));
-        self.guests.focused = self.focus.isAt(@intFromEnum(FormField.guests));
-        self.tip.focused = self.focus.isAt(@intFromEnum(FormField.tip));
-        self.seating.focused = self.focus.isAt(@intFromEnum(FormField.seating));
-        self.newsletter.focused = self.focus.isAt(@intFromEnum(FormField.newsletter));
-        self.submit.focused = self.focus.isAt(@intFromEnum(FormField.submit));
-        self.reset_button.focused = self.focus.isAt(@intFromEnum(FormField.reset));
+        self.name.focused = self.focus.isAt(.name);
+        self.password.focused = self.focus.isAt(.password);
+        self.table_select.focused = self.focus.isAt(.table);
+        self.guests.focused = self.focus.isAt(.guests);
+        self.tip.focused = self.focus.isAt(.tip);
+        self.seating.focused = self.focus.isAt(.seating);
+        self.newsletter.focused = self.focus.isAt(.newsletter);
+        self.submit.focused = self.focus.isAt(.submit);
+        self.reset_button.focused = self.focus.isAt(.reset);
     }
 
     fn currentTab(self: *const Model) Tab {
@@ -169,6 +158,7 @@ const Model = struct {
             else => {},
             .key => |key| return self.onKey(key),
             .mouse => |mouse| self.onMouse(mouse),
+            .paste => |text| self.onPaste(text),
             .resize => self.follow = true,
         }
         return .none;
@@ -260,9 +250,50 @@ const Model = struct {
             .menu => self.list.handleMouse(mouse, self.body_area),
             .stock => self.table.handleMouse(mouse, self.body_area),
             .setup => self.tree.handleMouse(mouse, self.body_area),
-            else => false,
+            .order => self.input.handleMouse(mouse, self.body_area),
+            .form => self.onFormMouse(mouse),
+            .stats => false,
         };
         self.table.applySort(&self.stock_order);
+    }
+
+    fn onPaste(self: *Model, text: []const u8) void {
+        const input = switch (self.currentTab()) {
+            .order => &self.input,
+            .form => switch (self.focus.current) {
+                .name => &self.name,
+                .password => &self.password,
+                else => return,
+            },
+            else => return,
+        };
+        input.paste(text) catch {
+            self.status = "Out of memory";
+        };
+    }
+
+    fn onFormMouse(self: *Model, mouse: zui.MouseEvent) bool {
+        // An open dropdown gets everything first.
+        if (self.table_select.open) return self.table_select.handleMouse(
+            mouse,
+            self.select_area,
+            self.table_select.popupArea(self.select_area, self.screen),
+        );
+        _ = self.focus.handleMouse(mouse);
+        self.syncFormFocus();
+        const area = self.focus.areas.get(self.focus.current);
+        switch (self.focus.current) {
+            .name => return self.name.handleMouse(mouse, area),
+            .password => return self.password.handleMouse(mouse, area),
+            .table => return self.table_select.handleMouse(mouse, area, .{}),
+            .guests => return self.guests.handleMouse(mouse, area),
+            .tip => return self.tip.handleMouse(mouse, area),
+            .seating => return self.seating.handleMouse(mouse, area),
+            .newsletter => return self.newsletter.handleMouse(mouse, area),
+            .submit => if (self.submit.handleMouse(mouse, area)) self.submitForm() else return false,
+            .reset => if (self.reset_button.handleMouse(mouse, area)) self.resetForm() else return false,
+        }
+        return true;
     }
 
     fn onSetupKey(self: *Model, key: zui.Key) void {
@@ -298,7 +329,7 @@ const Model = struct {
     }
 
     fn dispatchToField(self: *Model, key: zui.Key) bool {
-        return switch (@as(FormField, @enumFromInt(self.focus.index))) {
+        return switch (self.focus.current) {
             .name => self.name.handleKey(key) catch false,
             .password => self.password.handleKey(key) catch false,
             .table => self.table_select.handleKey(key),
@@ -344,7 +375,7 @@ const Model = struct {
         self.newsletter.on = false;
         self.name_error = null;
         self.password_error = null;
-        self.focus.set(0);
+        self.focus.set(.name);
         self.status = "Form reset";
     }
 
@@ -386,6 +417,8 @@ const Model = struct {
             .{ .length = 1 }, // key hints
         }, .{});
 
+        self.screen = frame.area;
+        self.focus.areas = .initFill(.{});
         self.tabs_area = rows[0];
         self.tabs.render(rows[0], buf);
         self.renderBody(rows[1], frame);
@@ -484,6 +517,7 @@ const Model = struct {
         field_block.render(parts[0], buf);
         const field = field_block.innerArea(parts[0]);
 
+        self.body_area = field;
         self.input.placeholder = "what would you like?";
         self.input.scrollToCursor(field.width);
         self.input.render(field, buf);
@@ -596,7 +630,7 @@ const Model = struct {
             .label_width = label_width,
             .error_message = self.name_error,
         };
-        y = self.placeTextField(&self.name, name_field, inner, y, "your name", frame);
+        y = self.placeTextField(.name, &self.name, name_field, inner, y, "your name", frame);
 
         const password_field = zui.Field{
             .label = "Password",
@@ -604,7 +638,7 @@ const Model = struct {
             .label_width = label_width,
             .error_message = self.password_error,
         };
-        y = self.placeTextField(&self.password, password_field, inner, y, "min 6 chars", frame);
+        y = self.placeTextField(.password, &self.password, password_field, inner, y, "min 6 chars", frame);
 
         // Dropdown: remember where it landed so the popup can float over
         // the rest of the frame later.
@@ -614,29 +648,32 @@ const Model = struct {
             if (slot.bottom() > inner.bottom()) return;
             field.render(slot, buf);
             self.select_area = field.inputArea(slot);
+            self.focus.place(.table, self.select_area);
             self.table_select.render(self.select_area, buf);
             y += field.height();
         }
 
-        y = placeSimple(zui.Field{ .label = "Guests", .label_width = label_width }, self.guests, inner, y, buf);
-        y = placeSimple(zui.Field{ .label = "Tip", .label_width = label_width }, self.tip, inner, y, buf);
-        y = placeSimple(zui.Field{ .label = "Seating", .label_width = label_width }, self.seating, inner, y, buf);
-        y = placeSimple(zui.Field{ .label = "News", .label_width = label_width }, self.newsletter, inner, y, buf);
+        y = self.placeSimple(.guests, zui.Field{ .label = "Guests", .label_width = label_width }, self.guests, inner, y, buf);
+        y = self.placeSimple(.tip, zui.Field{ .label = "Tip", .label_width = label_width }, self.tip, inner, y, buf);
+        y = self.placeSimple(.seating, zui.Field{ .label = "Seating", .label_width = label_width }, self.seating, inner, y, buf);
+        y = self.placeSimple(.newsletter, zui.Field{ .label = "News", .label_width = label_width }, self.newsletter, inner, y, buf);
 
         // Buttons on the last row of the panel.
         y += 1;
         if (y >= inner.bottom()) return;
         const button_y = @min(y, inner.bottom() - 1);
-        self.submit.render(.init(inner.x + label_width + 1, button_y, self.submit.width(), 1), buf);
-        self.reset_button.render(
-            .init(inner.x + label_width + 2 + self.submit.width(), button_y, self.reset_button.width(), 1),
-            buf,
-        );
+        const submit: zui.Rect = .init(inner.x + label_width + 1, button_y, self.submit.width(), 1);
+        const reset: zui.Rect = .init(submit.right() + 1, button_y, self.reset_button.width(), 1);
+        self.focus.place(.submit, submit);
+        self.focus.place(.reset, reset);
+        self.submit.render(submit, buf);
+        self.reset_button.render(reset, buf);
     }
 
     /// Places a text field and parks the cursor in it when focused.
     fn placeTextField(
         self: *Model,
+        id: FormField,
         input: *zui.TextInput,
         field: zui.Field,
         inner: zui.Rect,
@@ -644,11 +681,11 @@ const Model = struct {
         placeholder: []const u8,
         frame: *zui.Frame,
     ) u16 {
-        _ = self;
         const slot = zui.Rect.init(inner.x, y, inner.width, field.height());
         if (slot.bottom() > inner.bottom()) return y;
         field.render(slot, frame.buffer);
         const area = field.inputArea(slot);
+        self.focus.place(id, area);
         input.placeholder = placeholder;
         input.scrollToCursor(area.width);
         input.render(area, frame.buffer);
@@ -657,11 +694,13 @@ const Model = struct {
     }
 
     /// Places a widget that needs no cursor or scrolling.
-    fn placeSimple(field: zui.Field, widget: anytype, inner: zui.Rect, y: u16, buf: *zui.Buffer) u16 {
+    fn placeSimple(self: *Model, id: FormField, field: zui.Field, widget: anytype, inner: zui.Rect, y: u16, buf: *zui.Buffer) u16 {
         const slot = zui.Rect.init(inner.x, y, inner.width, field.height());
         if (slot.bottom() > inner.bottom()) return y;
         field.render(slot, buf);
-        widget.render(field.inputArea(slot), buf);
+        const area = field.inputArea(slot);
+        self.focus.place(id, area);
+        widget.render(area, buf);
         return y + field.height();
     }
 
@@ -689,6 +728,7 @@ pub fn main(init: std.process.Init) !void {
     var model = Model.init(allocator);
     try zui.run(Model, &model, .{
         .mouse = true,
+        .paste = true,
         .allocator = allocator,
         .io = init.io,
         .colors = .detect(init.environ_map),
@@ -709,11 +749,11 @@ fn screenshot(allocator: std.mem.Allocator, io: std.Io, tab_name: []const u8) !v
         model.askToQuit();
     } else if (std.mem.eql(u8, tab_name, "form-errors")) {
         model.tabs.selected = @intFromEnum(Tab.form);
-        model.focus.set(@intFromEnum(FormField.submit));
+        model.focus.set(.submit);
         model.submitForm();
     } else if (std.mem.eql(u8, tab_name, "form-open")) {
         model.tabs.selected = @intFromEnum(Tab.form);
-        model.focus.set(@intFromEnum(FormField.table));
+        model.focus.set(.table);
         model.syncFormFocus();
         model.table_select.openPopup();
     } else {
@@ -1064,7 +1104,7 @@ test "submitting an incomplete form reports errors" {
     defer h.deinit();
 
     model.tabs.selected = @intFromEnum(Tab.form);
-    model.focus.set(@intFromEnum(FormField.submit));
+    model.focus.set(.submit);
     try h.send("\r");
 
     try testing.expect(model.name_error != null);
@@ -1084,7 +1124,7 @@ test "a valid form submits cleanly" {
     model.tabs.selected = @intFromEnum(Tab.form);
     try h.send("Ada"); // name
     try h.send("\tlongenough"); // password
-    model.focus.set(@intFromEnum(FormField.submit));
+    model.focus.set(.submit);
     try h.send("\r");
 
     try testing.expect(model.name_error == null);
@@ -1100,7 +1140,7 @@ test "the dropdown opens, picks a table and closes" {
     defer h.deinit();
 
     model.tabs.selected = @intFromEnum(Tab.form);
-    model.focus.set(@intFromEnum(FormField.table));
+    model.focus.set(.table);
     try h.expectVisible("choose...");
 
     try h.send("\r"); // open
@@ -1122,12 +1162,12 @@ test "the number and slider fields step with the arrow keys" {
     defer h.deinit();
 
     model.tabs.selected = @intFromEnum(Tab.form);
-    model.focus.set(@intFromEnum(FormField.guests));
+    model.focus.set(.guests);
     _ = h.press(.up);
     _ = h.press(.up);
     try testing.expectEqual(@as(i64, 4), model.guests.value);
 
-    model.focus.set(@intFromEnum(FormField.tip));
+    model.focus.set(.tip);
     _ = h.press(.right);
     try testing.expectEqual(@as(i64, 11), model.tip.value);
     _ = h.press(.home);
@@ -1142,12 +1182,12 @@ test "the seating radio and newsletter switch respond to their keys" {
     defer h.deinit();
 
     model.tabs.selected = @intFromEnum(Tab.form);
-    model.focus.set(@intFromEnum(FormField.seating));
+    model.focus.set(.seating);
     _ = h.press(.right);
     try testing.expectEqual(@as(usize, 1), model.seating.selected);
     try h.expectVisible("(•) outdoor");
 
-    model.focus.set(@intFromEnum(FormField.newsletter));
+    model.focus.set(.newsletter);
     try h.send(" ");
     try testing.expect(model.newsletter.on);
     try h.expectVisible("on");
@@ -1165,14 +1205,14 @@ test "reset clears the form and returns focus to the first field" {
     model.guests.set(9);
     model.newsletter.on = true;
 
-    model.focus.set(@intFromEnum(FormField.reset));
+    model.focus.set(.reset);
     try h.send("\r");
 
     try testing.expectEqualStrings("", model.name.text());
     try testing.expectEqualStrings("", model.password.text());
     try testing.expectEqual(@as(i64, 2), model.guests.value);
     try testing.expect(!model.newsletter.on);
-    try testing.expect(model.focus.isAt(@intFromEnum(FormField.name)));
+    try testing.expect(model.focus.isAt(.name));
     try h.expectVisible("Form reset");
 }
 
@@ -1211,4 +1251,31 @@ test "the mouse changes tabs, sorts the stock and scrolls the menu" {
     try h.expectVisible("price");
     try h.send("\x1b[<0;3;3M"); // the title of the first column
     try h.expectVisible("item ▲");
+}
+
+test "the form works with the mouse and takes a paste" {
+    var model: Model = .init(testing.allocator);
+    defer model.deinit();
+    model.tabs.selected = @intFromEnum(Tab.form);
+    var h = try harness(&model);
+    defer h.deinit();
+    h.render();
+
+    const click = struct {
+        fn at(harn: *Harness, m: *Model, field: FormField, x: u16) void {
+            const area = m.focus.areas.get(field);
+            _ = harn.click(area.x + x, area.y);
+        }
+    };
+    click.at(&h, &model, .name, 0);
+    _ = h.paste("Ann");
+    try testing.expectEqualStrings("Ann", model.name.text());
+    click.at(&h, &model, .newsletter, 0);
+    try testing.expect(model.newsletter.on);
+    click.at(&h, &model, .table, 0);
+    try testing.expect(model.table_select.open);
+    _ = h.click(model.select_area.x + 2, model.select_area.y + 3);
+    try testing.expectEqual(1, model.table_select.selected);
+    click.at(&h, &model, .submit, 1);
+    try h.expectVisible("At least 6 characters");
 }

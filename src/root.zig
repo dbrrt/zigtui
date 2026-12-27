@@ -123,7 +123,9 @@ pub const Field = widget.Field;
 
 // Focus management for forms
 pub const focus = @import("focus.zig");
+pub const filter = @import("filter.zig");
 pub const Focus = focus.Focus;
+pub const Filter = filter.Filter;
 pub const FocusOf = focus.FocusOf;
 pub const Layers = focus.Layers;
 

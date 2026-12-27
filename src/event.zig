@@ -54,6 +54,7 @@ pub const MouseEvent = struct {
     /// `none` for the wheel.
     button: Button,
     action: Action,
+    mods: Key.Mods = .{},
 
     pub const Button = enum { left, middle, right, none };
     pub const Action = enum {
@@ -471,7 +472,9 @@ fn parseSgrMouse(params: []const u8, final: u8) ?MouseEvent {
     if (col == 0 or row == 0) return null; // reported positions start at 1
 
     var event: MouseEvent = .{ .col = col - 1, .row = row - 1, .button = .none, .action = .press };
-    // Bits 2-4 are shift, alt and ctrl.
+    // Bits 2-4 are shift, alt and ctrl. Terminals keep most Shift clicks
+    // for their own text selection.
+    event.mods = .{ .shift = code & 4 != 0, .alt = code & 8 != 0, .ctrl = code & 16 != 0 };
     switch (code & ~@as(u16, 0b11100)) {
         64 => event.action = .scroll_up,
         65 => event.action = .scroll_down,
@@ -494,7 +497,7 @@ test "parse mouse press, drag, release and wheel" {
         .{ "\x1b[<64;2;3M", .{ .col = 1, .row = 2, .button = .none, .action = .scroll_up } },
         .{ "\x1b[<65;2;3M", .{ .col = 1, .row = 2, .button = .none, .action = .scroll_down } },
         // Ctrl held.
-        .{ "\x1b[<16;1;1M", .{ .col = 0, .row = 0, .button = .left, .action = .press } },
+        .{ "\x1b[<16;1;1M", .{ .col = 0, .row = 0, .button = .left, .action = .press, .mods = .{ .ctrl = true } } },
     };
     for (cases) |case| {
         const r = parseKey(case[0]);

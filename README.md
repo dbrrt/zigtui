@@ -126,7 +126,7 @@ A widget is a value with `render(self, area: Rect, buf: *Buffer) void`.
 
 Set `.mouse = true` in the `run` options to receive `.mouse` events: clicks, drags, and the wheel. Most terminals then select text only with Shift held.
 
-`List`, `Table`, `Tree`, `Tabs`, `Scrollbar`, and `Dialog` have a `handleMouse`. Pass it the event and the `Rect` the widget was drawn in. The method returns whether the widget consumed the event.
+`List`, `Table`, `Tree`, `Tabs`, `Scrollbar`, `Dialog`, and every input have a `handleMouse`. Pass it the event and the `Rect` the widget was drawn in. The method returns whether the widget consumed the event.
 
 `List` and `Table` take plain strings, styled content, or a `source` that makes rows on demand. A long table then costs only what is on screen. `Table.applySort` sorts an index of the rows and leaves your data in place.
 
@@ -143,6 +143,12 @@ The `run` options turn on `.paste` and `.focus` events, mouse movement, and the 
 `Line` and `Text` hold styled `Span`s, and wrap across them.
 
 `frame.setCursor` places the terminal cursor. `TextInput.cursorPosition` supplies the point.
+
+`TextInput` and `TextArea` have selection, undo, and a clipboard. Pass `.paste` events to `paste`. After a key, return `.{ .copy = text }` with the text from `takeCopied` to fill the terminal's clipboard. `TextInput.entries` gives Up and Down a history.
+
+`TextArea` can wrap lines and number them. Call `fit` with its area after each change.
+
+`Select` and `MultiSelect` can be `searchable`.
 
 `Prompt` draws a command line around a `TextInput`. `Prompt.complete` picks the suggestion.
 

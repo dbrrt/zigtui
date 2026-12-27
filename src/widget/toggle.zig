@@ -9,28 +9,36 @@ const text = @import("../text.zig");
 
 const Buffer = buffer_mod.Buffer;
 const Key = event_mod.Key;
+const MouseEvent = event_mod.MouseEvent;
 const Rect = geometry.Rect;
 const Style = style_mod.Style;
 
 pub const Checkbox = struct {
     label: []const u8 = "",
     checked: bool = false,
+    /// Neither on nor off, for a box that stands for several others.
+    /// Toggling it checks it.
+    mixed: bool = false,
+    disabled: bool = false,
     /// Draws the focus marker; drive this from your own focus handling.
     focused: bool = false,
     style: Style = .{},
     checked_style: Style = .{},
+    disabled_style: Style = Style.default.withDim(),
     focused_style: Style = Style.default.withReverse(),
     checked_symbol: []const u8 = "[x] ",
+    mixed_symbol: []const u8 = "[-] ",
     unchecked_symbol: []const u8 = "[ ] ",
 
     pub fn toggle(self: *Checkbox) void {
-        self.checked = !self.checked;
+        self.checked = self.mixed or !self.checked;
+        self.mixed = false;
     }
 
     /// Space and Enter toggle a focused checkbox. Returns whether the
     /// key was consumed, matching the other input widgets.
     pub fn handleKey(self: *Checkbox, key: Key) bool {
-        if (!self.focused) return false;
+        if (!self.focused or self.disabled) return false;
         if (key.is(.enter) or key.matches(' ', .{})) {
             self.toggle();
             return true;
@@ -38,35 +46,51 @@ pub const Checkbox = struct {
         return false;
     }
 
+    /// A left press on the box or its label toggles. Returns whether the
+    /// event was consumed. `area` is the one passed to `render`.
+    pub fn handleMouse(self: *Checkbox, event: MouseEvent, area: Rect) bool {
+        const target: Rect = .init(area.x, area.y, @min(self.width(), area.width), @min(1, area.height));
+        if (self.disabled or !event.isLeft(.press) or !target.contains(event.position())) return false;
+        self.toggle();
+        return true;
+    }
+
+    fn symbolOf(self: Checkbox) []const u8 {
+        return if (self.mixed) self.mixed_symbol else if (self.checked) self.checked_symbol else self.unchecked_symbol;
+    }
+
     pub fn render(self: Checkbox, area: Rect, buf: *Buffer) void {
         if (area.isEmpty()) return;
-        const st = if (self.focused)
+        const st = if (self.disabled)
+            self.disabled_style
+        else if (self.focused)
             self.focused_style
-        else if (self.checked)
+        else if (self.checked or self.mixed)
             self.checked_style
         else
             self.style;
 
         if (self.focused) buf.fill(.init(area.x, area.y, area.width, 1), " ", st);
 
-        const symbol = if (self.checked) self.checked_symbol else self.unchecked_symbol;
-        const x = buf.setString(area.x, area.y, symbol, area.width, st);
+        const x = buf.setString(area.x, area.y, self.symbolOf(), area.width, st);
         const left = area.right() -| x;
         _ = buf.setString(x, area.y, text.truncate(self.label, left), left, st);
     }
 
     /// Width needed to render the checkbox and its label.
     pub fn width(self: Checkbox) u16 {
-        const symbol = if (self.checked) self.checked_symbol else self.unchecked_symbol;
-        return text.width(symbol) + text.width(self.label);
+        return text.width(self.symbolOf()) + text.width(self.label);
     }
 };
 
 pub const RadioGroup = struct {
     options: []const []const u8,
     selected: usize = 0,
+    /// Options that cannot be chosen, one flag per option.
+    disabled: []const bool = &.{},
     style: Style = .{},
     selected_style: Style = .{},
+    disabled_style: Style = Style.default.withDim(),
     /// Highlights the whole selected row; useful when the group has focus.
     focused: bool = false,
     focused_style: Style = Style.default.withReverse(),
@@ -77,13 +101,24 @@ pub const RadioGroup = struct {
     spacing: u16 = 2,
 
     pub fn selectNext(self: *RadioGroup) void {
-        if (self.options.len == 0) return;
-        self.selected = (self.selected + 1) % self.options.len;
+        self.step(1);
+    }
+
+    fn step(self: *RadioGroup, by: usize) void {
+        var i = self.selected;
+        for (self.options) |_| {
+            i = (i + by) % self.options.len;
+            if (!self.isDisabled(i)) break;
+        } else return;
+        self.selected = i;
+    }
+
+    fn isDisabled(self: RadioGroup, i: usize) bool {
+        return i < self.disabled.len and self.disabled[i];
     }
 
     pub fn selectPrevious(self: *RadioGroup) void {
-        if (self.options.len == 0) return;
-        self.selected = if (self.selected == 0) self.options.len - 1 else self.selected - 1;
+        self.step(self.options.len -| 1);
     }
 
     /// Arrows move the selection while focused. A vertical group uses
@@ -110,6 +145,33 @@ pub const RadioGroup = struct {
         return false;
     }
 
+    /// A left press chooses the option under it. Returns whether the event
+    /// was consumed. `area` is the one passed to `render`.
+    pub fn handleMouse(self: *RadioGroup, event: MouseEvent, area: Rect) bool {
+        if (!event.isLeft(.press) or !area.contains(event.position())) return false;
+        const option = switch (self.direction) {
+            .vertical => event.row - area.y,
+            .horizontal => blk: {
+                if (event.row != area.y) return false;
+                var x = area.x;
+                for (0..self.options.len) |i| {
+                    const end = x +| self.slotWidth(i);
+                    if (end > area.right() or event.col < x) return false;
+                    if (event.col < end) break :blk i;
+                    x = end +| self.spacing;
+                }
+                return false;
+            },
+        };
+        if (option >= self.options.len or self.isDisabled(option)) return false;
+        self.selected = option;
+        return true;
+    }
+
+    fn slotWidth(self: RadioGroup, i: usize) u16 {
+        return text.width(self.symbolFor(i)) +| text.width(self.options[i]);
+    }
+
     pub fn render(self: RadioGroup, area: Rect, buf: *Buffer) void {
         if (area.isEmpty()) return;
         switch (self.direction) {
@@ -119,6 +181,7 @@ pub const RadioGroup = struct {
     }
 
     fn styleFor(self: RadioGroup, i: usize) Style {
+        if (self.isDisabled(i)) return self.disabled_style;
         if (i == self.selected) {
             return if (self.focused) self.focused_style else self.selected_style;
         }
@@ -149,8 +212,7 @@ pub const RadioGroup = struct {
             if (x >= area.right()) break;
             const st = self.styleFor(i);
             const symbol = self.symbolFor(i);
-            const slot = text.width(symbol) + text.width(option);
-            if (x + slot > area.right()) break;
+            if (x +| self.slotWidth(i) > area.right()) break;
             var cx = buf.setString(x, area.y, symbol, area.right() -| x, st);
             _ = buf.setString(cx, area.y, option, area.right() -| cx, st);
             cx += text.width(option);
@@ -256,4 +318,39 @@ test "radio arrows follow the group's direction" {
     try testing.expect(horizontal.handleKey(.{ .code = .right }));
     try testing.expectEqual(@as(usize, 1), horizontal.selected);
     try testing.expect(!horizontal.handleKey(.{ .code = .down }));
+}
+
+test "a mixed checkbox becomes checked, and a disabled one stays" {
+    var box: Checkbox = .{ .label = "all", .mixed = true, .focused = true };
+    try @import("../testing.zig").expectRender(testing.allocator, 8, 1, box, "[-] all");
+    _ = box.handleKey(.{ .code = .enter });
+    try testing.expect(box.checked and !box.mixed);
+    const press: MouseEvent = .{ .col = 5, .row = 0, .button = .left, .action = .press };
+    try testing.expect(box.handleMouse(press, .init(0, 0, 20, 1)));
+    try testing.expect(!box.checked);
+    box.disabled = true;
+    try testing.expect(!box.handleMouse(press, .init(0, 0, 20, 1)));
+    try testing.expect(!box.handleKey(.{ .code = .enter }));
+}
+
+test "a radio group passes over disabled options" {
+    var group: RadioGroup = .{ .options = &.{ "a", "b", "c" }, .disabled = &.{ false, true }, .direction = .horizontal };
+    group.selectNext();
+    try testing.expectEqual(2, group.selected);
+    group.selectNext();
+    try testing.expectEqual(0, group.selected);
+    group.selectPrevious();
+    try testing.expectEqual(2, group.selected);
+    const area: Rect = .init(0, 0, 30, 1);
+    var press: MouseEvent = .{ .col = 1, .row = 0, .button = .left, .action = .press };
+    try testing.expect(group.handleMouse(press, area));
+    try testing.expectEqual(0, group.selected);
+    press.col = 8; // b
+    try testing.expect(!group.handleMouse(press, area));
+    press.col = 5; // between a and b
+    try testing.expect(!group.handleMouse(press, area));
+    group.direction = .vertical;
+    press.row = 2;
+    try testing.expect(group.handleMouse(press, .init(0, 0, 30, 9)));
+    try testing.expectEqual(2, group.selected);
 }
