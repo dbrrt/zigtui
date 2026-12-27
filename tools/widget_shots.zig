@@ -96,6 +96,16 @@ pub fn main(init: std.process.Init) !void {
     try shotMasterDetail(allocator, w);
     try shotKanban(allocator, w);
     try shotTimeline(allocator, w);
+    try shotAreaChart(allocator, w);
+    try shotScatterPlot(allocator, w);
+    try shotHistogram(allocator, w);
+    try shotHeatmap(allocator, w);
+    try shotBoxPlot(allocator, w);
+    try shotCandlestickChart(allocator, w);
+    try shotPieChart(allocator, w);
+    try shotRadarChart(allocator, w);
+    try shotTreemap(allocator, w);
+    try shotDialGauge(allocator, w);
 
     try w.flush();
 }
@@ -1183,6 +1193,119 @@ fn shotTimeline(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
         .{ .time = "19:58", .title = .{ .text = "Paid" }, .level = .success },
     } }).render(buf.area, &buf);
     try dump(w, "timeline", &buf);
+}
+
+fn shotAreaChart(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 40, 9));
+    defer buf.deinit();
+    (zui.AreaChart{
+        .datasets = &.{ .{ .name = "Ramen", .values = &.{ 4, 7, 5, 9, 12, 8, 10 } }, .{ .name = "Tacos", .values = &.{ 3, 4, 6, 5, 4, 7, 6 } }, .{ .name = "Tea", .values = &.{ 1, 2, 2, 4, 3, 3, 1 } } },
+        .stacked = true,
+        .y_bounds = .{ 0, 25 },
+        .x_axis = .{ .labels = &.{ "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" } },
+        .y_axis = .{},
+        .legend = true,
+    }).render(buf.area, &buf);
+    try dump(w, "area_chart", &buf);
+}
+
+fn shotScatterPlot(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 40, 9));
+    defer buf.deinit();
+    (zui.ScatterPlot{
+        .groups = &.{
+            .{ .name = "Lunch", .points = &.{ .{ 8, 12 }, .{ 11, 10 }, .{ 13, 15 }, .{ 15, 14 }, .{ 18, 19 }, .{ 20, 17 } } },
+            .{ .name = "Dinner", .points = &.{ .{ 14, 26 }, .{ 19, 31 }, .{ 24, 29 }, .{ 27, 36 }, .{ 32, 41 }, .{ 35, 38 } }, .symbol = "▲" },
+        },
+        .x_axis = .{ .bounds = .{ 0, 50 }, .title = "min" },
+        .y_axis = .{ .bounds = .{ 0, 50 } },
+        .legend = true,
+    }).render(buf.area, &buf);
+    try dump(w, "scatter_plot", &buf);
+}
+
+fn shotHistogram(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 40, 8));
+    defer buf.deinit();
+    var bins = [_]u64{ 1, 2, 4, 9, 14, 17, 15, 11, 8, 5, 3, 1, 1 };
+    (zui.Histogram{ .bins = &bins, .bounds = .{ 0, 26 }, .x_axis = .{ .title = "min" }, .y_axis = .{} }).render(buf.area, &buf);
+    try dump(w, "histogram", &buf);
+}
+
+fn shotHeatmap(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 41, 5));
+    defer buf.deinit();
+    (zui.Heatmap{
+        .values = &.{ &.{ 2, 5, 14, 9, 4, 12 }, &.{ 1, 6, 12, 7, 5, 16 }, &.{ 3, 9, 19, 12, 8, 24 } },
+        .row_labels = &.{ "Thu", "Fri", "Sat" },
+        .column_labels = &.{ "10h", "11h", "12h", "13h", "18h", "19h" },
+        .column_width = 5,
+        .gap = 1,
+        .show_values = true,
+        .show_scale = true,
+    }).render(buf.area, &buf);
+    try dump(w, "heatmap", &buf);
+}
+
+fn shotBoxPlot(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 40, 9));
+    defer buf.deinit();
+    var ramen = [_]f64{ 8, 9, 10, 11, 12, 12, 13, 14, 16, 24 };
+    var tacos = [_]f64{ 4, 5, 6, 7, 7, 8, 9, 12 };
+    (zui.BoxPlot{ .groups = &.{ .of("Ramen", &ramen), .of("Tacos", &tacos) }, .axis = .{ .title = "min" } }).render(buf.area, &buf);
+    try dump(w, "box_plot", &buf);
+}
+
+fn shotCandlestickChart(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 40, 10));
+    defer buf.deinit();
+    var candles: [17]zui.Candle = undefined;
+    var price: f64 = 20;
+    for (&candles, 0..) |*candle, i| {
+        const t: f64 = @floatFromInt(i);
+        const close = price + 3 * @sin(t * 0.9) + 0.4;
+        candle.* = .{ .open = price, .close = close, .high = @max(price, close) + 1 + @mod(t, 3) * 0.5, .low = @min(price, close) - 1 - @mod(t, 2), .volume = 4 + @mod(t * 7, 9) };
+        price = close;
+    }
+    candles[0].label = "Mar";
+    candles[8].label = "Apr";
+    (zui.CandlestickChart{ .candles = &candles }).render(buf.area, &buf);
+    try dump(w, "candlestick_chart", &buf);
+}
+
+fn shotPieChart(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 32, 7));
+    defer buf.deinit();
+    (zui.PieChart{ .slices = &.{ .{ .label = "Ramen", .value = 45 }, .{ .label = "Tacos", .value = 30 }, .{ .label = "Pasta", .value = 17 }, .{ .label = "Tea", .value = 8 } }, .hole = 0.5 }).render(buf.area, &buf);
+    try dump(w, "pie_chart", &buf);
+}
+
+fn shotRadarChart(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 36, 12));
+    defer buf.deinit();
+    (zui.RadarChart{
+        .axes = &.{ .{ .label = "Taste", .max = 5 }, .{ .label = "Price", .max = 5 }, .{ .label = "Speed", .max = 5 }, .{ .label = "Size", .max = 5 }, .{ .label = "Spice", .max = 5 } },
+        .datasets = &.{ .{ .name = "Ramen", .values = &.{ 5, 2, 3, 4, 3 } }, .{ .name = "Tacos", .values = &.{ 3.5, 4, 5, 2, 4.5 } } },
+        .legend = true,
+    }).render(buf.area, &buf);
+    try dump(w, "radar_chart", &buf);
+}
+
+fn shotTreemap(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 40, 9));
+    defer buf.deinit();
+    (zui.Treemap{ .items = &.{
+        .{ .label = "Ramen", .value = 420 }, .{ .label = "Tacos", .value = 260 }, .{ .label = "Pasta", .value = 180 },
+        .{ .label = "Tea", .value = 90 },    .{ .label = "Pho", .value = 70 },    .{ .label = "Wine", .value = 60 },
+    } }).render(buf.area, &buf);
+    try dump(w, "treemap", &buf);
+}
+
+fn shotDialGauge(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 28, 8));
+    defer buf.deinit();
+    (zui.DialGauge{ .value = 78, .unit = "%", .label = "Tables taken", .thresholds = &.{ .{ .from = 0, .style = Style.default.withFg(.green) }, .{ .from = 50, .style = Style.default.withFg(.yellow) }, .{ .from = 85, .style = Style.default.withFg(.red) } } }).render(buf.area, &buf);
+    try dump(w, "dial_gauge", &buf);
 }
 
 fn dump(w: *std.Io.Writer, name: []const u8, buf: *const Buffer) !void {

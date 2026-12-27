@@ -133,8 +133,12 @@ A checkout can use `.zui = .{ .path = "../zigtui" }` instead of a fetch.
 | `Paginator` | `FilterBar` | `DataGrid` | `TreeTable` |
 | ![GroupedTable](docs/screenshots/grouped_table.png) | ![PivotTable](docs/screenshots/pivot_table.png) | ![PropertyGrid](docs/screenshots/property_grid.png) | ![MasterDetail](docs/screenshots/master_detail.png) |
 | `GroupedTable` | `PivotTable` | `PropertyGrid` | `MasterDetail` |
-| ![Kanban](docs/screenshots/kanban.png) | ![Timeline](docs/screenshots/timeline.png) | | |
-| `Kanban` | `Timeline` | | |
+| ![Kanban](docs/screenshots/kanban.png) | ![Timeline](docs/screenshots/timeline.png) | ![AreaChart](docs/screenshots/area_chart.png) | ![ScatterPlot](docs/screenshots/scatter_plot.png) |
+| `Kanban` | `Timeline` | `AreaChart` | `ScatterPlot` |
+| ![Histogram](docs/screenshots/histogram.png) | ![Heatmap](docs/screenshots/heatmap.png) | ![BoxPlot](docs/screenshots/box_plot.png) | ![CandlestickChart](docs/screenshots/candlestick_chart.png) |
+| `Histogram` | `Heatmap` | `BoxPlot` | `CandlestickChart` |
+| ![PieChart](docs/screenshots/pie_chart.png) | ![RadarChart](docs/screenshots/radar_chart.png) | ![Treemap](docs/screenshots/treemap.png) | ![DialGauge](docs/screenshots/dial_gauge.png) |
+| `PieChart` | `RadarChart` | `Treemap` | `DialGauge` |
 
 ## Usage
 
@@ -218,7 +222,6 @@ The next 150 waves are planned in [docs/ROADMAP.md](docs/ROADMAP.md). 88 add a w
 
 | Phase | Planned widgets |
 | --- | --- |
-| Charts | `AreaChart`, `ScatterPlot`, `Histogram`, `Heatmap`, `BoxPlot`, `CandlestickChart`, `PieChart`, `RadarChart`, `Treemap`, `DialGauge` |
 | Dates, files and media | `Calendar`, `DatePicker`, `TimePicker`, `DateRangePicker`, `Agenda`, `Clock`, `PathInput`, `FileBrowser`, `Image`, `QrCode` |
 | Developer and operations tools | `StatusGrid`, `CoreMeters`, `GanttChart`, `TraceWaterfall`, `Flamegraph`, `GraphView`, `GitGraph`, `MergeView`, `TerminalPane` |
 | App shells | `MenuBar`, `ContextMenu`, `CommandPalette`, `HelpOverlay`, `ViewStack`, `Wizard`, `NotificationCenter`, `SettingsView`, `ChatView`, `DockLayout` |

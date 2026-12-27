@@ -197,6 +197,22 @@ pub const Kanban = widget.Kanban;
 pub const KanbanCard = widget.KanbanCard;
 pub const Timeline = widget.Timeline;
 pub const TimelineEvent = widget.TimelineEvent;
+pub const AreaChart = widget.AreaChart;
+pub const ScatterPlot = widget.ScatterPlot;
+pub const ScatterGroup = widget.ScatterGroup;
+pub const Histogram = widget.Histogram;
+pub const Heatmap = widget.Heatmap;
+pub const BoxPlot = widget.BoxPlot;
+pub const BoxGroup = widget.BoxGroup;
+pub const CandlestickChart = widget.CandlestickChart;
+pub const Candle = widget.Candle;
+pub const PieChart = widget.PieChart;
+pub const PieSlice = widget.PieSlice;
+pub const RadarChart = widget.RadarChart;
+pub const RadarAxis = widget.RadarAxis;
+pub const Treemap = widget.Treemap;
+pub const TreemapItem = widget.TreemapItem;
+pub const DialGauge = widget.DialGauge;
 
 // Focus management for forms
 pub const focus = @import("focus.zig");

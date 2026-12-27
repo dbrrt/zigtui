@@ -6,6 +6,16 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const dial_gauge = @import("dial_gauge.zig");
+const treemap = @import("treemap.zig");
+const radar_chart = @import("radar_chart.zig");
+const pie_chart = @import("pie_chart.zig");
+const candlestick_chart = @import("candlestick_chart.zig");
+const box_plot = @import("box_plot.zig");
+const heatmap = @import("heatmap.zig");
+const histogram = @import("histogram.zig");
+const scatter_plot = @import("scatter_plot.zig");
+const area_chart = @import("area_chart.zig");
 const timeline = @import("timeline.zig");
 const kanban = @import("kanban.zig");
 const master_detail = @import("master_detail.zig");
@@ -209,8 +219,34 @@ pub const Kanban = kanban.Kanban;
 pub const KanbanCard = kanban.KanbanCard;
 pub const Timeline = timeline.Timeline;
 pub const TimelineEvent = timeline.TimelineEvent;
+pub const AreaChart = area_chart.AreaChart;
+pub const ScatterPlot = scatter_plot.ScatterPlot;
+pub const ScatterGroup = scatter_plot.ScatterGroup;
+pub const Histogram = histogram.Histogram;
+pub const Heatmap = heatmap.Heatmap;
+pub const BoxPlot = box_plot.BoxPlot;
+pub const BoxGroup = box_plot.BoxGroup;
+pub const CandlestickChart = candlestick_chart.CandlestickChart;
+pub const Candle = candlestick_chart.Candle;
+pub const PieChart = pie_chart.PieChart;
+pub const PieSlice = pie_chart.PieSlice;
+pub const RadarChart = radar_chart.RadarChart;
+pub const RadarAxis = radar_chart.RadarAxis;
+pub const Treemap = treemap.Treemap;
+pub const TreemapItem = treemap.TreemapItem;
+pub const DialGauge = dial_gauge.DialGauge;
 
 test {
+    _ = dial_gauge;
+    _ = treemap;
+    _ = radar_chart;
+    _ = pie_chart;
+    _ = candlestick_chart;
+    _ = box_plot;
+    _ = heatmap;
+    _ = histogram;
+    _ = scatter_plot;
+    _ = area_chart;
     _ = timeline;
     _ = kanban;
     _ = master_detail;
