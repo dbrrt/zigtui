@@ -124,7 +124,9 @@ pub const Table = struct {
         return if (sel < self.count()) self.dataRow(sel) else null;
     }
 
-    fn cell(self: Table, data_row: usize, column: usize, scratch: []u8) Content {
+    /// The content of a cell, by its row in the data. `scratch` may hold its
+    /// text.
+    pub fn cellContent(self: Table, data_row: usize, column: usize, scratch: []u8) Content {
         if (self.source) |source| return source.cellAt(source.context, data_row, column, scratch);
         if (self.cells.len > 0) {
             const row = self.cells[data_row];
@@ -159,13 +161,13 @@ pub const Table = struct {
     }
 
     /// Where the rows go, between the header and the footer.
-    fn body(self: Table, area: Rect) Rect {
+    pub fn bodyArea(self: Table, area: Rect) Rect {
         const top: u16 = @min(area.height, @intFromBool(self.hasHeader()));
         const bottom: u16 = @intFromBool(self.footer.len > 0 and area.height > top + 1);
         return .init(area.x, area.y + top, area.width, area.height - top - bottom);
     }
 
-    const Slot = struct { column: usize, x: u16, width: u16 };
+    const Slot = struct { column: usize, x: u16, width: u16, whole: bool };
 
     /// The columns on screen, left to right.
     const Layout = struct {
@@ -211,7 +213,7 @@ pub const Table = struct {
         for (visible[0..n], sizes[0..n]) |i, size| {
             if (self.sideways and i >= self.frozen and i < self.column_offset) continue;
             if (x >= area.right()) break;
-            out.slots[out.len] = .{ .column = i, .x = x, .width = @min(size, area.right() - x) };
+            out.slots[out.len] = .{ .column = i, .x = x, .width = @min(size, area.right() - x), .whole = size <= area.right() - x };
             out.len += 1;
             x = x +| size +| self.column_spacing;
         }
@@ -228,7 +230,7 @@ pub const Table = struct {
             for (self.slots) |slot| {
                 if (!self.table.columnAt(slot.column).wrap) continue;
                 var scratch: [512]u8 = undefined;
-                const content = self.table.cell(self.table.dataRow(row), slot.column, &scratch);
+                const content = self.table.cellContent(self.table.dataRow(row), slot.column, &scratch);
                 height = @max(height, content.wrappedHeight(slot.width));
             }
             return height;
@@ -239,7 +241,7 @@ pub const Table = struct {
         if (area.isEmpty()) return;
         const columns = self.layout(area);
         if (columns.len == 0) return;
-        const inside = self.body(area);
+        const inside = self.bodyArea(area);
 
         if (inside.y > area.y) {
             for (columns.items()) |slot| self.renderTitle(slot, area.y, buf);
@@ -281,7 +283,7 @@ pub const Table = struct {
                 if (is_selected and self.select != .row) buf.fill(at, " ", st);
 
                 var scratch: [512]u8 = undefined;
-                const content = self.cell(data_row, slot.column, &scratch);
+                const content = self.cellContent(data_row, slot.column, &scratch);
                 const column = self.columnAt(slot.column);
                 if (column.wrap) {
                     content.drawWrapped(at, buf, st, column.alignment);
@@ -289,6 +291,26 @@ pub const Table = struct {
             }
             y += height;
         }
+    }
+
+    /// Where the cell of a row, as shown, and a column is drawn. Null when it
+    /// is not on screen.
+    pub fn cellArea(self: Table, area: Rect, row: usize, column: usize) ?Rect {
+        if (area.isEmpty() or row < self.offset or row >= self.count()) return null;
+        const columns = self.layout(area);
+        const inside = self.bodyArea(area);
+        const slot = for (columns.items()) |slot| {
+            if (slot.column == column) break slot;
+        } else return null;
+        const rows: Rows = .{ .table = &self, .slots = columns.items() };
+        var y: u32 = inside.y;
+        for (self.offset..row) |above| {
+            y += rows.heightOf(above);
+            if (y >= inside.bottom()) return null;
+        }
+        if (y >= inside.bottom()) return null;
+        const top: u16 = @intCast(y);
+        return .init(slot.x, top, slot.width, @min(rows.heightOf(row), inside.bottom() - top));
     }
 
     fn renderTitle(self: Table, slot: Slot, y: u16, buf: *Buffer) void {
@@ -309,7 +331,7 @@ pub const Table = struct {
     ///
     /// Use `fit` for a table with wrapped cells or `sideways`.
     pub fn scrollToSelected(self: *Table, height: u16) void {
-        const rows = self.body(.init(0, 0, 1, height)).height;
+        const rows = self.bodyArea(.init(0, 0, 1, height)).height;
         self.page = @max(rows, 1);
         const sel = self.selected orelse return;
         self.offset = (Viewport{ .total = self.count(), .height = rows, .offset = self.offset }).reveal(sel);
@@ -318,7 +340,7 @@ pub const Table = struct {
     /// Scrolls down and sideways so the selection is visible in `area`.
     pub fn fit(self: *Table, area: Rect) void {
         if (area.isEmpty()) return;
-        const inside = self.body(area);
+        const inside = self.bodyArea(area);
         if (self.sideways and self.select != .row and self.selected_column >= self.frozen) {
             if (self.selected_column < self.column_offset) self.column_offset = self.selected_column;
             while (self.column_offset < self.selected_column and !self.showsWhole(self.selected_column, area))
@@ -334,8 +356,8 @@ pub const Table = struct {
     fn showsWhole(self: Table, column: usize, area: Rect) bool {
         const columns = self.layout(area);
         for (columns.items()) |slot| {
-            // A column cut by the edge ends right at it.
-            if (slot.column == column) return slot.x +| slot.width < area.right() or slot.x == area.x;
+            // One that is wider than the area is never whole.
+            if (slot.column == column) return slot.whole or slot.x == area.x;
         }
         return false;
     }
@@ -394,7 +416,7 @@ pub const Table = struct {
             if (event.isLeft(.release)) return true;
         }
         if (!area.contains(event.position())) return false;
-        const inside = self.body(area);
+        const inside = self.bodyArea(area);
         const rows: Rows = .{ .table = self, .slots = columns.items() };
         if (event.scrolled(self.offset, viewport.unevenMaxOffset(rows, self.count(), inside.height))) |offset| {
             self.offset = offset;
@@ -452,8 +474,8 @@ pub const Table = struct {
 
         fn lessThan(self: SortContext, a: usize, b: usize) bool {
             var scratch: [2][512]u8 = undefined;
-            const left = firstText(self.table.cell(a, self.sort.column, &scratch[0]));
-            const right = firstText(self.table.cell(b, self.sort.column, &scratch[1]));
+            const left = firstText(self.table.cellContent(a, self.sort.column, &scratch[0]));
+            const right = firstText(self.table.cellContent(b, self.sort.column, &scratch[1]));
             const wanted: std.math.Order = if (self.sort.descending) .gt else .lt;
             return compare(left, right) == wanted;
         }
@@ -725,4 +747,13 @@ test "rows and cells on demand" {
     table.scrollToSelected(5);
     _ = table.handleKey(.{ .code = .page_up });
     try testing.expectEqual(99_995, table.selected);
+}
+
+test "the area of a cell follows scrolling, and is null off screen" {
+    const table: Table = .{ .header = &.{ "a", "b" }, .rows = &.{ &.{ "1", "2" }, &.{ "3", "4" }, &.{ "5", "6" } }, .offset = 1 };
+    const area: Rect = .init(1, 1, 9, 2);
+    try testing.expectEqual(Rect.init(6, 2, 4, 1), table.cellArea(area, 1, 1).?);
+    try testing.expectEqual(null, table.cellArea(area, 0, 1));
+    try testing.expectEqual(null, table.cellArea(area, 2, 1));
+    try testing.expectEqual(null, table.cellArea(area, 1, 2));
 }

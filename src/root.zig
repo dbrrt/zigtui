@@ -181,6 +181,22 @@ pub const KeyRecorder = widget.KeyRecorder;
 pub const FormOf = widget.FormOf;
 pub const isEmail = widget.isEmail;
 pub const isFilled = widget.isFilled;
+pub const Paginator = widget.Paginator;
+pub const FilterBar = widget.FilterBar;
+pub const FilterTerm = widget.FilterTerm;
+pub const FilterTerms = widget.FilterTerms;
+pub const DataGrid = widget.DataGrid;
+pub const TreeTable = widget.TreeTable;
+pub const GroupedTable = widget.GroupedTable;
+pub const TableGroup = widget.TableGroup;
+pub const PivotTable = widget.PivotTable;
+pub const PropertyGrid = widget.PropertyGrid;
+pub const Property = widget.Property;
+pub const MasterDetail = widget.MasterDetail;
+pub const Kanban = widget.Kanban;
+pub const KanbanCard = widget.KanbanCard;
+pub const Timeline = widget.Timeline;
+pub const TimelineEvent = widget.TimelineEvent;
 
 // Focus management for forms
 pub const focus = @import("focus.zig");

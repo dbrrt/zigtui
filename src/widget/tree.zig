@@ -241,11 +241,19 @@ pub const Tree = struct {
         return true;
     }
 
-    fn depthOf(self: *Tree, node: *const TreeNode) u16 {
+    /// 0 for a root.
+    pub fn depthOf(self: *Tree, node: *const TreeNode) u16 {
         var depth: u16 = 0;
         var at = node;
         while (self.parentOf(at)) |parent| : (at = parent) depth += 1;
         return depth;
+    }
+
+    /// What is drawn before the name of a node.
+    pub fn symbolOf(self: *const Tree, node: *const TreeNode) []const u8 {
+        if (node.state == .loading) return self.loading_symbol;
+        if (node.isLeaf()) return self.leaf_symbol;
+        return if (node.expanded) self.expanded_symbol else self.collapsed_symbol;
     }
 
     pub fn scrollToSelected(self: *Tree, height: u16) void {
@@ -315,14 +323,7 @@ pub const Tree = struct {
             const pad = depth *| tree.indent;
             if (pad >= self.area.width) return;
 
-            const symbol = if (node.state == .loading)
-                tree.loading_symbol
-            else if (node.isLeaf())
-                tree.leaf_symbol
-            else if (node.expanded)
-                tree.expanded_symbol
-            else
-                tree.collapsed_symbol;
+            const symbol = tree.symbolOf(&node);
 
             var x = self.area.x + pad;
             const remaining = self.area.width - pad;

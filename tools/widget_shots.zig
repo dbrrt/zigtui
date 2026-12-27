@@ -86,6 +86,16 @@ pub fn main(init: std.process.Init) !void {
     try shotTransferList(allocator, w);
     try shotKeyRecorder(allocator, w);
     try shotForm(allocator, w);
+    try shotPaginator(allocator, w);
+    try shotFilterBar(allocator, w);
+    try shotDataGrid(allocator, w);
+    try shotTreeTable(allocator, w);
+    try shotGroupedTable(allocator, w);
+    try shotPivotTable(allocator, w);
+    try shotPropertyGrid(allocator, w);
+    try shotMasterDetail(allocator, w);
+    try shotKanban(allocator, w);
+    try shotTimeline(allocator, w);
 
     try w.flush();
 }
@@ -1003,6 +1013,176 @@ fn shotForm(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
     }
     (zui.Button{ .label = "Send" }).render(form.inputArea(.send, buf.area), &buf);
     try dump(w, "form", &buf);
+}
+
+fn shotPaginator(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 42, 1));
+    defer buf.deinit();
+    (zui.Paginator{ .total = 195, .page_size = 10, .page = 8, .focused = true }).render(buf.area, &buf);
+    try dump(w, "paginator", &buf);
+}
+
+fn shotFilterBar(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 36, 1));
+    defer buf.deinit();
+    var input: zui.TextInput = .init(allocator);
+    defer input.deinit();
+    try input.setText("status:open price>10 -late cost:3");
+    (zui.FilterBar{ .input = &input, .fields = &.{ "status", "price" }, .focused = true }).render(buf.area, &buf);
+    try dump(w, "filter_bar", &buf);
+}
+
+fn shotDataGrid(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 30, 6));
+    defer buf.deinit();
+    var input: zui.TextInput = .init(allocator);
+    defer input.deinit();
+    const Orders = struct {
+        fn commit(_: *anyopaque, _: usize, _: usize, _: []const u8) ?[]const u8 {
+            return "Not a number";
+        }
+        fn isChanged(_: *anyopaque, row: usize, column: usize) bool {
+            return row == 0 and column == 1;
+        }
+    };
+    var grid: zui.DataGrid = .{
+        .table = .{
+            .columns = &.{ .{ .title = "Dish" }, .{ .title = "Count", .width = .{ .length = 7 } }, .{ .title = "Price", .width = .{ .length = 5 }, .alignment = .right } },
+            .rows = &.{ &.{ "Ramen", "3", "12" }, &.{ "Tacos", "2", "9" }, &.{ "Tea", "1", "3" } },
+            .selected = 1,
+            .selected_column = 1,
+        },
+        .input = &input,
+        .context = &input,
+        .commit = Orders.commit,
+        .isChanged = Orders.isChanged,
+    };
+    for ("two") |c| _ = try grid.handleKey(.{ .code = .{ .char = c } }, buf.area);
+    _ = try grid.handleKey(.{ .code = .enter }, buf.area);
+    grid.render(buf.area, &buf);
+    try dump(w, "data_grid", &buf);
+}
+
+fn shotTreeTable(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 32, 6));
+    defer buf.deinit();
+    const Sizes = struct {
+        fn cellAt(_: *const anyopaque, node: *const zui.TreeNode, column: usize, scratch: []u8) zui.Content {
+            if (column == 2) return .{ .text = if (node.children.len > 0) "folder" else "file" };
+            return .{ .text = zui.format.size(node.id, scratch) };
+        }
+    };
+    var widgets = [_]zui.TreeNode{ .{ .label = "list.zig", .id = 18_000 }, .{ .label = "table.zig", .id = 34_000 } };
+    var files = [_]zui.TreeNode{ .{ .label = "widget", .children = &widgets, .expanded = true, .id = 52_000 }, .{ .label = "root.zig", .id = 6_100 } };
+    var roots = [_]zui.TreeNode{.{ .label = "src", .children = &files, .expanded = true, .id = 58_100 }};
+    (zui.TreeTable{
+        .tree = .{ .roots = &roots, .selected = 2 },
+        .columns = &.{ .{ .title = "Name" }, .{ .title = "Size", .width = .{ .length = 8 }, .alignment = .right }, .{ .title = "Kind", .width = .{ .length = 6 } } },
+        .context = &roots,
+        .cellAt = Sizes.cellAt,
+    }).render(buf.area, &buf);
+    try dump(w, "tree_table", &buf);
+}
+
+fn shotGroupedTable(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 28, 7));
+    defer buf.deinit();
+    const Menu = struct {
+        const rows = [_][2][]const u8{ .{ "Ramen", "12.00" }, .{ "Tacos", "9.00" }, .{ "Tea", "3.00" }, .{ "Wine", "7.00" } };
+        fn cellAt(_: *const anyopaque, row: usize, column: usize, _: []u8) zui.Content {
+            return .{ .text = rows[row][column] };
+        }
+    };
+    var folded = [_]bool{ false, false, true };
+    (zui.GroupedTable{
+        .columns = &.{ .{ .title = "Order" }, .{ .title = "Price", .width = .{ .length = 7 }, .alignment = .right } },
+        .source = .{ .context = &folded, .count = 4, .cellAt = Menu.cellAt },
+        .groups = &.{
+            .{ .title = "Mains", .first = 0, .count = 2, .totals = &.{ "", "21.00" } },
+            .{ .title = "Drinks", .first = 2, .count = 1, .totals = &.{ "", "3.00" } },
+            .{ .title = "Bar", .first = 3, .count = 1, .totals = &.{ "", "7.00" } },
+        },
+        .folded = &folded,
+        .selected = 1,
+    }).render(buf.area, &buf);
+    try dump(w, "grouped_table", &buf);
+}
+
+fn shotPivotTable(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 38, 5));
+    defer buf.deinit();
+    (zui.PivotTable{
+        .corner = "Dish",
+        .rows = &.{ "Ramen", "Pasta", "Tacos" },
+        .columns = &.{ "Mon", "Tue", "Wed" },
+        .values = &.{ &.{ 14, 12, 19 }, &.{ 8, null, 11 }, &.{ 5, 9, 7 } },
+        .label_width = 8,
+        .column_width = 6,
+        .selected_row = 1,
+        .selected_column = 2,
+        .focused = true,
+    }).render(buf.area, &buf);
+    try dump(w, "pivot_table", &buf);
+}
+
+fn shotPropertyGrid(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 32, 7));
+    defer buf.deinit();
+    var name: zui.TextInput = .init(allocator);
+    defer name.deinit();
+    try name.setText("Kim");
+    var window = true;
+    var seats: i64 = 4;
+    var menu: usize = 1;
+    (zui.PropertyGrid{
+        .properties = &.{
+            .{ .name = "Booking", .value = .heading },
+            .{ .name = "Name", .value = .{ .text = &name } },
+            .{ .name = "Seats", .value = .{ .number = .{ .value = &seats, .min = 1, .max = 12 } }, .help = "Left and Right change it" },
+            .{ .name = "By the window", .value = .{ .flag = &window } },
+            .{ .name = "Menu", .value = .{ .choice = .{ .selected = &menu, .options = &.{ "lunch", "dinner" } } } },
+            .{ .name = "Number", .value = .{ .fixed = "42" } },
+        },
+        .selected = 2,
+        .focused = true,
+    }).render(buf.area, &buf);
+    try dump(w, "property_grid", &buf);
+}
+
+fn shotMasterDetail(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 34, 5));
+    defer buf.deinit();
+    const view: zui.MasterDetail = .{ .min_width = 30 };
+    const at = view.areas(buf.area);
+    view.render(buf.area, &buf);
+    (zui.List{ .items = &.{ "Order 41", "Order 42", "Order 43" }, .selected = 1 }).render(at.master, &buf);
+    (zui.KeyValues{ .entries = &.{ .{ .label = "Table", .value = "7" }, .{ .label = "Items", .value = "2 Ramen, Tea" }, .{ .label = "State", .value = "cooking" } } }).render(at.detail, &buf);
+    try dump(w, "master_detail", &buf);
+}
+
+fn shotKanban(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 40, 9));
+    defer buf.deinit();
+    var cards = [_]zui.KanbanCard{
+        .{ .title = "Order 43", .detail = "table 2" },
+        .{ .title = "Order 44", .detail = "take away" },
+        .{ .title = "Order 42", .detail = "table 7", .column = 1 },
+        .{ .title = "Order 40", .detail = "table 1", .column = 2 },
+    };
+    (zui.Kanban{ .columns = &.{ "New", "Cooking", "Done" }, .cards = &cards, .selected = 2, .column = 1, .focused = true }).render(buf.area, &buf);
+    try dump(w, "kanban", &buf);
+}
+
+fn shotTimeline(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 32, 7));
+    defer buf.deinit();
+    (zui.Timeline{ .events = &.{
+        .{ .time = "19:04", .title = .{ .text = "Order sent" }, .detail = .{ .text = "2 Ramen and a tea" }, .level = .info },
+        .{ .time = "19:09", .title = .{ .text = "Out of noodles" }, .detail = .{ .text = "Swapped for udon" }, .level = .warning },
+        .{ .time = "19:21", .title = .{ .text = "Served" }, .level = .success },
+        .{ .time = "19:58", .title = .{ .text = "Paid" }, .level = .success },
+    } }).render(buf.area, &buf);
+    try dump(w, "timeline", &buf);
 }
 
 fn dump(w: *std.Io.Writer, name: []const u8, buf: *const Buffer) !void {

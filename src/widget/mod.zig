@@ -6,6 +6,16 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const timeline = @import("timeline.zig");
+const kanban = @import("kanban.zig");
+const master_detail = @import("master_detail.zig");
+const property_grid = @import("property_grid.zig");
+const pivot_table = @import("pivot_table.zig");
+const grouped_table = @import("grouped_table.zig");
+const tree_table = @import("tree_table.zig");
+const data_grid = @import("data_grid.zig");
+const filter_bar = @import("filter_bar.zig");
+const paginator = @import("paginator.zig");
 const form = @import("form.zig");
 const key_recorder = @import("key_recorder.zig");
 const transfer_list = @import("transfer_list.zig");
@@ -183,8 +193,34 @@ pub const KeyRecorder = key_recorder.KeyRecorder;
 pub const FormOf = form.FormOf;
 pub const isEmail = form.isEmail;
 pub const isFilled = form.isFilled;
+pub const Paginator = paginator.Paginator;
+pub const FilterBar = filter_bar.FilterBar;
+pub const FilterTerm = filter_bar.FilterTerm;
+pub const FilterTerms = filter_bar.FilterTerms;
+pub const DataGrid = data_grid.DataGrid;
+pub const TreeTable = tree_table.TreeTable;
+pub const GroupedTable = grouped_table.GroupedTable;
+pub const TableGroup = grouped_table.TableGroup;
+pub const PivotTable = pivot_table.PivotTable;
+pub const PropertyGrid = property_grid.PropertyGrid;
+pub const Property = property_grid.Property;
+pub const MasterDetail = master_detail.MasterDetail;
+pub const Kanban = kanban.Kanban;
+pub const KanbanCard = kanban.KanbanCard;
+pub const Timeline = timeline.Timeline;
+pub const TimelineEvent = timeline.TimelineEvent;
 
 test {
+    _ = timeline;
+    _ = kanban;
+    _ = master_detail;
+    _ = property_grid;
+    _ = pivot_table;
+    _ = grouped_table;
+    _ = tree_table;
+    _ = data_grid;
+    _ = filter_bar;
+    _ = paginator;
     _ = form;
     _ = key_recorder;
     _ = transfer_list;
