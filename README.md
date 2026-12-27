@@ -20,7 +20,8 @@
 <a href="#features">Features</a> ·
 <a href="#widgets">Widgets</a> ·
 <a href="#usage">Usage</a> ·
-<a href="#build-from-source">Build from source</a>
+<a href="#build-from-source">Build from source</a> ·
+<a href="#roadmap">Roadmap</a>
 </p>
 
 ```zig
@@ -108,6 +109,8 @@ A checkout can use `.zui = .{ .path = "../zigtui" }` instead of a fetch.
 | `BarChart` | `Chart` | `Canvas` | `Spinner` |
 | ![KeyMenu](docs/screenshots/key_menu.png) | ![KeyValues](docs/screenshots/key_values.png) | ![Breadcrumbs](docs/screenshots/breadcrumbs.png) | ![Prompt](docs/screenshots/prompt.png) |
 | `KeyMenu` | `KeyValues` | `Breadcrumbs` | `Prompt` |
+| ![AnsiText](docs/screenshots/ansi_text.png) | | | |
+| `AnsiText` | | | |
 
 ## Usage
 
@@ -116,6 +119,12 @@ A widget is a value with `render(self, area: Rect, buf: *Buffer) void`.
 `split` divides a `Rect`. Fixed lengths are satisfied first, then `.fill` shares the remainder.
 
 `Focus` holds the active index. Set each input's `focused` flag from it, then call `handleKey`. The method returns whether the field consumed the key.
+
+Set `.mouse = true` in the `run` options to receive `.mouse` events: clicks, drags, and the wheel. Most terminals then select text only with Shift held.
+
+`Table`, `Tabs`, `Scrollbar`, and `Dialog` have a `handleMouse`. Pass it the event and the `Rect` the widget was drawn in. The method returns whether the widget consumed the event.
+
+`AnsiText` draws program output in its own colors. Use it for logs.
 
 `frame.setCursor` places the terminal cursor. `TextInput.cursorPosition` supplies the point.
 
@@ -136,3 +145,19 @@ Clone the repository. Tasks go through `build.zig`, which wires the `zui` module
 | `zig build test` | Run the tests |
 | `zig build -Doptimize=ReleaseFast` | Build the demo in release mode |
 | `./zig-out/bin/zui --screenshot order` | Render one demo frame as text. Needs no terminal |
+
+## Roadmap
+
+The next 150 waves are planned in [docs/ROADMAP.md](docs/ROADMAP.md). 88 add a widget and 30 extend the existing ones. None of the widgets below has shipped yet.
+
+| Phase | Planned widgets |
+| --- | --- |
+| Containers | `Grid`, `Stack`, `ScrollView`, `SplitPane`, `Collapsible`, `Accordion`, `Card`, `Divider`, `Drawer`, `StatusBar` |
+| Text and documents | `Link`, `BigText`, `Markdown`, `CodeView`, `DiffView`, `JsonView`, `HexView`, `LogView`, `Pager` |
+| Feedback and status | `Badge`, `Alert`, `Toast`, `Popover`, `Tooltip`, `ProgressGroup`, `Stepper`, `Skeleton`, `EmptyState`, `StatTile` |
+| Forms and pickers | `ComboBox`, `TagInput`, `MaskedInput`, `PinInput`, `SegmentedControl`, `Rating`, `ColorPicker`, `TransferList`, `KeyRecorder`, `Form` |
+| Data views | `Paginator`, `FilterBar`, `DataGrid`, `TreeTable`, `GroupedTable`, `PivotTable`, `PropertyGrid`, `MasterDetail`, `Kanban`, `Timeline` |
+| Charts | `AreaChart`, `ScatterPlot`, `Histogram`, `Heatmap`, `BoxPlot`, `CandlestickChart`, `PieChart`, `RadarChart`, `Treemap`, `DialGauge` |
+| Dates, files and media | `Calendar`, `DatePicker`, `TimePicker`, `DateRangePicker`, `Agenda`, `Clock`, `PathInput`, `FileBrowser`, `Image`, `QrCode` |
+| Developer and operations tools | `StatusGrid`, `CoreMeters`, `GanttChart`, `TraceWaterfall`, `Flamegraph`, `GraphView`, `GitGraph`, `MergeView`, `TerminalPane` |
+| App shells | `MenuBar`, `ContextMenu`, `CommandPalette`, `HelpOverlay`, `ViewStack`, `Wizard`, `NotificationCenter`, `SettingsView`, `ChatView`, `DockLayout` |
