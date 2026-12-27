@@ -76,6 +76,16 @@ pub fn main(init: std.process.Init) !void {
     try shotSkeleton(allocator, w);
     try shotEmptyState(allocator, w);
     try shotStatTile(allocator, w);
+    try shotComboBox(allocator, w);
+    try shotTagInput(allocator, w);
+    try shotMaskedInput(allocator, w);
+    try shotPinInput(allocator, w);
+    try shotSegmentedControl(allocator, w);
+    try shotRating(allocator, w);
+    try shotColorPicker(allocator, w);
+    try shotTransferList(allocator, w);
+    try shotKeyRecorder(allocator, w);
+    try shotForm(allocator, w);
 
     try w.flush();
 }
@@ -888,6 +898,111 @@ fn shotStatTile(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
     (zui.StatTile{ .label = "Orders today", .value = "142", .change = 12.5, .history = &history, .big = true }).render(Rect.init(0, 0, 19, 6), &buf);
     (zui.StatTile{ .label = "Waiting time", .value = "9:30", .change = 4.2, .rising_is = .bad, .history = &history, .big = true }).render(Rect.init(21, 0, 19, 6), &buf);
     try dump(w, "stat_tile", &buf);
+}
+
+fn shotComboBox(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 24, 5));
+    defer buf.deinit();
+    var input: zui.TextInput = .init(allocator);
+    defer input.deinit();
+    try input.setText("pa");
+    const field = Rect.init(0, 0, 24, 1);
+    var combo: zui.ComboBox = .{ .input = &input, .options = &.{ "Ramen", "Pasta", "Tacos", "Pad thai" }, .open = true, .highlight = 1, .focused = true };
+    combo.render(field, &buf);
+    combo.renderPopup(combo.popupArea(field, buf.area), &buf);
+    try dump(w, "combo_box", &buf);
+}
+
+fn shotTagInput(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 30, 2));
+    defer buf.deinit();
+    var input: zui.TextInput = .init(allocator);
+    defer input.deinit();
+    try input.setText("mis");
+    var tags: zui.TagInput = .{ .input = &input, .focused = true };
+    tags.paste("egg,nori,corn");
+    tags.render(buf.area, &buf);
+    try dump(w, "tag_input", &buf);
+}
+
+fn shotMaskedInput(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 24, 2));
+    defer buf.deinit();
+    var phone: zui.MaskedInput = .{ .pattern = "(###) ###-####" };
+    phone.setText("55512");
+    phone.render(Rect.init(0, 0, 24, 1), &buf);
+    var date: zui.MaskedInput = .{ .pattern = "####-##-##" };
+    date.setText("2027");
+    date.render(Rect.init(0, 1, 24, 1), &buf);
+    try dump(w, "masked_input", &buf);
+}
+
+fn shotPinInput(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 25, 3));
+    defer buf.deinit();
+    var pin: zui.PinInput = .{ .group = 3, .focused = true };
+    pin.paste("190");
+    pin.render(buf.area, &buf);
+    try dump(w, "pin_input", &buf);
+}
+
+fn shotSegmentedControl(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 28, 1));
+    defer buf.deinit();
+    (zui.SegmentedControl{ .options = &.{ "Small", "Medium", "Large" }, .selected = 1, .focused = true }).render(buf.area, &buf);
+    try dump(w, "segmented_control", &buf);
+}
+
+fn shotRating(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 24, 1));
+    defer buf.deinit();
+    (zui.Rating{ .value = 4, .label = " 4 of 5" }).render(buf.area, &buf);
+    try dump(w, "rating", &buf);
+}
+
+fn shotColorPicker(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 28, 6));
+    defer buf.deinit();
+    (zui.ColorPicker{ .value = .{ .r = 245, .g = 158, .b = 11 }, .cursor = 10, .focused = true }).render(buf.area, &buf);
+    try dump(w, "color_picker", &buf);
+}
+
+fn shotTransferList(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 38, 6));
+    defer buf.deinit();
+    var chosen = [_]bool{ false, true, false, true, false };
+    (zui.TransferList{ .items = &.{ "Egg", "Nori", "Corn", "Miso", "Chili" }, .chosen = &chosen, .cursors = .{ 1, 0 }, .focused = true }).render(buf.area, &buf);
+    try dump(w, "transfer_list", &buf);
+}
+
+fn shotKeyRecorder(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 34, 2));
+    defer buf.deinit();
+    (zui.KeyRecorder{ .recording = true, .focused = true }).render(Rect.init(0, 0, 34, 1), &buf);
+    (zui.KeyRecorder{ .value = zui.keymap.parseChord("ctrl+s"), .taken = &.{.{ .key = "ctrl+s", .name = "Save" }} }).render(Rect.init(0, 1, 34, 1), &buf);
+    try dump(w, "key_recorder", &buf);
+}
+
+fn shotForm(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 30, 8));
+    defer buf.deinit();
+    const Order = zui.FormOf(enum { name, email, send });
+    var form: Order = .{ .fields = .init(.{
+        .name = .{ .label = "Name", .required = true },
+        .email = .{ .label = "Email", .error_message = "Not an address" },
+        .send = .{},
+    }) };
+    form.gap = 0;
+    form.focus.set(.email);
+    form.place(buf.area);
+    form.render(buf.area, &buf);
+    const line = Style.default.withUnderline();
+    for ([_]Rect{ form.inputArea(.name, buf.area), form.inputArea(.email, buf.area) }, [_][]const u8{ "Kim", "kim@home" }) |area, value| {
+        buf.fill(area, " ", line);
+        _ = buf.setString(area.x, area.y, value, area.width, line);
+    }
+    (zui.Button{ .label = "Send" }).render(form.inputArea(.send, buf.area), &buf);
+    try dump(w, "form", &buf);
 }
 
 fn dump(w: *std.Io.Writer, name: []const u8, buf: *const Buffer) !void {

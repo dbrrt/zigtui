@@ -169,6 +169,18 @@ pub const Step = widget.Step;
 pub const Skeleton = widget.Skeleton;
 pub const EmptyState = widget.EmptyState;
 pub const StatTile = widget.StatTile;
+pub const ComboBox = widget.ComboBox;
+pub const TagInput = widget.TagInput;
+pub const MaskedInput = widget.MaskedInput;
+pub const PinInput = widget.PinInput;
+pub const SegmentedControl = widget.SegmentedControl;
+pub const Rating = widget.Rating;
+pub const ColorPicker = widget.ColorPicker;
+pub const TransferList = widget.TransferList;
+pub const KeyRecorder = widget.KeyRecorder;
+pub const FormOf = widget.FormOf;
+pub const isEmail = widget.isEmail;
+pub const isFilled = widget.isFilled;
 
 // Focus management for forms
 pub const focus = @import("focus.zig");
