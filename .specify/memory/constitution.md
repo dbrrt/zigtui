@@ -39,8 +39,8 @@ volume doesn't regress for the unchanged-frame case.
 
 ### VI. Documented Gaps Over Silent Half-Support
 Partial support (wide-character coverage, single-series `Chart`, integer-only
-`NumberInput`, etc.) is recorded in the README's "Known
-gaps" section rather than hidden. Closing a gap means updating that section in
+`NumberInput`, etc.) is recorded in
+`docs/GAPS.md`, linked from the README, rather than hidden. Closing a gap means updating that file in
 the same change; adding a new sharp edge means adding a new bullet, not
 leaving it undocumented.
 
@@ -71,4 +71,4 @@ This constitution governs `/speckit-plan`, `/speckit-specify`, and
 with it must call out the conflict explicitly and justify it. Amendments
 happen by editing this file and bumping the version below.
 
-**Version**: 1.1.0 | **Ratified**: 2026-09-20 | **Last Amended**: 2026-12-27
+**Version**: 1.2.0 | **Ratified**: 2026-09-20 | **Last Amended**: 2026-12-27

@@ -116,7 +116,11 @@ A checkout can use `.zui = .{ .path = "../zigtui" }` instead of a fetch.
 
 A widget is a value with `render(self, area: Rect, buf: *Buffer) void`.
 
-`split` divides a `Rect`. Fixed lengths are satisfied first, then `.fill` shares the remainder.
+`areas` divides a `Rect` into an array of them. Fixed lengths are satisfied first, then `.fill`, `.weight` and `.max` share the remainder. `splitInto` does the same for a number of slots known only at run time.
+
+`Theme.apply` fills in the styles a widget left at their defaults. It goes by field name, so it works on your own widgets.
+
+`Keymap` binds keys to named actions, and makes the hints for `KeyHints` and `KeyMenu` from the same table.
 
 `Focus` holds the active index. Set each input's `focused` flag from it, then call `handleKey`. The method returns whether the field consumed the key.
 
@@ -145,6 +149,10 @@ Clone the repository. Tasks go through `build.zig`, which wires the `zui` module
 | `zig build test` | Run the tests |
 | `zig build -Doptimize=ReleaseFast` | Build the demo in release mode |
 | `./zig-out/bin/zui --screenshot order` | Render one demo frame as text. Needs no terminal |
+
+## Known gaps
+
+[docs/GAPS.md](docs/GAPS.md) lists what is missing or only partly supported.
 
 ## Roadmap
 

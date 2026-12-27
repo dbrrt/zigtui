@@ -42,6 +42,24 @@ pub fn build(b: *std.Build) void {
     test_step.dependOn(&b.addRunArtifact(mod_tests).step);
     test_step.dependOn(&b.addRunArtifact(exe_tests).step);
 
+    // Every widget is documented and has a screenshot.
+    const coverage = b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tools/coverage.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{
+                .{ .name = "zui", .module = mod },
+            },
+        }),
+    });
+    coverage.root_module.addAnonymousImport("readme", .{ .root_source_file = b.path("README.md") });
+    const run_coverage = b.addRunArtifact(coverage);
+    run_coverage.setCwd(b.path("."));
+    // It looks at files the build system does not know about.
+    run_coverage.has_side_effects = true;
+    test_step.dependOn(&run_coverage.step);
+
     // Headless widget frames for the README screenshots.
     const shots = b.addExecutable(.{
         .name = "widget-shots",
