@@ -11,7 +11,7 @@ const Buffer = buffer_mod.Buffer;
 const Rect = geometry.Rect;
 const Style = style_mod.Style;
 
-pub const Alignment = enum { left, center, right };
+pub const Alignment = @import("../rich.zig").Alignment;
 
 pub const Paragraph = struct {
     content: []const u8,
@@ -35,7 +35,8 @@ pub const Paragraph = struct {
                     continue;
                 }
                 if (y >= area.bottom()) return;
-                self.renderLine(line, area, y, buf);
+                const end = self.renderLine(line, area, y, buf);
+                if (it.hyphen) _ = buf.setString(end, y, "-", area.right() -| end, self.style);
                 y += 1;
             }
         } else {
@@ -46,20 +47,20 @@ pub const Paragraph = struct {
                     continue;
                 }
                 if (y >= area.bottom()) return;
-                self.renderLine(text.truncate(line, area.width), area, y, buf);
+                _ = self.renderLine(text.truncate(line, area.width), area, y, buf);
                 y += 1;
             }
         }
     }
 
-    fn renderLine(self: Paragraph, line: []const u8, area: Rect, y: u16, buf: *Buffer) void {
+    fn renderLine(self: Paragraph, line: []const u8, area: Rect, y: u16, buf: *Buffer) u16 {
         const w = text.width(line);
         const x = switch (self.alignment) {
             .left => area.x,
             .center => area.x + (area.width -| w) / 2,
             .right => area.x + (area.width -| w),
         };
-        _ = buf.setString(x, y, line, area.width, self.style);
+        return buf.setString(x, y, line, area.width, self.style);
     }
 
     /// How many lines this paragraph needs at the given width. Useful
@@ -118,4 +119,15 @@ test "right alignment accounts for wide characters" {
     const p = Paragraph{ .content = "世界", .alignment = .right };
     p.render(buf.area, &buf);
     try std.testing.expectEqualStrings("世", buf.getCell(2, 0).bytes());
+}
+
+test "a soft hyphen shows only where the line breaks" {
+    const expectRender = @import("../testing.zig").expectRender;
+    const p: Paragraph = .{ .content = "ter\u{ad}mi\u{ad}nal", .wrap = true };
+    try expectRender(std.testing.allocator, 6, 2, p, "termi-\nnal");
+    try expectRender(std.testing.allocator, 8, 1, p, "terminal");
+}
+
+test "a wide character in one column does not hang" {
+    try std.testing.expectEqual(1, (Paragraph{ .content = "世", .wrap = true }).lineCount(1));
 }

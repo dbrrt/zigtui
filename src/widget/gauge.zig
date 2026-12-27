@@ -36,8 +36,9 @@ pub const Gauge = struct {
         if (self.label.len == 0) return;
         const shown = text.truncate(self.label, area.width);
         var lx = area.x + (area.width -| text.width(shown)) / 2;
-        var it = text.codepoints(shown);
+        var it = text.graphemes(shown);
         while (it.next()) |c| {
+            if (c.width == 0) continue;
             if (lx >= area.right()) break;
             // The label keeps whichever style its column sits on, so it
             // stays legible across the fill boundary.

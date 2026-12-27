@@ -60,6 +60,18 @@ pub fn build(b: *std.Build) void {
     run_coverage.has_side_effects = true;
     test_step.dependOn(&run_coverage.step);
 
+    const unicode_test = b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tools/unicode_test.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{
+                .{ .name = "zui", .module = mod },
+            },
+        }),
+    });
+    test_step.dependOn(&b.addRunArtifact(unicode_test).step);
+
     // Headless widget frames for the README screenshots.
     const shots = b.addExecutable(.{
         .name = "widget-shots",

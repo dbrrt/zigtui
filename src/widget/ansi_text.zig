@@ -96,10 +96,10 @@ const Iterator = struct {
                 else => {},
             }
 
-            var it = text.codepoints(self.content[self.i..]);
+            var it = text.graphemes(self.content[self.i..]);
             const c = it.next().?;
             self.i += c.bytes.len;
-            const w = text.charWidth(c.cp);
+            const w = c.width;
             if (w == 0) continue;
             if (self.col +| w > self.width) {
                 if (!self.wrap or w > self.width) continue;
@@ -107,9 +107,7 @@ const Iterator = struct {
                 self.col = 0;
             }
             defer self.col += w;
-            // An invalid byte must not reach the terminal as it is.
-            const bytes = if (c.cp == 0xfffd) "\u{fffd}" else c.bytes;
-            return .{ .row = self.row, .col = self.col, .bytes = bytes, .style = self.style };
+            return .{ .row = self.row, .col = self.col, .bytes = c.bytes, .style = self.style };
         }
         return null;
     }

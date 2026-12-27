@@ -99,6 +99,16 @@ pub const Style = struct {
         return a.fg.eql(b.fg) and a.bg.eql(b.bg) and a.mods.eql(b.mods);
     }
 
+    /// This style on top of `base`: colors left at the default come from
+    /// `base`, and modifiers add up.
+    pub fn over(self: Style, base: Style) Style {
+        return .{
+            .fg = if (self.fg == .default) base.fg else self.fg,
+            .bg = if (self.bg == .default) base.bg else self.bg,
+            .mods = @bitCast(@as(u8, @bitCast(self.mods)) | @as(u8, @bitCast(base.mods))),
+        };
+    }
+
     // Fluent builders, e.g. `Style.default.withFg(.red).withBold()`.
 
     pub fn withFg(self: Style, color: Color) Style {

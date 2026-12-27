@@ -174,8 +174,12 @@ pub const Terminal = struct {
                     ctx.last_style = st;
                 }
                 try ctx.w.writeAll(change.cell.bytes());
-                // Printing advances the cursor by the glyph's width.
-                ctx.next_x = .{ .x = change.x + change.cell.width, .y = change.y };
+                // Printing advances the cursor by the glyph's width. How
+                // far a cluster moves it depends on the terminal, so the
+                // next cell then positions itself.
+                const cell_bytes = change.cell.bytes();
+                const single = cell_bytes.len == std.unicode.utf8ByteSequenceLength(cell_bytes[0]) catch 1;
+                ctx.next_x = if (single) .{ .x = change.x + change.cell.width, .y = change.y } else null;
             }
         };
 

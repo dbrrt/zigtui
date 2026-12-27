@@ -8,25 +8,30 @@ const text_mod = @import("text.zig");
 const Style = style_mod.Style;
 const Rect = geometry.Rect;
 
-/// A single terminal cell: one UTF-8 encoded symbol plus a style.
+/// A single terminal cell: one grapheme cluster plus a style.
 pub const Cell = struct {
-    /// UTF-8 bytes of the symbol, padded with zeroes.
-    symbol: [4]u8 = .{ ' ', 0, 0, 0 },
+    /// UTF-8 bytes of the symbol.
+    symbol: [max_symbol]u8 = [_]u8{' '} ++ [_]u8{0} ** (max_symbol - 1),
     /// Number of meaningful bytes in `symbol`.
-    len: u3 = 1,
+    len: u5 = 1,
     /// Columns this cell occupies: 1 normally, 2 for wide glyphs, and 0
     /// for the placeholder cell sitting under the right half of a wide
     /// glyph. Zero-width cells are skipped when rendering.
     width: u2 = 1,
     style: Style = .{},
 
+    /// Bytes a cell can hold: enough for a joined family of four. A longer
+    /// cluster loses its last parts.
+    pub const max_symbol = 28;
+
     pub const empty: Cell = .{};
 
     /// The placeholder occupying the second column of a wide glyph.
-    pub const continuation: Cell = .{ .symbol = .{ 0, 0, 0, 0 }, .len = 0, .width = 0 };
+    pub const continuation: Cell = .{ .len = 0, .width = 0 };
 
     pub fn setSymbol(self: *Cell, utf8: []const u8) void {
-        const n = @min(utf8.len, 4);
+        var n = utf8.len;
+        while (n > max_symbol) n = text_mod.prevCodepoint(utf8, n);
         @memcpy(self.symbol[0..n], utf8[0..n]);
         self.len = @intCast(n);
     }
@@ -95,10 +100,20 @@ pub const Buffer = struct {
     pub fn setCell(self: *Buffer, x: u16, y: u16, symbol: []const u8, style: Style) u16 {
         if (!self.area.contains(.{ .x = x, .y = y })) return 1;
 
-        const cp = text_mod.codepoints(symbol);
-        var it = cp;
-        const w: u16 = if (it.next()) |c| text_mod.charWidth(c.cp) else 1;
+        var it = text_mod.graphemes(symbol);
+        const first = it.next();
+        const w: u2 = if (first) |g| g.width else 0;
+        return self.put(x, y, if (first) |g| g.bytes else "", w, style);
+    }
 
+    /// Writes one cluster whose width is known. (x, y) is in bounds.
+    fn put(self: *Buffer, x: u16, y: u16, cluster: []const u8, w: u2, style: Style) u16 {
+        // A bad byte must not reach the terminal as it is.
+        const ascii = cluster.len == 1 and cluster[0] < 0x80;
+        const symbol = if (ascii or std.unicode.utf8ValidateSlice(cluster)) cluster else "\u{fffd}";
+
+        self.splitWide(x, y);
+        if (w == 2 and x + 1 < self.area.right()) self.splitWide(x + 1, y);
         const cell = &self.cells[self.indexOf(x, y)];
         if (w == 2) {
             if (x + 1 >= self.area.right()) {
@@ -134,15 +149,30 @@ pub const Buffer = struct {
     pub fn setString(self: *Buffer, x: u16, y: u16, str: []const u8, max_width: u16, style: Style) u16 {
         var cx = x;
         const end: u16 = @intCast(@min(@as(u32, x) + max_width, self.area.right()));
-        var it = text_mod.codepoints(str);
-        while (it.next()) |c| {
-            const w = text_mod.charWidth(c.cp);
-            if (cx >= end) break;
+        var it = text_mod.graphemes(str);
+        while (it.next()) |g| {
+            // Controls and stray marks take no room, here as in `width`.
+            if (g.width == 0) continue;
             // Don't half-write a wide glyph at the clip boundary.
-            if (w == 2 and cx + 1 >= end) break;
-            cx += self.setCell(cx, y, c.bytes, style);
+            if (cx +| g.width > end) break;
+            if (self.area.contains(.{ .x = cx, .y = y })) {
+                cx += self.put(cx, y, g.bytes, g.width, style);
+            } else cx += g.width;
         }
         return cx;
+    }
+
+    /// Before a cell is overwritten, blanks the other half of a wide glyph
+    /// that covers it, so half a glyph never stays behind.
+    fn splitWide(self: *Buffer, x: u16, y: u16) void {
+        const cell = self.getCell(x, y);
+        if (cell.width == 0 and x > self.area.x) {
+            const left = self.getCell(x - 1, y);
+            if (left.width == 2) left.* = .{ .style = left.style };
+        } else if (cell.width == 2 and x + 1 < self.area.right()) {
+            const tail = self.getCell(x + 1, y);
+            if (tail.width == 0) tail.* = .{ .style = tail.style };
+        }
     }
 
     /// Applies a style to every cell in `area` without touching symbols.
@@ -251,4 +281,34 @@ test "diff reports only changed cells" {
     try std.testing.expectEqual(@as(usize, 1), counter.changes.items.len);
     try std.testing.expectEqual(@as(u16, 2), counter.changes.items[0].x);
     try std.testing.expectEqual(@as(u16, 1), counter.changes.items[0].y);
+}
+
+test "a cluster shares one cell" {
+    var buf = try Buffer.init(std.testing.allocator, Rect.init(0, 0, 8, 1));
+    defer buf.deinit();
+    const end = buf.setString(0, 0, "👨‍👩‍👧‍👦e\u{301}\u{200b}x", 8, .{});
+    try std.testing.expectEqual(4, end);
+    try std.testing.expectEqualStrings("👨‍👩‍👧‍👦", buf.getCell(0, 0).bytes());
+    try std.testing.expectEqualStrings("e\u{301}", buf.getCell(2, 0).bytes());
+    try std.testing.expectEqualStrings("x", buf.getCell(3, 0).bytes());
+    // Too long for a cell: cut between codepoints.
+    _ = buf.setCell(0, 0, "a" ++ "\u{301}" ** 20, .{});
+    try std.testing.expect(std.unicode.utf8ValidateSlice(buf.getCell(0, 0).bytes()));
+}
+
+test "overwriting half a wide glyph blanks the other half" {
+    var buf = try Buffer.init(std.testing.allocator, Rect.init(0, 0, 4, 1));
+    defer buf.deinit();
+    _ = buf.setString(0, 0, "世界", 4, .{});
+    _ = buf.setCell(1, 0, "x", .{});
+    try std.testing.expectEqualStrings(" ", buf.getCell(0, 0).bytes());
+    _ = buf.setCell(2, 0, "y", .{});
+    try std.testing.expectEqual(1, buf.getCell(3, 0).width);
+}
+
+test "invalid bytes are replaced" {
+    var buf = try Buffer.init(std.testing.allocator, Rect.init(0, 0, 4, 1));
+    defer buf.deinit();
+    _ = buf.setString(0, 0, "a\x9bb", 4, .{});
+    try std.testing.expectEqualStrings("\u{fffd}", buf.getCell(1, 0).bytes());
 }

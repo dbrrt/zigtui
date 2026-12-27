@@ -195,10 +195,10 @@ pub const TextArea = struct {
         // Walk the target line until the column matches or it runs out.
         var col: u16 = 0;
         var i = target_start;
-        var it = txt.codepoints(items[target_start..target_end]);
+        var it = txt.graphemes(items[target_start..target_end]);
         while (it.next()) |c| {
             if (col >= want_col) break;
-            col += txt.charWidth(c.cp);
+            col += c.width;
             i = target_start + c.offset + c.bytes.len;
         }
         self.cursor = i;
