@@ -29,6 +29,16 @@ jobs:
       - run: zig build test --summary all
       - run: zig build screenshots
 
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.16.0
+      - run: zig build bench
+
   format:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -37,4 +47,4 @@ jobs:
       - uses: mlugg/setup-zig@v2
         with:
           version: 0.16.0
-      - run: zig fmt --check build.zig src tools
+      - run: zig fmt --check build.zig src tools samples
