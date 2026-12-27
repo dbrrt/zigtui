@@ -40,7 +40,9 @@ Worth knowing before you build on this. A change that closes a gap removes it he
 - Double click does not select a word.
 - A `Select` or `MultiSelect` search holds 64 bytes.
 - `Button` reacts to the press of the mouse, not the release.
-- Validation is setting `Field.error_message` yourself.
+- `FormOf` runs its rules at once. For a check that takes time, start a task and set `Field.error_message` yourself.
+- `TagInput` holds 32 tags and 1024 bytes, `MaskedInput` 64 characters and `PinInput` 12, all but the tags in ASCII.
+- The hex code in `ColorPicker` is typed as a whole, not edited in place.
 
 ## Testing
 
