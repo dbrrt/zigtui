@@ -15,6 +15,7 @@ const overlay = @import("overlay.zig");
 const style_mod = @import("../style.zig");
 const text = @import("../text.zig");
 
+const placeBeside = @import("popover.zig").placeBeside;
 const Block = block_mod.Block;
 const BorderSet = block_mod.BorderSet;
 const Buffer = buffer_mod.Buffer;
@@ -281,17 +282,7 @@ pub const Select = struct {
         const rows = self.popupRows();
         const height = rows + 2 + @intFromBool(self.searchable); // borders
 
-        const below_y = field.bottom();
-        if (below_y + height <= screen.bottom())
-            return .init(field.x, below_y, field.width, height);
-
-        // Not enough room below; place it above if that fits.
-        if (field.y >= height)
-            return .init(field.x, field.y - height, field.width, height);
-
-        // Neither fits: clamp into the screen so it stays usable.
-        const clamped_h = @min(height, screen.height);
-        return .init(field.x, screen.bottom() -| clamped_h, field.width, clamped_h);
+        return placeBeside(field, screen, .{ .width = field.width, .height = height }, .below, .left);
     }
 
     /// Draws the open list. Call after the rest of the frame.
