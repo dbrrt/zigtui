@@ -25,8 +25,8 @@ registration, no vtable, no base class. Inputs additionally expose a
 of these two shapes rather than inventing a third.
 
 ### IV. No External Runtime Dependencies
-`zui` depends only on the Zig standard library and POSIX syscalls
-(`termios`, `ioctl`). Convenience is never a reason to pull in a package;
+`zui` depends only on the Zig standard library and the operating system:
+POSIX syscalls (`termios`, `ioctl`), or `kernel32` on Windows. Convenience is never a reason to pull in a package;
 anything a dependency would provide (parsing, formatting, data structures)
 is implemented locally at the scope zui actually needs, not the general case.
 
@@ -39,15 +39,15 @@ volume doesn't regress for the unchanged-frame case.
 
 ### VI. Documented Gaps Over Silent Half-Support
 Partial support (wide-character coverage, single-series `Chart`, integer-only
-`NumberInput`, POSIX-only backend, etc.) is recorded in the README's "Known
+`NumberInput`, etc.) is recorded in the README's "Known
 gaps" section rather than hidden. Closing a gap means updating that section in
 the same change; adding a new sharp edge means adding a new bullet, not
 leaving it undocumented.
 
 ## Additional Constraints
 
-- **Zig 0.16.0**, POSIX only (Linux, macOS). Windows support would need a
-  separate terminal backend and is out of scope until explicitly planned.
+- **Zig 0.16.0**, on Linux, macOS and Windows 10 1809 or newer. What differs
+  between systems stays in `src/terminal/`.
 - Build and test only through the module graph (`just demo`, `just test`,
   `zig build ...`) — `zig run` on a single file is not a supported entry point
   because the `zui` import won't resolve.
@@ -71,4 +71,4 @@ This constitution governs `/speckit-plan`, `/speckit-specify`, and
 with it must call out the conflict explicitly and justify it. Amendments
 happen by editing this file and bumping the version below.
 
-**Version**: 1.0.0 | **Ratified**: 2026-09-20 | **Last Amended**: 2026-09-20
+**Version**: 1.1.0 | **Ratified**: 2026-09-20 | **Last Amended**: 2026-12-27
