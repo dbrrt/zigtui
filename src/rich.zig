@@ -87,6 +87,78 @@ pub const Text = struct {
     }
 };
 
+/// Text for one cell or item: plain in the widget's style, or styled.
+pub const Content = union(enum) {
+    text: []const u8,
+    line: Line,
+
+    /// As spans. `storage` holds the one that plain text needs.
+    pub fn toLine(self: Content, storage: *[1]Span) Line {
+        return switch (self) {
+            .line => |line| line,
+            .text => |text| blk: {
+                storage[0] = .{ .text = text };
+                break :blk .{ .spans = storage };
+            },
+        };
+    }
+
+    pub fn width(self: Content) u16 {
+        return switch (self) {
+            .text => |text| text_mod.width(text),
+            .line => |line| line.width(),
+        };
+    }
+
+    /// Draws one row in `area`. What does not fit is cut, and `ellipsis`
+    /// shows that.
+    pub fn draw(self: Content, area: Rect, buf: *Buffer, base: Style, alignment: Alignment, ellipsis: []const u8) void {
+        if (area.isEmpty()) return;
+        var storage: [1]Span = undefined;
+        const line = self.toLine(&storage);
+        const full = line.width();
+        const mark = if (full > area.width) text_mod.width(ellipsis) else 0;
+        const cut = mark > 0 and mark < area.width;
+        const shown = line.truncate(if (cut) area.width - mark else area.width);
+        const x = alignedX(line.alignment orelse alignment, area, @min(full, area.width));
+        const end = shown.draw(buf, x, area.y, area.right() - x, base);
+        if (cut) _ = buf.setString(end, area.y, ellipsis, area.right() - end, base);
+    }
+
+    /// Rows needed at this width when wrapped. At least one.
+    pub fn wrappedHeight(self: Content, max_width: u16) u16 {
+        var storage: [1]Span = undefined;
+        var it = self.toLine(&storage).wrap(max_width, .{});
+        var n: u16 = 0;
+        while (it.next()) |_| n +|= 1;
+        return @max(n, 1);
+    }
+
+    pub fn drawWrapped(self: Content, area: Rect, buf: *Buffer, base: Style, alignment: Alignment) void {
+        if (area.isEmpty()) return;
+        var storage: [1]Span = undefined;
+        const line = self.toLine(&storage);
+        var it = line.wrap(area.width, .{});
+        var y = area.y;
+        while (it.next()) |part| : (y += 1) {
+            if (y >= area.bottom()) return;
+            const x = alignedX(line.alignment orelse alignment, area, part.width());
+            const end = part.draw(buf, x, y, area.right() - x, base);
+            if (it.hyphen) _ = buf.setString(end, y, "-", area.right() - end, base);
+        }
+    }
+};
+
+/// Where text of this width starts in `area`.
+pub fn alignedX(alignment: Alignment, area: Rect, width: u16) u16 {
+    const free = area.width -| width;
+    return area.x + switch (alignment) {
+        .left => 0,
+        .center => free / 2,
+        .right => free,
+    };
+}
+
 /// A place in a list of spans.
 pub const Position = struct {
     span: usize = 0,
@@ -260,4 +332,16 @@ test "text height counts wrapped rows and blank lines" {
     try testing.expectEqual(3, doc.height(4, true));
     try testing.expectEqual(2, doc.height(4, false));
     try testing.expectEqual(7, doc.width());
+}
+
+test "content is cut with an ellipsis" {
+    var buf = try Buffer.init(testing.allocator, .init(0, 0, 6, 2));
+    defer buf.deinit();
+    (Content{ .text = "abcdefgh" }).draw(.init(0, 0, 6, 1), &buf, .{}, .left, "…");
+    (Content{ .line = .{ .spans = &.{.{ .text = "ab" }}, .alignment = .right } }).draw(.init(0, 1, 6, 1), &buf, .{}, .left, "…");
+    try testing.expectEqualStrings("…", buf.getCell(5, 0).bytes());
+    try testing.expectEqualStrings("e", buf.getCell(4, 0).bytes());
+    try testing.expectEqualStrings("b", buf.getCell(5, 1).bytes());
+    try testing.expectEqual(2, (Content{ .text = "ab cd" }).wrappedHeight(3));
+    try testing.expectEqual(1, (Content{ .text = "" }).wrappedHeight(3));
 }
