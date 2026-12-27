@@ -6,6 +6,16 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const form = @import("form.zig");
+const key_recorder = @import("key_recorder.zig");
+const transfer_list = @import("transfer_list.zig");
+const color_picker = @import("color_picker.zig");
+const rating = @import("rating.zig");
+const segmented_control = @import("segmented_control.zig");
+const pin_input = @import("pin_input.zig");
+const masked_input = @import("masked_input.zig");
+const tag_input = @import("tag_input.zig");
+const combo_box = @import("combo_box.zig");
 const stat_tile = @import("stat_tile.zig");
 const empty_state = @import("empty_state.zig");
 const skeleton = @import("skeleton.zig");
@@ -161,8 +171,30 @@ pub const Step = stepper.Step;
 pub const Skeleton = skeleton.Skeleton;
 pub const EmptyState = empty_state.EmptyState;
 pub const StatTile = stat_tile.StatTile;
+pub const ComboBox = combo_box.ComboBox;
+pub const TagInput = tag_input.TagInput;
+pub const MaskedInput = masked_input.MaskedInput;
+pub const PinInput = pin_input.PinInput;
+pub const SegmentedControl = segmented_control.SegmentedControl;
+pub const Rating = rating.Rating;
+pub const ColorPicker = color_picker.ColorPicker;
+pub const TransferList = transfer_list.TransferList;
+pub const KeyRecorder = key_recorder.KeyRecorder;
+pub const FormOf = form.FormOf;
+pub const isEmail = form.isEmail;
+pub const isFilled = form.isFilled;
 
 test {
+    _ = form;
+    _ = key_recorder;
+    _ = transfer_list;
+    _ = color_picker;
+    _ = rating;
+    _ = segmented_control;
+    _ = pin_input;
+    _ = masked_input;
+    _ = tag_input;
+    _ = combo_box;
     _ = stat_tile;
     _ = empty_state;
     _ = skeleton;

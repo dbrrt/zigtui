@@ -123,8 +123,12 @@ A checkout can use `.zui = .{ .path = "../zigtui" }` instead of a fetch.
 | `Badge` | `Alert` | `Toast` | `Popover` |
 | ![Tooltip](docs/screenshots/tooltip.png) | ![ProgressGroup](docs/screenshots/progress_group.png) | ![Stepper](docs/screenshots/stepper.png) | ![Skeleton](docs/screenshots/skeleton.png) |
 | `Tooltip` | `ProgressGroup` | `Stepper` | `Skeleton` |
-| ![EmptyState](docs/screenshots/empty_state.png) | ![StatTile](docs/screenshots/stat_tile.png) | | |
-| `EmptyState` | `StatTile` | | |
+| ![EmptyState](docs/screenshots/empty_state.png) | ![StatTile](docs/screenshots/stat_tile.png) | ![ComboBox](docs/screenshots/combo_box.png) | ![TagInput](docs/screenshots/tag_input.png) |
+| `EmptyState` | `StatTile` | `ComboBox` | `TagInput` |
+| ![MaskedInput](docs/screenshots/masked_input.png) | ![PinInput](docs/screenshots/pin_input.png) | ![SegmentedControl](docs/screenshots/segmented_control.png) | ![Rating](docs/screenshots/rating.png) |
+| `MaskedInput` | `PinInput` | `SegmentedControl` | `Rating` |
+| ![ColorPicker](docs/screenshots/color_picker.png) | ![TransferList](docs/screenshots/transfer_list.png) | ![KeyRecorder](docs/screenshots/key_recorder.png) | ![Form](docs/screenshots/form.png) |
+| `ColorPicker` | `TransferList` | `KeyRecorder` | `Form` |
 
 ## Usage
 
@@ -155,6 +159,8 @@ Set `.mouse = true` in the `run` options to receive `.mouse` events: clicks, dra
 `Markdown`, `CodeView`, `DiffView`, `JsonView`, `HexView`, `LogView` and `Pager` are for reading. `diff.unified` compares two texts for `DiffView`. `syntax.Language` is the interface to add a language of your own.
 
 `Popover` and `Tooltip` place themselves next to an area and stay on screen. `Toast` needs `advance` on each tick for its messages to go away.
+
+`FormOf` puts labels, focus, rules and submitting around your own inputs. Rules see the whole model, so they can compare fields. `ComboBox` and `TagInput` edit a `TextInput` that you own.
 
 `Samples` keeps the last values of a series, ready for `Sparkline` or `Chart`.
 
@@ -204,7 +210,6 @@ The next 150 waves are planned in [docs/ROADMAP.md](docs/ROADMAP.md). 88 add a w
 
 | Phase | Planned widgets |
 | --- | --- |
-| Forms and pickers | `ComboBox`, `TagInput`, `MaskedInput`, `PinInput`, `SegmentedControl`, `Rating`, `ColorPicker`, `TransferList`, `KeyRecorder`, `Form` |
 | Data views | `Paginator`, `FilterBar`, `DataGrid`, `TreeTable`, `GroupedTable`, `PivotTable`, `PropertyGrid`, `MasterDetail`, `Kanban`, `Timeline` |
 | Charts | `AreaChart`, `ScatterPlot`, `Histogram`, `Heatmap`, `BoxPlot`, `CandlestickChart`, `PieChart`, `RadarChart`, `Treemap`, `DialGauge` |
 | Dates, files and media | `Calendar`, `DatePicker`, `TimePicker`, `DateRangePicker`, `Agenda`, `Clock`, `PathInput`, `FileBrowser`, `Image`, `QrCode` |
