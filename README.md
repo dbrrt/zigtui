@@ -20,7 +20,8 @@
 <a href="#features">Features</a> ·
 <a href="#widgets">Widgets</a> ·
 <a href="#usage">Usage</a> ·
-<a href="#build-from-source">Build from source</a>
+<a href="#build-from-source">Build from source</a> ·
+<a href="#roadmap">Roadmap</a>
 </p>
 
 ```zig
@@ -136,3 +137,19 @@ Clone the repository. Tasks go through `build.zig`, which wires the `zui` module
 | `zig build test` | Run the tests |
 | `zig build -Doptimize=ReleaseFast` | Build the demo in release mode |
 | `./zig-out/bin/zui --screenshot order` | Render one demo frame as text. Needs no terminal |
+
+## Roadmap
+
+The next 150 waves are planned in [docs/ROADMAP.md](docs/ROADMAP.md). 88 add a widget and 30 extend the existing ones. None of the widgets below has shipped yet.
+
+| Phase | Planned widgets |
+| --- | --- |
+| Containers | `Grid`, `Stack`, `ScrollView`, `SplitPane`, `Collapsible`, `Accordion`, `Card`, `Divider`, `Drawer`, `StatusBar` |
+| Text and documents | `Link`, `BigText`, `Markdown`, `CodeView`, `DiffView`, `JsonView`, `HexView`, `LogView`, `Pager` |
+| Feedback and status | `Badge`, `Alert`, `Toast`, `Popover`, `Tooltip`, `ProgressGroup`, `Stepper`, `Skeleton`, `EmptyState`, `StatTile` |
+| Forms and pickers | `ComboBox`, `TagInput`, `MaskedInput`, `PinInput`, `SegmentedControl`, `Rating`, `ColorPicker`, `TransferList`, `KeyRecorder`, `Form` |
+| Data views | `Paginator`, `FilterBar`, `DataGrid`, `TreeTable`, `GroupedTable`, `PivotTable`, `PropertyGrid`, `MasterDetail`, `Kanban`, `Timeline` |
+| Charts | `AreaChart`, `ScatterPlot`, `Histogram`, `Heatmap`, `BoxPlot`, `CandlestickChart`, `PieChart`, `RadarChart`, `Treemap`, `DialGauge` |
+| Dates, files and media | `Calendar`, `DatePicker`, `TimePicker`, `DateRangePicker`, `Agenda`, `Clock`, `PathInput`, `FileBrowser`, `Image`, `QrCode` |
+| Developer and operations tools | `StatusGrid`, `CoreMeters`, `GanttChart`, `TraceWaterfall`, `Flamegraph`, `GraphView`, `GitGraph`, `MergeView`, `TerminalPane` |
+| App shells | `MenuBar`, `ContextMenu`, `CommandPalette`, `HelpOverlay`, `ViewStack`, `Wizard`, `NotificationCenter`, `SettingsView`, `ChatView`, `DockLayout` |
