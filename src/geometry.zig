@@ -126,6 +126,9 @@ pub const Constraint = union(enum) {
 pub const SplitOptions = struct {
     /// Blank cells between neighbouring slots.
     gap: u16 = 0,
+    /// Cells that neighbouring slots share, such as the border between two
+    /// blocks with `join`. Used instead of `gap`.
+    overlap: u16 = 0,
 };
 
 /// Marks a flexible slot in `solve` that has no size yet.
@@ -239,7 +242,9 @@ pub fn splitInto(
     // Sizes live on the stack, hence the limit.
     var sizes: [max_slots]u16 = undefined;
     const solved = @min(n, max_slots);
-    solve(sizes[0..solved], total -| gaps, constraints[0..solved], true);
+    const shared = std.math.lossyCast(u16, @as(u64, options.overlap) * (n - 1));
+    const gap = if (options.overlap > 0) 0 else options.gap;
+    solve(sizes[0..solved], if (shared > 0) total +| shared else total -| gaps, constraints[0..solved], true);
 
     const end = start +| total;
     var at = start;
@@ -249,7 +254,8 @@ pub fn splitInto(
             .horizontal => .init(at, target.y, size, target.height),
             .vertical => .init(target.x, at, target.width, size),
         };
-        at = @min(end, at +| size +| options.gap);
+        at = @min(end, at +| size +| gap);
+        if (size >= options.overlap) at = @max(start, at -| options.overlap);
     }
     return out[0..n];
 }
@@ -403,4 +409,11 @@ test "centeredPercent sizes relative to the outer rect" {
 test "inner respects margin" {
     const r = Rect.init(0, 0, 10, 10).inner(.uniform(1));
     try std.testing.expectEqual(Rect.init(1, 1, 8, 8), r);
+}
+
+test "overlapping slots share their edges" {
+    const cols = areas(3, .init(2, 0, 10, 1), .horizontal, .{ .fill, .fill, .fill }, .{ .overlap = 1 });
+    try std.testing.expectEqual(Rect.init(2, 0, 4, 1), cols[0]);
+    try std.testing.expectEqual(Rect.init(5, 0, 4, 1), cols[1]);
+    try std.testing.expectEqual(Rect.init(8, 0, 4, 1), cols[2]);
 }

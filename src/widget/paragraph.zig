@@ -1,9 +1,10 @@
-//! `Paragraph`: styled multi-line text, with optional word wrapping,
-//! alignment and vertical scrolling.
+//! `Paragraph`: multi-line text, plain or styled, with optional word
+//! wrapping, alignment and scrolling.
 
 const std = @import("std");
 const buffer_mod = @import("../buffer.zig");
 const geometry = @import("../geometry.zig");
+const rich = @import("../rich.zig");
 const style_mod = @import("../style.zig");
 const text = @import("../text.zig");
 
@@ -11,70 +12,118 @@ const Buffer = buffer_mod.Buffer;
 const Rect = geometry.Rect;
 const Style = style_mod.Style;
 
-pub const Alignment = @import("../rich.zig").Alignment;
+pub const Alignment = rich.Alignment;
 
 pub const Paragraph = struct {
-    content: []const u8,
+    content: []const u8 = "",
+    /// Styled lines, drawn instead of `content` when not empty.
+    lines: []const rich.Line = &.{},
     style: Style = .{},
     alignment: Alignment = .left,
     /// Word-wrap long lines instead of clipping them.
     wrap: bool = false,
     /// First visible line, for scrolling.
     scroll: u16 = 0,
+    /// Columns scrolled sideways. Has no effect with `wrap`.
+    scroll_x: u16 = 0,
+    /// Marks a line that was cut.
+    ellipsis: []const u8 = "",
+
+    /// Goes through the rows as they will be drawn.
+    const Rows = struct {
+        paragraph: *const Paragraph,
+        width: u16,
+        plain: std.mem.SplitIterator(u8, .scalar),
+        wrapped: text.WrapIterator,
+        line: usize = 0,
+        styled: ?rich.WrapIterator = null,
+        /// Holds the span for a line of plain text.
+        span: [1]rich.Span = undefined,
+
+        const Row = struct { slice: rich.Slice, alignment: Alignment, hyphen: bool = false };
+
+        fn next(self: *Rows) ?Row {
+            const p = self.paragraph;
+            if (p.lines.len == 0) {
+                const line = (if (p.wrap) self.wrapped.next() else self.plain.next()) orelse return null;
+                self.span[0] = .{ .text = line };
+                return .{
+                    .slice = (rich.Line{ .spans = &self.span }).all(),
+                    .alignment = p.alignment,
+                    .hyphen = p.wrap and self.wrapped.hyphen,
+                };
+            }
+            if (self.line >= p.lines.len) return null;
+            const line = p.lines[self.line];
+            var row: Row = .{ .slice = line.all(), .alignment = line.alignment orelse p.alignment };
+            if (p.wrap) {
+                const first = self.styled == null;
+                if (first) self.styled = line.wrap(self.width, .{});
+                if (self.styled.?.next()) |slice| {
+                    row.slice = slice;
+                    row.hyphen = self.styled.?.hyphen;
+                    return row;
+                }
+                self.styled = null;
+                // An empty line still takes a row.
+                if (!first) {
+                    self.line += 1;
+                    return self.next();
+                }
+            }
+            self.line += 1;
+            return row;
+        }
+    };
+
+    fn rows(self: *const Paragraph, width: u16) Rows {
+        return .{
+            .paragraph = self,
+            .width = width,
+            .plain = std.mem.splitScalar(u8, self.content, '\n'),
+            .wrapped = text.wrap(self.content, width),
+        };
+    }
 
     pub fn render(self: Paragraph, area: Rect, buf: *Buffer) void {
         if (area.isEmpty()) return;
+        var it = self.rows(area.width);
+        for (0..self.scroll) |_| _ = it.next() orelse return;
         var y = area.y;
-        var skipped: u16 = 0;
-
-        if (self.wrap) {
-            var it = text.wrap(self.content, area.width);
-            while (it.next()) |line| {
-                if (skipped < self.scroll) {
-                    skipped += 1;
-                    continue;
-                }
-                if (y >= area.bottom()) return;
-                const end = self.renderLine(line, area, y, buf);
-                if (it.hyphen) _ = buf.setString(end, y, "-", area.right() -| end, self.style);
-                y += 1;
-            }
-        } else {
-            var it = std.mem.splitScalar(u8, self.content, '\n');
-            while (it.next()) |line| {
-                if (skipped < self.scroll) {
-                    skipped += 1;
-                    continue;
-                }
-                if (y >= area.bottom()) return;
-                _ = self.renderLine(text.truncate(line, area.width), area, y, buf);
-                y += 1;
-            }
+        while (y < area.bottom()) : (y += 1) {
+            const row = it.next() orelse return;
+            self.renderRow(row, .init(area.x, y, area.width, 1), buf);
         }
     }
 
-    fn renderLine(self: Paragraph, line: []const u8, area: Rect, y: u16, buf: *Buffer) u16 {
-        const w = text.width(line);
-        const x = switch (self.alignment) {
-            .left => area.x,
-            .center => area.x + (area.width -| w) / 2,
-            .right => area.x + (area.width -| w),
-        };
-        return buf.setString(x, y, line, area.width, self.style);
+    fn renderRow(self: Paragraph, row: Rows.Row, area: Rect, buf: *Buffer) void {
+        const offset = if (self.wrap) 0 else self.scroll_x;
+        const skipped = row.slice.skip(offset);
+        const w = skipped.rest.width() +| skipped.pad;
+        const x = (if (offset > 0) area.x else rich.alignedX(row.alignment, area, w)) + @min(skipped.pad, area.width);
+        const room = area.right() - x;
+        const mark = text.width(self.ellipsis);
+        const cut = w > area.width and mark > 0 and mark < room;
+        const end = skipped.rest.draw(buf, x, area.y, if (cut) room - mark else room, self.style);
+        const sign = if (row.hyphen) "-" else if (cut) self.ellipsis else return;
+        _ = buf.setString(end, area.y, sign, area.right() - end, self.style);
     }
 
     /// How many lines this paragraph needs at the given width. Useful
     /// for sizing a scrollbar or deciding a layout constraint.
     pub fn lineCount(self: Paragraph, width: u16) u16 {
+        var it = self.rows(width);
         var n: u16 = 0;
-        if (self.wrap) {
-            var it = text.wrap(self.content, width);
-            while (it.next()) |_| n +|= 1;
-        } else {
-            var it = std.mem.splitScalar(u8, self.content, '\n');
-            while (it.next()) |_| n +|= 1;
-        }
+        while (it.next()) |_| n +|= 1;
         return n;
+    }
+
+    /// The width of the longest line, for scrolling sideways.
+    pub fn contentWidth(self: Paragraph) u16 {
+        var it = self.rows(std.math.maxInt(u16));
+        var widest: u16 = 0;
+        while (it.next()) |row| widest = @max(widest, row.slice.width());
+        return widest;
     }
 };
 
@@ -130,4 +179,33 @@ test "a soft hyphen shows only where the line breaks" {
 
 test "a wide character in one column does not hang" {
     try std.testing.expectEqual(1, (Paragraph{ .content = "世", .wrap = true }).lineCount(1));
+}
+
+test "styled lines wrap, align and scroll" {
+    const expectRender = @import("../testing.zig").expectRender;
+    const red = Style.default.withFg(.red);
+    const p: Paragraph = .{
+        .lines = &.{
+            .{ .spans = &.{ .{ .text = "error", .style = red }, .{ .text = ": not found" } } },
+            .{ .spans = &.{} },
+            .{ .spans = &.{.{ .text = "end" }}, .alignment = .right },
+        },
+        .wrap = true,
+    };
+    try expectRender(std.testing.allocator, 10, 4, p, "error: not\nfound\n\n       end");
+    try std.testing.expectEqual(4, p.lineCount(10));
+    var scrolled = p;
+    scrolled.scroll = 1;
+    try expectRender(std.testing.allocator, 10, 1, scrolled, "found");
+}
+
+test "long lines scroll sideways and show where they were cut" {
+    const expectRender = @import("../testing.zig").expectRender;
+    var p: Paragraph = .{ .content = "0123456789\n世界\nab", .ellipsis = "…" };
+    try expectRender(std.testing.allocator, 6, 3, p, "01234…\n世界\nab");
+    p.scroll_x = 5;
+    try expectRender(std.testing.allocator, 6, 1, p, "56789");
+    p.scroll_x = 1;
+    try expectRender(std.testing.allocator, 6, 3, p, "12345…\n 界\nb");
+    try std.testing.expectEqual(10, p.contentWidth());
 }

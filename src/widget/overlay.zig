@@ -9,23 +9,30 @@ const block_mod = @import("block.zig");
 const buffer_mod = @import("../buffer.zig");
 const event_mod = @import("../event.zig");
 const geometry = @import("../geometry.zig");
+const Paragraph = @import("paragraph.zig").Paragraph;
 const style_mod = @import("../style.zig");
 const text = @import("../text.zig");
 
 const Block = block_mod.Block;
 const BorderSet = block_mod.BorderSet;
 const Buffer = buffer_mod.Buffer;
+const Key = event_mod.Key;
 const MouseEvent = event_mod.MouseEvent;
 const Rect = geometry.Rect;
 const Style = style_mod.Style;
+const Viewport = @import("../viewport.zig").Viewport;
 
 /// Blanks a region. Render this before a popup so the content beneath
 /// does not bleed through the gaps.
 pub const Clear = struct {
     style: Style = .{},
+    /// Keep the text and only tone it down. Use it on the whole screen,
+    /// under a dialog.
+    dim: bool = false,
+    dim_style: Style = Style.default.withDim(),
 
     pub fn render(self: Clear, area: Rect, buf: *Buffer) void {
-        buf.fill(area, " ", self.style);
+        if (self.dim) buf.restyle(area, self.dim_style) else buf.fill(area, " ", self.style);
     }
 };
 
@@ -44,6 +51,68 @@ pub const Dialog = struct {
     selected_button_style: Style = Style.default.withReverse(),
     /// Wrap the message to the dialog's width.
     wrap: bool = true,
+    /// Rows to keep free under the message for a widget of your own. Draw it
+    /// in `bodyArea`.
+    body_height: u16 = 0,
+    /// First visible line of a message that is too long.
+    scroll: u16 = 0,
+
+    /// A centered area on `screen` that fits the content, at most
+    /// `max_width` wide.
+    pub fn place(self: Dialog, screen: Rect, max_width: u16) Rect {
+        var w = text.width(self.title) +| 2;
+        var lines = std.mem.splitScalar(u8, self.message, '\n');
+        while (lines.next()) |line| w = @max(w, text.width(line));
+        w = @max(w, self.buttonsWidth());
+        const width = @min(w +| 4, max_width, screen.width);
+        const rows = self.messageLines(width -| 4) +| self.body_height +| self.buttonRows() +| 2;
+        return geometry.centered(screen, width, rows);
+    }
+
+    fn buttonRows(self: Dialog) u16 {
+        return if (self.buttons.len > 0) 2 else 0;
+    }
+
+    /// The rows for your own widget.
+    pub fn bodyArea(self: Dialog, area: Rect) Rect {
+        const inner = self.contentArea(area);
+        const h = @min(self.body_height, inner.height);
+        return .init(inner.x, inner.bottom() - h, inner.width, h);
+    }
+
+    /// Inside the border and above the buttons.
+    fn contentArea(self: Dialog, area: Rect) Rect {
+        const inner = (Block{}).innerArea(area);
+        const buttons = if (inner.height > 1) self.buttonRows() else 0;
+        const side: u16 = if (inner.width > 4) 1 else 0;
+        return .init(inner.x + side, inner.y, inner.width - 2 * side, inner.height -| buttons);
+    }
+
+    fn messageArea(self: Dialog, area: Rect) Rect {
+        var content = self.contentArea(area);
+        content.height -|= self.body_height;
+        return content;
+    }
+
+    /// Left, Right and Tab go through the buttons. Up and Down scroll a
+    /// message that is too long. Enter and Escape are for the caller.
+    /// Returns whether the key was consumed. `area` is the one passed to
+    /// `render`.
+    pub fn handleKey(self: *Dialog, key: Key, area: Rect) bool {
+        switch (key.code) {
+            .left => self.selectPrevious(),
+            .right => self.selectNext(),
+            .tab => if (key.mods.shift) self.selectPrevious() else self.selectNext(),
+            .up, .down, .page_up, .page_down => {
+                const message = self.messageArea(area);
+                const view: Viewport = .{ .total = self.messageLines(message.width), .height = message.height };
+                const move = Viewport.Move.fromKey(key) orelse return false;
+                self.scroll = @intCast(@min(view.moved(self.scroll, move), view.maxOffset()));
+            },
+            else => return false,
+        }
+        return true;
+    }
 
     pub fn selectNext(self: *Dialog) void {
         if (self.buttons.len == 0) return;
@@ -77,63 +146,42 @@ pub const Dialog = struct {
         const inner = frame.innerArea(area);
         if (inner.isEmpty()) return;
 
-        // Reserve the last row for buttons when there are any.
-        const button_rows: u16 = if (self.buttons.len > 0 and inner.height > 1) 2 else 0;
-        const body = Rect.init(inner.x, inner.y, inner.width, inner.height - button_rows);
-        self.renderMessage(body, buf);
-
-        if (button_rows > 0)
+        self.renderMessage(self.messageArea(area), buf);
+        if (self.buttons.len > 0 and inner.height > 1)
             self.renderButtons(Rect.init(inner.x, inner.bottom() - 1, inner.width, 1), buf);
     }
 
     /// Lines the message will occupy at this width.
     fn messageLines(self: Dialog, width: u16) u16 {
-        var n: u16 = 0;
-        if (self.wrap) {
-            var it = text.wrap(self.message, width);
-            while (it.next()) |_| n +|= 1;
-        } else {
-            var it = std.mem.splitScalar(u8, self.message, '\n');
-            while (it.next()) |_| n +|= 1;
-        }
-        return n;
+        if (self.message.len == 0) return 0;
+        return self.paragraph().lineCount(width);
+    }
+
+    fn paragraph(self: Dialog) Paragraph {
+        return .{ .content = self.message, .wrap = self.wrap, .alignment = .center, .style = self.message_style };
     }
 
     fn renderMessage(self: Dialog, area: Rect, buf: *Buffer) void {
         if (area.isEmpty() or self.message.len == 0) return;
-
-        // Center the message block vertically in the space it has.
         const lines = self.messageLines(area.width);
-        var y = area.y + (area.height -| lines) / 2;
-
-        if (self.wrap) {
-            var it = text.wrap(self.message, area.width);
-            while (it.next()) |line| {
-                if (y >= area.bottom()) return;
-                self.centerLine(line, area, y, buf);
-                y += 1;
-            }
-        } else {
-            var it = std.mem.splitScalar(u8, self.message, '\n');
-            while (it.next()) |line| {
-                if (y >= area.bottom()) return;
-                self.centerLine(text.truncate(line, area.width), area, y, buf);
-                y += 1;
-            }
-        }
-    }
-
-    fn centerLine(self: Dialog, line: []const u8, area: Rect, y: u16, buf: *Buffer) void {
-        const x = area.x + (area.width -| text.width(line)) / 2;
-        _ = buf.setString(x, y, line, area.width, self.message_style);
+        var p = self.paragraph();
+        p.scroll = @min(self.scroll, lines -| area.height);
+        // Center the message vertically in the space it has.
+        const top = (area.height -| lines) / 2;
+        p.render(.init(area.x, area.y + top, area.width, area.height - top), buf);
+        if (p.scroll > 0) _ = buf.setString(area.right(), area.y, "↑", 1, self.message_style);
+        if (p.scroll + area.height < lines) _ = buf.setString(area.right(), area.bottom() - 1, "↓", 1, self.message_style);
     }
 
     /// Column of the first button when the row is centered.
     fn buttonsLeft(self: Dialog, area: Rect) u16 {
+        return area.x + (area.width -| self.buttonsWidth()) / 2;
+    }
+
+    fn buttonsWidth(self: Dialog) u16 {
         var total: u16 = 0;
-        for (self.buttons) |label| total += buttonWidth(label) + 1;
-        total -|= 1;
-        return area.x + (area.width -| total) / 2;
+        for (self.buttons) |label| total +|= buttonWidth(label) +| 1;
+        return total -| 1;
     }
 
     /// Selects the button the left button was released on and returns
@@ -301,4 +349,41 @@ test "releasing on a button selects the one drawn there" {
         }
     }
     try testing.expectEqual(@as(usize, 7 + 6), hits); // "[ Yes ]" and "[ No ]"
+}
+
+const expectRender = @import("../testing.zig").expectRender;
+
+test "a dialog sizes itself and leaves room for a body" {
+    const dialog: Dialog = .{ .title = "Rename", .message = "New name for this order?", .buttons = &.{ "OK", "Cancel" }, .body_height = 1, .borders = .plain };
+    const area = dialog.place(.init(0, 0, 40, 12), 24);
+    try testing.expectEqual(Rect.init(8, 2, 24, 7), area);
+    try testing.expectEqual(Rect.init(10, 5, 20, 1), dialog.bodyArea(area));
+    try expectRender(testing.allocator, 24, 7, dialog,
+        \\┌────────Rename────────┐
+        \\│  New name for this   │
+        \\│        order?        │
+        \\│                      │
+        \\│                      │
+        \\│  [ OK ] [ Cancel ]   │
+        \\└──────────────────────┘
+    );
+}
+
+test "a long message scrolls to its end and no further" {
+    var dialog: Dialog = .{ .message = "1\n2\n3\n4\n5", .borders = .plain };
+    const area: Rect = .init(0, 0, 12, 7);
+    for (0..9) |_| try testing.expect(dialog.handleKey(.{ .code = .down }, area));
+    try testing.expectEqual(2, dialog.scroll);
+    try expectRender(testing.allocator, 12, 7, dialog, "┌──────────┐\n│    3    ↑│\n│    4     │\n│    5     │\n│          │\n│  [ OK ]  │\n└──────────┘");
+    try testing.expect(!dialog.handleKey(.{ .code = .enter }, area));
+}
+
+test "a dimmed backdrop keeps its text" {
+    var buf = try Buffer.init(testing.allocator, .init(0, 0, 3, 1));
+    defer buf.deinit();
+    _ = buf.setString(0, 0, "abc", 3, Style.default.withFg(.red));
+    (Clear{ .dim = true }).render(buf.area, &buf);
+    try testing.expectEqualStrings("b", buf.getCell(1, 0).bytes());
+    try testing.expect(buf.getCell(1, 0).style.mods.dim);
+    try testing.expect(buf.getCell(1, 0).style.fg.eql(.red));
 }

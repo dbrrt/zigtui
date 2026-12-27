@@ -19,6 +19,8 @@ pub const Cell = struct {
     /// glyph. Zero-width cells are skipped when rendering.
     width: u2 = 1,
     style: Style = .{},
+    /// Which link the cell belongs to, 0 for none. See `Buffer.setLink`.
+    link: u32 = 0,
 
     /// Bytes a cell can hold: enough for a joined family of four. A longer
     /// cluster loses its last parts.
@@ -43,7 +45,7 @@ pub const Cell = struct {
     pub fn eql(a: Cell, b: Cell) bool {
         return a.len == b.len and a.width == b.width and
             std.mem.eql(u8, a.bytes(), b.bytes()) and
-            a.style.eql(b.style);
+            a.style.eql(b.style) and a.link == b.link;
     }
 };
 
@@ -54,6 +56,13 @@ pub const Buffer = struct {
     area: Rect,
     cells: []Cell,
     allocator: std.mem.Allocator,
+    links: [max_links]Link = undefined,
+    link_count: usize = 0,
+
+    const Link = struct { id: u32, url: []const u8 };
+
+    /// Different links in one frame. Further ones are drawn as plain text.
+    pub const max_links = 128;
 
     pub fn init(allocator: std.mem.Allocator, area: Rect) !Buffer {
         const cells = try allocator.alloc(Cell, area.area());
@@ -77,6 +86,35 @@ pub const Buffer = struct {
     /// Clears every cell back to the empty state.
     pub fn reset(self: *Buffer) void {
         @memset(self.cells, Cell.empty);
+        self.link_count = 0;
+    }
+
+    /// Makes what is drawn in `area` a link, for terminals that know OSC 8.
+    /// Draw first, then call this. `url` must stay valid until the frame is
+    /// on screen.
+    pub fn setLink(self: *Buffer, area: Rect, url: []const u8) void {
+        if (url.len == 0) return;
+        // A control byte would end the sequence it is sent in.
+        for (url) |byte| if (byte < 0x20 or byte == 0x7f) return;
+        const id = @max(1, @as(u32, @truncate(std.hash.Wyhash.hash(0, url))));
+        if (self.linkUrl(id) == null) {
+            if (self.link_count == max_links) return;
+            self.links[self.link_count] = .{ .id = id, .url = url };
+            self.link_count += 1;
+        }
+        const clipped = self.area.intersection(area);
+        var y = clipped.y;
+        while (y < clipped.bottom()) : (y += 1) {
+            for (0..clipped.width) |i| self.getCell(clipped.x + @as(u16, @intCast(i)), y).link = id;
+        }
+    }
+
+    /// The target of a cell's `link`.
+    pub fn linkUrl(self: *const Buffer, id: u32) ?[]const u8 {
+        for (self.links[0..self.link_count]) |link| {
+            if (link.id == id) return link.url;
+        }
+        return null;
     }
 
     fn indexOf(self: *const Buffer, x: u16, y: u16) usize {
@@ -115,6 +153,7 @@ pub const Buffer = struct {
         self.splitWide(x, y);
         if (w == 2 and x + 1 < self.area.right()) self.splitWide(x + 1, y);
         const cell = &self.cells[self.indexOf(x, y)];
+        cell.link = 0;
         if (w == 2) {
             if (x + 1 >= self.area.right()) {
                 // No room for the right half; don't leave a torn glyph.
@@ -183,6 +222,18 @@ pub const Buffer = struct {
             var x = clipped.x;
             while (x < clipped.right()) : (x += 1) {
                 self.getCell(x, y).style = style;
+            }
+        }
+    }
+
+    /// Puts `style` over what is drawn in `area`, see `Style.over`.
+    pub fn restyle(self: *Buffer, area: Rect, style: Style) void {
+        const clipped = self.area.intersection(area);
+        var y = clipped.y;
+        while (y < clipped.bottom()) : (y += 1) {
+            for (0..clipped.width) |i| {
+                const cell = self.getCell(clipped.x + @as(u16, @intCast(i)), y);
+                cell.style = style.over(cell.style);
             }
         }
     }
