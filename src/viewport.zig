@@ -80,6 +80,58 @@ pub const Viewport = struct {
     }
 };
 
+/// Like `Viewport.reveal`, for rows of different heights. `rows.heightOf(i)`
+/// gives them. Only looks at as many rows as fit on screen.
+pub fn revealUneven(rows: anytype, row: usize, height: u16, offset: usize) usize {
+    if (height == 0 or row < offset) return if (height == 0) offset else row;
+    // The first row that can be on top with all of `row` still visible.
+    var first = row;
+    var used: u32 = rows.heightOf(row);
+    while (first > offset) {
+        used += rows.heightOf(first - 1);
+        if (used > height) break;
+        first -= 1;
+    }
+    return first;
+}
+
+/// The row at screen line `line`, for rows of different heights.
+pub fn unevenRowAt(rows: anytype, total: usize, offset: usize, line: u16) ?usize {
+    var y: u32 = 0;
+    var i = offset;
+    while (i < total) : (i += 1) {
+        y += @max(1, rows.heightOf(i));
+        if (line < y) return i;
+    }
+    return null;
+}
+
+/// The largest offset that still fills the window, for rows of different
+/// heights.
+pub fn unevenMaxOffset(rows: anytype, total: usize, height: u16) usize {
+    var used: u32 = 0;
+    var i = total;
+    while (i > 0) {
+        used += @max(1, rows.heightOf(i - 1));
+        if (used > height) break;
+        i -= 1;
+    }
+    return @min(i, total -| 1);
+}
+
+/// Moves an element of a slice, shifting those in between. For reordering
+/// what a widget shows.
+pub fn moveItem(comptime T: type, items: []T, from: usize, to: usize) void {
+    if (from >= items.len or to >= items.len) return;
+    const item = items[from];
+    if (from < to) {
+        std.mem.copyForwards(T, items[from..to], items[from + 1 .. to + 1]);
+    } else {
+        std.mem.copyBackwards(T, items[to + 1 .. from + 1], items[to..from]);
+    }
+    items[to] = item;
+}
+
 const testing = std.testing;
 
 test "reveal moves only as far as needed" {
@@ -110,4 +162,33 @@ test "rows under the pointer" {
     try testing.expectEqual(3, v.rowAt(area, .{ .x = 7, .y = 5 }));
     try testing.expectEqual(null, v.rowAt(area, .{ .x = 7, .y = 6 }));
     try testing.expectEqual(null, v.rowAt(area, .{ .x = 8, .y = 3 }));
+}
+
+test "uneven rows" {
+    const Rows = struct {
+        heights: []const u16,
+        pub fn heightOf(self: @This(), i: usize) u16 {
+            return self.heights[i];
+        }
+    };
+    const rows: Rows = .{ .heights = &.{ 1, 3, 2, 1, 4 } };
+    try testing.expectEqual(0, revealUneven(rows, 2, 6, 0));
+    try testing.expectEqual(2, revealUneven(rows, 3, 5, 0));
+    try testing.expectEqual(4, revealUneven(rows, 4, 4, 0));
+    // Taller than the window: its top shows.
+    try testing.expectEqual(4, revealUneven(rows, 4, 2, 0));
+    try testing.expectEqual(1, revealUneven(rows, 1, 5, 3));
+    try testing.expectEqual(1, unevenRowAt(rows, 5, 0, 3));
+    try testing.expectEqual(null, unevenRowAt(rows, 5, 3, 5));
+    try testing.expectEqual(3, unevenMaxOffset(rows, 5, 6));
+    try testing.expectEqual(4, unevenMaxOffset(rows, 5, 1));
+}
+
+test "moving an item shifts the rest" {
+    var items = "abcde".*;
+    moveItem(u8, &items, 1, 3);
+    try testing.expectEqualStrings("acdbe", &items);
+    moveItem(u8, &items, 3, 0);
+    try testing.expectEqualStrings("bacde", &items);
+    moveItem(u8, &items, 9, 0);
 }

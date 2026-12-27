@@ -8,7 +8,7 @@ Nothing here has a date. A widget moves to the README's Widgets table when it sh
 | --- | --- |
 | 1. Groundwork (done) | 1-10 |
 | 2. Runtime and text (done) | 11-20 |
-| 3. Lists, tables and trees | 21-30 |
+| 3. Lists, tables and trees (done) | 21-30 |
 | 4. Inputs | 31-40 |
 | 5. Display widgets | 41-50 |
 | 6. Containers | 51-60 |

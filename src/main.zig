@@ -47,12 +47,21 @@ const Model = struct {
         .rows = &stock_rows,
         .widths = &.{ .fill, .{ .length = 5 }, .{ .length = 8 } },
         .selected = 0,
+        .sortable = true,
     },
     input: zui.TextInput,
     spinner: zui.Spinner = .{ .frames = .dot },
     orders: std.ArrayList([]const u8) = .empty,
     allocator: std.mem.Allocator,
     status: []const u8 = "",
+
+    // Where the last frame drew things, for the mouse.
+    tabs_area: zui.Rect = .{},
+    body_area: zui.Rect = .{},
+    /// Scroll to the selection on the next frame. Not on every frame, or
+    /// the wheel could not move away from it.
+    follow: bool = true,
+    stock_order: [stock_rows.len]usize = undefined,
 
     // Stats tab.
     series: [48]f64 = @splat(0),
@@ -159,6 +168,8 @@ const Model = struct {
             .tick => self.spinner.tick(),
             else => {},
             .key => |key| return self.onKey(key),
+            .mouse => |mouse| self.onMouse(mouse),
+            .resize => self.follow = true,
         }
         return .none;
     }
@@ -220,12 +231,10 @@ const Model = struct {
 
         switch (self.currentTab()) {
             .menu => {
-                if (key.is(.up) or key.matches('k', .{})) self.list.selectPrevious();
-                if (key.is(.down) or key.matches('j', .{})) self.list.selectNext();
+                self.follow = self.list.handleKey(arrows(key));
             },
             .stock => {
-                if (key.is(.up) or key.matches('k', .{})) self.table.selectPrevious();
-                if (key.is(.down) or key.matches('j', .{})) self.table.selectNext();
+                self.follow = self.table.handleKey(arrows(key));
             },
             .order, .stats, .form => {},
             .setup => self.onSetupKey(key),
@@ -233,12 +242,34 @@ const Model = struct {
         return .none;
     }
 
+    /// `j` and `k` work like the arrows.
+    fn arrows(key: zui.Key) zui.Key {
+        if (key.matches('j', .{})) return .{ .code = .down };
+        if (key.matches('k', .{})) return .{ .code = .up };
+        return key;
+    }
+
+    fn onMouse(self: *Model, mouse: zui.MouseEvent) void {
+        if (self.confirm != null) return;
+        self.follow = false;
+        if (self.tabs.handleMouse(mouse, self.tabs_area)) {
+            self.input.focused = self.currentTab() == .order;
+            return;
+        }
+        _ = switch (self.currentTab()) {
+            .menu => self.list.handleMouse(mouse, self.body_area),
+            .stock => self.table.handleMouse(mouse, self.body_area),
+            .setup => self.tree.handleMouse(mouse, self.body_area),
+            else => false,
+        };
+        self.table.applySort(&self.stock_order);
+    }
+
     fn onSetupKey(self: *Model, key: zui.Key) void {
-        if (key.is(.up) or key.matches('k', .{})) self.tree.selectPrevious();
-        if (key.is(.down) or key.matches('j', .{})) self.tree.selectNext();
-        if (key.is(.enter) or key.matches(' ', .{})) self.tree.toggle();
-        if (key.is(.left)) self.portion.selectPrevious();
-        if (key.is(.right)) self.portion.selectNext();
+        if (key.is(.left)) return self.portion.selectPrevious();
+        if (key.is(.right)) return self.portion.selectNext();
+        self.follow = self.tree.handleKey(arrows(key));
+        if (self.follow) return;
         // Number keys toggle the matching option.
         if (key.code == .char) {
             const cp = key.code.char;
@@ -355,6 +386,7 @@ const Model = struct {
             .{ .length = 1 }, // key hints
         }, .{});
 
+        self.tabs_area = rows[0];
         self.tabs.render(rows[0], buf);
         self.renderBody(rows[1], frame);
         self.renderStatus(rows[2], buf);
@@ -411,7 +443,8 @@ const Model = struct {
                 const block = zui.Block{ .title = " stock ", .borders = .rounded };
                 block.render(area, buf);
                 const inner = block.innerArea(area);
-                self.table.scrollToSelected(inner.height);
+                self.body_area = inner;
+                if (self.follow) self.table.scrollToSelected(inner.height);
                 self.table.render(inner, buf);
             },
             .order => self.renderOrderTab(area, frame),
@@ -430,7 +463,8 @@ const Model = struct {
         const bar = zui.Rect.init(inner.right() -| 1, inner.y, 1, inner.height);
         inner.width -|= 1;
 
-        self.list.scrollToSelected(inner.height);
+        self.body_area = inner;
+        if (self.follow) self.list.scrollToSelected(inner.height);
         self.list.selected_style = zui.Style.default.withBold().withFg(.black).withBg(.cyan);
         self.list.render(inner, buf);
 
@@ -520,7 +554,8 @@ const Model = struct {
         const tree_block = zui.Block{ .title = " categories ", .borders = .rounded };
         tree_block.render(cols[0], buf);
         const tree_area = tree_block.innerArea(cols[0]);
-        self.tree.scrollToSelected(tree_area.height);
+        self.body_area = tree_area;
+        if (self.follow) self.tree.scrollToSelected(tree_area.height);
         self.tree.selected_style = zui.Style.default.withBold().withFg(.black).withBg(.cyan);
         self.tree.render(tree_area, buf);
 
@@ -653,6 +688,7 @@ pub fn main(init: std.process.Init) !void {
 
     var model = Model.init(allocator);
     try zui.run(Model, &model, .{
+        .mouse = true,
         .allocator = allocator,
         .io = init.io,
         .colors = .detect(init.environ_map),
@@ -1159,4 +1195,20 @@ test "the cursor follows the focused text field" {
     try testing.expect(on_password != null);
     // Same column rules, one row further down the form.
     try testing.expectEqual(on_name.?.y + 1, on_password.?.y);
+}
+
+test "the mouse changes tabs, sorts the stock and scrolls the menu" {
+    var model: Model = .init(std.testing.allocator);
+    defer model.deinit();
+    var h = try zui.testing.Harness(Model).init(std.testing.allocator, &model, 60, 12);
+    defer h.deinit();
+
+    try h.send("\x1b[<65;5;5M"); // wheel down over the list
+    try std.testing.expectEqual(3, model.list.offset);
+    try std.testing.expectEqual(0, model.list.selected);
+
+    try h.send("\x1b[<0;11;1M"); // the second tab
+    try h.expectVisible("price");
+    try h.send("\x1b[<0;3;3M"); // the title of the first column
+    try h.expectVisible("item ▲");
 }

@@ -18,10 +18,10 @@ Worth knowing before you build on this. A change that closes a gap removes it he
 
 ## Widgets
 
-- `Table` shows at most 16 columns (`Table.max_columns`) and ignores the rest.
-- `List`, `Tree`, `Select`, `Slider`, `Button` and the other inputs do not react to the mouse. `Table`, `Tabs`, `Scrollbar` and `Dialog` do.
-- `List`, `Table`, `Tree` and `Tabs` have no `handleKey`. Call `selectNext` and the others yourself.
-- `Tree` counts its selection in visible rows, so it points at another node when something above it folds.
+- `Table` shows at most 128 columns (`Table.max_columns`) and ignores the rest.
+- Text made by a `ListSource` or `TableSource` is limited to 512 bytes per row or cell, unless it points at your own memory.
+- `Tree` counts its selection in visible rows. Folding through its own methods keeps the selection on its node. Setting `expanded` yourself does not.
+- `Select`, `Slider`, `Button` and the other inputs do not react to the mouse.
 - `Chart` draws one series, without axes, ticks or a legend.
 - `NumberInput` takes whole numbers only.
 - `TextInput` and `TextArea` have no selection, clipboard or undo.

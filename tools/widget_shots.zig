@@ -164,7 +164,13 @@ fn shotList(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
     var buf = try Buffer.init(allocator, Rect.init(0, 0, 20, 6));
     defer buf.deinit();
     (zui.List{
-        .items = &.{ "Ramen", "Tomato Soup", "Hamburgers", "Currywurst", "Pasta", "Sushi" },
+        .entries = &.{
+            .{ .content = .{ .text = "Mains" }, .kind = .heading },
+            .{ .content = .{ .text = "Ramen" }, .more = &.{.{ .spans = &.{.{ .text = "pork, egg, nori", .style = Style.default.withDim() }} }} },
+            .{ .content = .{ .text = "Pasta" }, .disabled = true },
+            .{ .kind = .separator },
+            .{ .content = .{ .text = "Tea" } },
+        },
         .selected = 1,
         .selected_style = Style.default.withBold().withFg(.black).withBg(.cyan),
     }).render(buf.area, &buf);
@@ -181,9 +187,15 @@ fn shotTable(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
         &.{ "Sushi", "7", "¥1200" },
     };
     (zui.Table{
-        .header = &.{ "item", "qty", "price" },
+        .columns = &.{
+            .{ .title = "item" },
+            .{ .title = "qty", .width = .{ .length = 6 }, .alignment = .right },
+            .{ .title = "price", .width = .{ .length = 7 }, .alignment = .right },
+        },
         .rows = &rows,
-        .widths = &.{ .fill, .{ .length = 5 }, .{ .length = 8 } },
+        .order = &.{ 2, 3, 0, 1 },
+        .sort = .{ .column = 1 },
+        .footer = &.{ "total", "50" },
         .selected = 1,
         .selected_style = Style.default.withFg(.black).withBg(.cyan),
     }).render(buf.area, &buf);
@@ -201,6 +213,7 @@ fn shotTree(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
     };
     (zui.Tree{
         .roots = &roots,
+        .guides = true,
         .selected = 1,
         .selected_style = Style.default.withBold().withFg(.black).withBg(.cyan),
     }).render(buf.area, &buf);
@@ -212,6 +225,7 @@ fn shotTabs(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
     defer buf.deinit();
     (zui.Tabs{
         .titles = &.{ "Menu", "Stock", "Order", "Stats" },
+        .badges = &.{ "", "", "3" },
         .selected = 1,
     }).render(buf.area, &buf);
     try dump(w, "tabs", &buf);
@@ -226,7 +240,7 @@ fn shotScrollbar(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
         .offset = 2,
         .selected_style = Style.default.withBold().withFg(.black).withBg(.cyan),
     }).render(Rect.init(0, 0, 19, 6), &buf);
-    (zui.Scrollbar{ .total = 8, .offset = 2 }).render(Rect.init(19, 0, 1, 6), &buf);
+    (zui.Scrollbar{ .total = 8, .offset = 2, .arrows = true, .visible = 6 }).render(Rect.init(19, 0, 1, 6), &buf);
     try dump(w, "scrollbar", &buf);
 }
 

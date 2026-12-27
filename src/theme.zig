@@ -72,8 +72,8 @@ pub const Theme = struct {
     fn roleOf(comptime name: []const u8) ?Role {
         const roles = .{
             .{ Role.selection, .{ "selected_style", "selected_button_style", "cursor_style", "active_style", "focused_style", "focused_thumb_style" } },
-            .{ Role.muted, .{ "placeholder_style", "help_style", "description_style", "suggestion_style", "unfilled_style", "arrow_style", "disabled_style", "off_style", "value_style" } },
-            .{ Role.title, .{ "title_style", "header_style", "key_style" } },
+            .{ Role.muted, .{ "placeholder_style", "help_style", "description_style", "suggestion_style", "unfilled_style", "arrow_style", "disabled_style", "off_style", "value_style", "guide_style", "badge_style" } },
+            .{ Role.title, .{ "title_style", "header_style", "heading_style", "footer_style", "key_style" } },
             .{ Role.accent, .{ "accent_style", "filled_style", "thumb_style", "bar_style", "checked_style", "icon_style" } },
             .{ Role.success, .{ "on_style", "success_style" } },
             .{ Role.warning, .{"warning_style"} },
