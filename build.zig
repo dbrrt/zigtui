@@ -96,6 +96,27 @@ pub fn build(b: *std.Build) void {
     });
     test_step.dependOn(&b.addRunArtifact(unicode_test).step);
 
+    // `zig build example-install` runs examples/install.zig.
+    const examples = [_][]const u8{"install"};
+    for (examples) |name| {
+        const example = b.addExecutable(.{
+            .name = name,
+            .root_module = b.createModule(.{
+                .root_source_file = b.path(b.fmt("examples/{s}.zig", .{name})),
+                .target = target,
+                .optimize = optimize,
+                .imports = &.{
+                    .{ .name = "zui", .module = mod },
+                },
+            }),
+        });
+        const run_example = b.addRunArtifact(example);
+        if (b.args) |args| run_example.addArgs(args);
+        b.step(b.fmt("example-{s}", .{name}), b.fmt("Run examples/{s}.zig", .{name})).dependOn(&run_example.step);
+        test_step.dependOn(&b.addRunArtifact(b.addTest(.{ .root_module = example.root_module })).step);
+        b.getInstallStep().dependOn(&example.step);
+    }
+
     // Headless widget frames for the screenshots in the docs.
     const shots = b.addExecutable(.{
         .name = "widget-shots",
