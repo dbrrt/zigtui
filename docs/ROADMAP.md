@@ -18,7 +18,7 @@ Nothing here has a date. A widget moves to [WIDGETS.md](WIDGETS.md) when it ship
 | 10. Data views (done) | 91-100 |
 | 11. Charts (done) | 101-110 |
 | 12. Dates, files and media (done) | 111-120 |
-| 13. Developer and operations tools | 121-130 |
+| 13. Developer and operations tools (done) | 121-130 |
 | 14. App shells | 131-140 |
 | 15. Toward 1.0 | 141-150 |
 
@@ -242,7 +242,7 @@ New widgets for things with a well-known shape.
 | 119 | new | `Image` | Pixels as half blocks. Kitty and sixel output only if it can keep to changed cells. | 19 |
 | 120 | new | `QrCode` | Encode text and draw it at half-block size. |  |
 
-## 13. Developer and operations tools
+## 13. Developer and operations tools (done)
 
 New widgets for the dashboards that terminals are used for.
 
@@ -297,6 +297,6 @@ Prove it, document it, and freeze the API.
 
 | Wave | Question |
 | --- | --- |
-| 129 | It keeps a history of output, and only `TextInput` and `TextArea` may allocate. `LogView` (69) settled this with a ring in memory the caller gives. Do the same |
+| 129 | It keeps a history of output, and only `TextInput` and `TextArea` may allocate. Settled: a ring of rows in memory the caller gives, as `LogView` does |
 | 119 | Kitty and sixel images bypass the cell diff, which the constitution makes non-negotiable. Settled: `Image` draws half blocks only |
-| 130 | Windows needs ConPTY, a second implementation |
+| 130 | Windows needs ConPTY, a second implementation. Settled: Linux and macOS only for now, see the gaps |

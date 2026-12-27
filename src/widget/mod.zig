@@ -6,6 +6,15 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const terminal_pane = @import("terminal_pane.zig");
+const merge_view = @import("merge_view.zig");
+const git_graph = @import("git_graph.zig");
+const graph_view = @import("graph_view.zig");
+const flamegraph = @import("flamegraph.zig");
+const trace_waterfall = @import("trace_waterfall.zig");
+const gantt_chart = @import("gantt_chart.zig");
+const core_meters = @import("core_meters.zig");
+const status_grid = @import("status_grid.zig");
 const qr_code = @import("qr_code.zig");
 const image = @import("image.zig");
 const file_browser = @import("file_browser.zig");
@@ -257,8 +266,34 @@ pub const FileBrowser = file_browser.FileBrowser;
 pub const FileEntry = file_browser.FileEntry;
 pub const Image = image.Image;
 pub const QrCode = qr_code.QrCode;
+pub const StatusGrid = status_grid.StatusGrid;
+pub const StatusItem = status_grid.StatusItem;
+pub const CoreMeters = core_meters.CoreMeters;
+pub const GanttChart = gantt_chart.GanttChart;
+pub const GanttTask = gantt_chart.GanttTask;
+pub const TraceWaterfall = trace_waterfall.TraceWaterfall;
+pub const TraceSpan = trace_waterfall.TraceSpan;
+pub const Flamegraph = flamegraph.Flamegraph;
+pub const FlameFrame = flamegraph.FlameFrame;
+pub const GraphView = graph_view.GraphView;
+pub const GraphNode = graph_view.GraphNode;
+pub const GraphEdge = graph_view.GraphEdge;
+pub const GitGraph = git_graph.GitGraph;
+pub const GitCommit = git_graph.GitCommit;
+pub const MergeView = merge_view.MergeView;
+pub const MergeChoice = merge_view.MergeChoice;
+pub const TerminalPane = terminal_pane.TerminalPane;
 
 test {
+    _ = terminal_pane;
+    _ = merge_view;
+    _ = git_graph;
+    _ = graph_view;
+    _ = flamegraph;
+    _ = trace_waterfall;
+    _ = gantt_chart;
+    _ = core_meters;
+    _ = status_grid;
     _ = qr_code;
     _ = image;
     _ = file_browser;

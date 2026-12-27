@@ -72,6 +72,30 @@ Declare a `Msg` type on the model to get messages. `update` then takes `EventOf(
 
 `AnsiText` draws program output in its own colors. Use it for logs. It can follow the end, mark matches, and keep links.
 
+## Developer tools
+
+`Merge.init` compares two texts with the one they come from. `MergeView` shows the result, keeps a choice for each conflict, and `write` gives the merged text.
+
+`FlameFrame.fromFolded` reads the stacks that most profilers can write. `GitGraph` wants commits in the order of `git log --topo-order`.
+
+`TerminalPane` shows an `Emulator`, which `Pty` connects to a program:
+
+```zig
+var pty: zui.Pty = try .spawn(.{
+    .argv = &.{"bash"},
+    .environ = init.minimal.environ,
+    .size = emulator.size,
+});
+defer pty.deinit();
+
+// On each tick, and after a key or mouse event:
+_ = pty.pump(&emulator);
+// When the layout changes:
+if (pane.fit(area)) pty.resize(emulator.size);
+```
+
+`pty.exit_code` is set once the program has ended. `Emulator` also works alone, for recorded output.
+
 ## Popups and charts
 
 `Popover` and `Tooltip` place themselves next to an area and stay on screen. `Toast` needs `advance` on each tick for its messages to go away.

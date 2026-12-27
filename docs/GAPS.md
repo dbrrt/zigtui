@@ -51,10 +51,17 @@ Worth knowing before you build on this. A change that closes a gap removes it he
 - `PathInput` and `FileBrowser` read a folder while handling the key. On a slow drive that holds up the app. `~` is not expanded. `PathInput` offers up to 128 names.
 - `Image` takes pixels, not image files, and draws two of them per cell. There is no kitty or sixel output.
 - `QrCode` makes versions 1 to 10, for up to 271 bytes.
+- `Pty` runs programs on Linux and macOS. On Windows it returns `error.Unsupported`, for lack of ConPTY.
+- `Emulator` cuts rows when it gets narrower and does not wrap them again. It drops links and images, does not join emoji, and has tab stops at every eighth column only. It queues 4096 bytes of input, so `paste` refuses longer text.
+- `TerminalPane` has no selection of its own to copy from.
+- `GraphView` lays out 64 nodes and 128 edges, again on every frame. Lines may cross where a graph is dense.
+- `GitGraph` draws 32 lanes, and follows them from the first commit on every frame.
+- `StatusGrid` tells states apart by color. Only the selected item has text.
+- `MergeView` takes whole conflicts. It does not edit their text.
 - The hex code in `ColorPicker` is typed as a whole, not edited in place.
 
 ## Testing
 
 - The terminal backend is only exercised by running the demo. Everything above it is tested without a terminal.
 - Mouse reporting has not been tried on the Windows console.
-- CI does not run on macOS.
+- CI does not run on macOS, so `Pty` is compiled for it but has not been run there.

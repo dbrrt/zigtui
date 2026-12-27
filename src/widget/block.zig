@@ -121,6 +121,18 @@ fn sidesOf(lines: *const [16][]const u8, symbol: []const u8) ?u4 {
     return null;
 }
 
+/// The light line that goes to these sides of a cell: 1 is up, 2 right,
+/// 4 down and 8 left, added up. Corners are round.
+pub fn lineTo(sides: u4) []const u8 {
+    return switch (sides) {
+        3 => "╰",
+        6 => "╭",
+        9 => "╯",
+        12 => "╮",
+        else => light_lines[sides],
+    };
+}
+
 /// `new` drawn over `old`, as one character that has the lines of both. When
 /// they differ in weight, or `old` is not a line, that is `new`.
 pub fn joinLines(old: []const u8, new: []const u8) []const u8 {
