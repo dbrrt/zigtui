@@ -43,9 +43,15 @@ pub const Cell = struct {
     }
 
     pub fn eql(a: Cell, b: Cell) bool {
-        return a.len == b.len and a.width == b.width and
-            std.mem.eql(u8, a.bytes(), b.bytes()) and
-            a.style.eql(b.style) and a.link == b.link;
+        return a.same(&b);
+    }
+
+    /// Without copying the cells: a frame compares every one.
+    fn same(a: *const Cell, b: *const Cell) bool {
+        if (a.len != b.len or a.width != b.width or a.link != b.link) return false;
+        if (a.len > 0 and a.symbol[0] != b.symbol[0]) return false;
+        if (a.len > 1 and !std.mem.eql(u8, a.bytes(), b.bytes())) return false;
+        return a.style.eql(b.style);
     }
 };
 
@@ -256,8 +262,8 @@ pub const Buffer = struct {
     /// frame) and `previous`. Both buffers must have the same area.
     pub fn diff(self: *const Buffer, previous: *const Buffer, context: anytype, comptime emit: fn (@TypeOf(context), Change) anyerror!void) !void {
         std.debug.assert(std.meta.eql(self.area, previous.area));
-        for (self.cells, previous.cells, 0..) |new_cell, old_cell, i| {
-            if (!new_cell.eql(old_cell)) {
+        for (self.cells, previous.cells, 0..) |*new_cell, *old_cell, i| {
+            if (!new_cell.same(old_cell)) {
                 const x: u16 = self.area.x + @as(u16, @intCast(i % self.area.width));
                 const y: u16 = self.area.y + @as(u16, @intCast(i / self.area.width));
                 try emit(context, .{ .x = x, .y = y, .cell = &self.cells[i] });
