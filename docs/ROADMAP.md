@@ -46,7 +46,7 @@ Merge what is in flight and give later waves one shared base.
 | --- | --- | --- | --- | --- |
 | 1 | core | Mouse merge | Merge `mouse-and-ansi-text`: `Event.mouse`, `RunOptions.mouse`, `AnsiText`, and `handleMouse` on `Table`, `Tabs`, `Scrollbar`, `Dialog`. |  |
 | 2 | core | Windows merge | Rebase and merge `windows-backend`. It and the mouse branch both edit `terminal.zig`. | 1 |
-| 3 | core | CI | Build, test and format check on Linux, macOS and Windows for every PR. | 2 |
+| 3 | core | CI | Build, test and format check on Linux and Windows for every PR. | 2 |
 | 4 | core | Known gaps | Bring back the gaps list that the README trim removed, as `docs/GAPS.md`. | 2 |
 | 5 | core | Widget coverage check | Fail the tests when an exported widget has no screenshot or no README entry. | 3 |
 | 6 | core | Allocation-free split | `splitInto` writes rects to a caller's slice, so `view` can lay out without an allocator. `split` stays. |  |
