@@ -47,6 +47,7 @@ pub fn main(init: std.process.Init) !void {
     try shotKeyValues(allocator, w);
     try shotBreadcrumbs(allocator, w);
     try shotPrompt(allocator, w);
+    try shotAnsiText(allocator, w);
 
     try w.flush();
 }
@@ -146,6 +147,17 @@ fn shotPrompt(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
     defer buf.deinit();
     (zui.Prompt{ .input = &input, .suggestion = "orders" }).render(buf.area, &buf);
     try dump(w, "prompt", &buf);
+}
+
+fn shotAnsiText(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {
+    var buf = try Buffer.init(allocator, Rect.init(0, 0, 28, 3));
+    defer buf.deinit();
+    (zui.AnsiText{
+        .content = "\x1b[32mINFO\x1b[0m  listening on :8080\n" ++
+            "\x1b[33mWARN\x1b[0m  slow query\n" ++
+            "\x1b[1;31mERROR\x1b[0m connection reset",
+    }).render(buf.area, &buf);
+    try dump(w, "ansi_text", &buf);
 }
 
 fn shotList(allocator: std.mem.Allocator, w: *std.Io.Writer) !void {

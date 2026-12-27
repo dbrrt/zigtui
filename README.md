@@ -108,6 +108,8 @@ A checkout can use `.zui = .{ .path = "../zigtui" }` instead of a fetch.
 | `BarChart` | `Chart` | `Canvas` | `Spinner` |
 | ![KeyMenu](docs/screenshots/key_menu.png) | ![KeyValues](docs/screenshots/key_values.png) | ![Breadcrumbs](docs/screenshots/breadcrumbs.png) | ![Prompt](docs/screenshots/prompt.png) |
 | `KeyMenu` | `KeyValues` | `Breadcrumbs` | `Prompt` |
+| ![AnsiText](docs/screenshots/ansi_text.png) | | | |
+| `AnsiText` | | | |
 
 ## Usage
 
@@ -116,6 +118,12 @@ A widget is a value with `render(self, area: Rect, buf: *Buffer) void`.
 `split` divides a `Rect`. Fixed lengths are satisfied first, then `.fill` shares the remainder.
 
 `Focus` holds the active index. Set each input's `focused` flag from it, then call `handleKey`. The method returns whether the field consumed the key.
+
+Set `.mouse = true` in the `run` options to receive `.mouse` events: clicks, drags, and the wheel. Most terminals then select text only with Shift held.
+
+`Table`, `Tabs`, `Scrollbar`, and `Dialog` have a `handleMouse`. Pass it the event and the `Rect` the widget was drawn in. The method returns whether the widget consumed the event.
+
+`AnsiText` draws program output in its own colors. Use it for logs.
 
 `frame.setCursor` places the terminal cursor. `TextInput.cursorPosition` supplies the point.
 
