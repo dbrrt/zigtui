@@ -17,7 +17,7 @@ Nothing here has a date. A widget moves to [WIDGETS.md](WIDGETS.md) when it ship
 | 9. Forms and pickers (done) | 81-90 |
 | 10. Data views (done) | 91-100 |
 | 11. Charts (done) | 101-110 |
-| 12. Dates, files and media | 111-120 |
+| 12. Dates, files and media (done) | 111-120 |
 | 13. Developer and operations tools | 121-130 |
 | 14. App shells | 131-140 |
 | 15. Toward 1.0 | 141-150 |
@@ -298,5 +298,5 @@ Prove it, document it, and freeze the API.
 | Wave | Question |
 | --- | --- |
 | 129 | It keeps a history of output, and only `TextInput` and `TextArea` may allocate. `LogView` (69) settled this with a ring in memory the caller gives. Do the same |
-| 119 | Kitty and sixel images bypass the cell diff, which the constitution makes non-negotiable. Half blocks do not |
+| 119 | Kitty and sixel images bypass the cell diff, which the constitution makes non-negotiable. Settled: `Image` draws half blocks only |
 | 130 | Windows needs ConPTY, a second implementation |
