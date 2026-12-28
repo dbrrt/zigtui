@@ -96,6 +96,18 @@ pub fn build(b: *std.Build) void {
     });
     test_step.dependOn(&b.addRunArtifact(unicode_test).step);
 
+    const bidi_test = b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tools/bidi_test.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{
+                .{ .name = "zui", .module = mod },
+            },
+        }),
+    });
+    test_step.dependOn(&b.addRunArtifact(bidi_test).step);
+
     // `zig build example-install` runs examples/install.zig.
     const examples = [_][]const u8{"install"};
     for (examples) |name| {
