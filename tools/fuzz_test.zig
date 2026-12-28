@@ -93,7 +93,7 @@ fn randomKey(random: std.Random) zui.Key {
     const letters = "abcdnopqrtuxyz0123456789/?.,-+ [](){}\"'\\";
     const code: zui.Key.Code = switch (random.uintLessThan(u8, 24)) {
         0...6 => .{ .char = letters[random.uintLessThan(usize, letters.len)] },
-        7 => .{ .char = ([_]u21{ 'é', '世', 0x1f642, 0x301, 0x200d, 0x7f, 1 })[random.uintLessThan(usize, 7)] },
+        7 => .{ .char = ([_]u21{ 'é', '世', 0x1f642, 0x301, 0x200d, 0x7f, 1, 0x5d0, 0x627, 0x661 })[random.uintLessThan(usize, 10)] },
         8, 9 => .up,
         10, 11 => .down,
         12, 13 => .left,
