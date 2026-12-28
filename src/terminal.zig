@@ -114,6 +114,8 @@ pub const Terminal = struct {
             try w.writeAll("\x1b[?1049h"); // alternate screen
             try w.writeAll("\x1b[2J"); // clear
         }
+        // Right-to-left text is in order already (ECMA-48 BDSM, explicit).
+        try w.writeAll("\x1b[8l");
         try self.modes.write(w, true);
         try w.flush();
         // The screen is blank now, whatever was on it before.
@@ -126,6 +128,7 @@ pub const Terminal = struct {
         if (self.input) |*input| {
             const w = self.writer();
             try self.modes.write(w, false);
+            try w.writeAll("\x1b[8h");
             if (self.inline_rows != null) {
                 try self.renderer.finish(w, &self.previous);
             } else {
