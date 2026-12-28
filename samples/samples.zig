@@ -12,6 +12,16 @@ pub const Option = stage.Option;
 pub const Sample = stage.Sample;
 pub const Stage = stage.Stage;
 
+/// The code of a sample.
+pub fn source(sample: Sample) []const u8 {
+    const code = @embedFile("samples.zig");
+    var scratch: [64]u8 = undefined;
+    const head = std.fmt.bufPrint(&scratch, "\nfn draw{s}(", .{sample.name}) catch return "";
+    const start = (std.mem.indexOf(u8, code, head) orelse return "") + 1;
+    const end = std.mem.indexOfPos(u8, code, start, "\n}\n") orelse return "";
+    return code[start .. end + 3];
+}
+
 /// Every sample, in the order of the gallery.
 pub const all: []const Sample = &.{
     .{ .name = "Block", .size = .{ .width = 22, .height = 5 }, .draw = drawBlock },
@@ -250,7 +260,7 @@ fn drawScrollbar(s: *Stage) !void {
 }
 
 fn drawTextInput(s: *Stage) !void {
-    const input = try s.keep(zui.TextInput.init(s.arena));
+    const input = try s.once(zui.TextInput.init(s.arena));
     if (s.first) {
         try input.setText("ramen, extra egg");
         input.anchor = 7;
@@ -260,7 +270,7 @@ fn drawTextInput(s: *Stage) !void {
 }
 
 fn drawTextArea(s: *Stage) !void {
-    const area = try s.keep(zui.TextArea.init(s.arena));
+    const area = try s.once(zui.TextArea.init(s.arena));
     if (s.first) {
         try area.setText("no coriander, extra broth please\nfor two");
         area.line_numbers = true;
@@ -344,7 +354,7 @@ fn drawField(s: *Stage) !void {
         .max_count = 40,
     });
     try s.show(field, s.area);
-    const input = try s.keep(zui.TextInput.init(s.arena));
+    const input = try s.once(zui.TextInput.init(s.arena));
     if (s.first) {
         input.placeholder = "your name";
         input.focused = true;
@@ -403,8 +413,8 @@ fn drawBarChart(s: *Stage) !void {
 }
 
 fn drawChart(s: *Stage) !void {
-    const lunch = try s.keep(@as([48]f64, undefined));
-    const dinner = try s.keep(@as([48]f64, undefined));
+    const lunch = try s.once(@as([48]f64, undefined));
+    const dinner = try s.once(@as([48]f64, undefined));
     for (lunch, dinner, 0..) |*a, *b, i| {
         const t = @as(f64, @floatFromInt(i)) * 0.14;
         a.* = 30 + 22 * @sin(t) + 6 * @sin(t * 2.7);
@@ -474,7 +484,7 @@ fn drawBreadcrumbs(s: *Stage) !void {
 }
 
 fn drawPrompt(s: *Stage) !void {
-    const input = try s.keep(@as(zui.TextInput, .init(s.arena)));
+    const input = try s.once(@as(zui.TextInput, .init(s.arena)));
     if (s.first) try input.setText("ord");
     const area = s.at(0, 0, 24, 3);
     const prompt = try s.keep(@as(zui.Prompt, .{ .input = input, .suggestion = "orders", .suggestions = &.{ "orders", "ordinals" }, .selected = 0 }));
@@ -506,9 +516,9 @@ fn drawGrid(s: *Stage) !void {
 
 fn drawStack(s: *Stage) !void {
     const labels = [_][]const u8{ "Ramen", "Pasta", "Tacos", "Pho", "Sushi", "Curry" };
-    const sizes = try s.keep(@as([labels.len]zui.Size, undefined));
+    const sizes = try s.once(@as([labels.len]zui.Size, undefined));
     for (labels, sizes) |label, *size| size.* = .{ .width = @intCast(label.len + 2), .height = 1 };
-    const areas = try s.keep(@as([labels.len]Rect, undefined));
+    const areas = try s.once(@as([labels.len]Rect, undefined));
     const stack: zui.Stack = .{ .wrap = true, .gap = 1, .line_gap = 1 };
     for (stack.place(areas, s.area, sizes), labels) |area, label| {
         s.buf.fill(area, " ", Style.default.withBg(.blue));
@@ -517,7 +527,7 @@ fn drawStack(s: *Stage) !void {
 }
 
 fn drawScrollView(s: *Stage) !void {
-    const page = try s.keep(if (s.first) try zui.Buffer.init(s.arena, .init(0, 0, 48, 14)) else undefined);
+    const page = try s.once(if (s.first) try zui.Buffer.init(s.arena, .init(0, 0, 48, 14)) else undefined);
     (zui.BarChart{ .bars = &.{
         .{ .label = "Ramen", .value = 42 }, .{ .label = "Pasta", .value = 31 }, .{ .label = "Tacos", .value = 17 },
         .{ .label = "Pho", .value = 24 },   .{ .label = "Sushi", .value = 38 }, .{ .label = "Curry", .value = 12 },
@@ -650,8 +660,8 @@ fn drawHexView(s: *Stage) !void {
 }
 
 fn drawLogView(s: *Stage) !void {
-    const bytes = try s.keep(@as([512]u8, undefined));
-    const entries = try s.keep(@as([16]zui.LogEntry, undefined));
+    const bytes = try s.once(@as([512]u8, undefined));
+    const entries = try s.once(@as([16]zui.LogEntry, undefined));
     const ring = try s.keep(@as(zui.LogRing, .{ .bytes = bytes, .entries = entries }));
     if (s.first) {
         ring.push(.info, "order 41 paid");
@@ -761,7 +771,7 @@ fn drawStatTile(s: *Stage) !void {
 }
 
 fn drawComboBox(s: *Stage) !void {
-    const input = try s.keep(@as(zui.TextInput, .init(s.arena)));
+    const input = try s.once(@as(zui.TextInput, .init(s.arena)));
     if (s.first) try input.setText("pa");
     const field = s.at(0, 0, 24, 1);
     const combo = try s.keep(@as(zui.ComboBox, .{ .input = input, .options = &.{ "Ramen", "Pasta", "Tacos", "Pad thai" }, .open = true, .highlight = 1, .focused = true }));
@@ -770,7 +780,7 @@ fn drawComboBox(s: *Stage) !void {
 }
 
 fn drawTagInput(s: *Stage) !void {
-    const input = try s.keep(@as(zui.TextInput, .init(s.arena)));
+    const input = try s.once(@as(zui.TextInput, .init(s.arena)));
     if (s.first) try input.setText("mis");
     const tags = try s.keep(@as(zui.TagInput, .{ .input = input, .focused = true }));
     if (s.first) tags.paste("egg,nori,corn");
@@ -840,13 +850,13 @@ fn drawPaginator(s: *Stage) !void {
 }
 
 fn drawFilterBar(s: *Stage) !void {
-    const input = try s.keep(@as(zui.TextInput, .init(s.arena)));
+    const input = try s.once(@as(zui.TextInput, .init(s.arena)));
     if (s.first) try input.setText("status:open price>10 -late cost:3");
     try s.widget(zui.FilterBar{ .input = input, .fields = &.{ "status", "price" }, .focused = true });
 }
 
 fn drawDataGrid(s: *Stage) !void {
-    const input = try s.keep(@as(zui.TextInput, .init(s.arena)));
+    const input = try s.once(@as(zui.TextInput, .init(s.arena)));
     const Orders = struct {
         fn commit(_: *anyopaque, _: usize, _: usize, _: []const u8) ?[]const u8 {
             return "Not a number";
@@ -928,7 +938,7 @@ fn drawPivotTable(s: *Stage) !void {
 }
 
 fn drawPropertyGrid(s: *Stage) !void {
-    const name = try s.keep(@as(zui.TextInput, .init(s.arena)));
+    const name = try s.once(@as(zui.TextInput, .init(s.arena)));
     if (s.first) try name.setText("Kim");
     const window = try s.keep(true);
     const seats = try s.keep(@as(i64, 4));
@@ -1021,7 +1031,7 @@ fn drawBoxPlot(s: *Stage) !void {
 }
 
 fn drawCandlestickChart(s: *Stage) !void {
-    const candles = try s.keep(@as([17]zui.Candle, undefined));
+    const candles = try s.once(@as([17]zui.Candle, undefined));
     var price: f64 = 20;
     for (candles, 0..) |*candle, i| {
         const t: f64 = @floatFromInt(i);
@@ -1102,7 +1112,7 @@ fn drawClock(s: *Stage) !void {
 }
 
 fn drawPathInput(s: *Stage) !void {
-    const input = try s.keep(@as(zui.TextInput, .init(s.arena)));
+    const input = try s.once(@as(zui.TextInput, .init(s.arena)));
     if (s.first) try input.setText("src/widget/ta");
     const path = try s.keep(@as(zui.PathInput, .{ .input = input, .dir = std.Io.Dir.cwd(), .open = true, .highlight = 0, .focused = true }));
     if (s.first) {
@@ -1135,7 +1145,7 @@ fn drawFileBrowser(s: *Stage) !void {
 }
 
 fn drawImage(s: *Stage) !void {
-    const picture = try s.keep(@as([64 * 36]zui.Color.Rgb, undefined));
+    const picture = try s.once(@as([64 * 36]zui.Color.Rgb, undefined));
     for (picture, 0..) |*p, i| {
         const x: f64 = @floatFromInt(i % 64);
         const y: f64 = @floatFromInt(i / 64);
@@ -1224,14 +1234,14 @@ fn drawGitGraph(s: *Stage) !void {
 }
 
 fn drawMergeView(s: *Stage) !void {
-    const merge = try s.keep(if (s.first) try zui.Merge.init(s.arena, "# Menu\nramen 12\ntacos 9\n\nOpen daily\n", "# Menu\nramen 13\ntacos 9\n\nOpen daily\ntea 3\n", "# Menu\nramen 14\ntacos 9\n\nClosed on Monday\n") else undefined);
+    const merge = try s.once(if (s.first) try zui.Merge.init(s.arena, "# Menu\nramen 12\ntacos 9\n\nOpen daily\n", "# Menu\nramen 13\ntacos 9\n\nOpen daily\ntea 3\n", "# Menu\nramen 14\ntacos 9\n\nClosed on Monday\n") else undefined);
     const choices = try s.keep([_]zui.MergeChoice{ .theirs, .open });
     try s.widget(zui.MergeView{ .chunks = merge.chunks, .choices = choices, .current = 1, .focused = true });
 }
 
 fn drawTerminalPane(s: *Stage) !void {
-    const cells = try s.keep(@as([44 * 20]zui.Cell, undefined));
-    const emulator = try s.keep(@as(zui.Emulator, if (s.first) .init(cells, 44, .{ .width = 42, .height = 5 }) else undefined));
+    const cells = try s.once(@as([44 * 20]zui.Cell, undefined));
+    const emulator = try s.once(@as(zui.Emulator, if (s.first) .init(cells, 44, .{ .width = 42, .height = 5 }) else undefined));
     if (s.first) emulator.write("\x1b[1;32m~/menu\x1b[m $ zig build test\r\n\x1b[32m✓\x1b[m 512 tests passed\r\n\x1b[1;32m~/menu\x1b[m $ git status -s\r\n\x1b[31m M\x1b[m soups.md\r\n\x1b[1;32m~/menu\x1b[m $ ");
     const box = try s.keep(@as(zui.Block, .{ .title = " zsh ", .style = zui.Style.default.withDim() }));
     try s.show(box, s.area);
@@ -1247,7 +1257,7 @@ fn drawMenuBar(s: *Stage) !void {
         .{ .label = "Print", .key = "ctrl+p", .disabled = true },
         .{ .label = "Quit", .key = "q" },
     };
-    const bar = try s.keep(@as(zui.MenuBar, .{ .menus = &.{ .{ .label = "File", .items = &file }, .{ .label = "Edit", .items = &.{} }, .{ .label = "View", .items = &.{} } } }));
+    const bar = try s.once(@as(zui.MenuBar, .{ .menus = &.{ .{ .label = "File", .items = &file }, .{ .label = "Edit", .items = &.{} }, .{ .label = "View", .items = &.{} } } }));
     if (s.first) {
         bar.open(0, s.area);
         bar.popup.path[0] = 1;
@@ -1341,7 +1351,7 @@ fn drawSettingsView(s: *Stage) !void {
 }
 
 fn drawChatView(s: *Stage) !void {
-    const composer = try s.keep(@as(zui.TextArea, .init(s.arena)));
+    const composer = try s.once(@as(zui.TextArea, .init(s.arena)));
     if (s.first) composer.placeholder = "Write a message";
     try s.widget(zui.ChatView{ .messages = &.{
         .{ .author = "Kim", .note = "12:04", .text = "Is the ramen for table 7 ready?" },
