@@ -22,6 +22,20 @@ pub fn source(sample: Sample) []const u8 {
     return code[start .. end + 3];
 }
 
+/// The name of a widget as its files in `docs/` have it.
+pub fn snakeCase(name: []const u8, out: []u8) []const u8 {
+    var n: usize = 0;
+    for (name, 0..) |c, i| {
+        if (i > 0 and std.ascii.isUpper(c)) {
+            out[n] = '_';
+            n += 1;
+        }
+        out[n] = std.ascii.toLower(c);
+        n += 1;
+    }
+    return out[0..n];
+}
+
 /// Every sample, in the order of the gallery.
 pub const all: []const Sample = &.{
     .{ .name = "Block", .size = .{ .width = 22, .height = 5 }, .draw = drawBlock },

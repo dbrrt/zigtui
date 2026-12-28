@@ -17,21 +17,8 @@ pub fn main(init: std.process.Init) !void {
         var stage: samples.Stage = .{ .arena = arena, .io = init.io, .buf = &buf, .area = buf.area, .name = sample.name };
         try stage.run(sample, null);
         var name: [64]u8 = undefined;
-        try dump(&stdout.interface, snakeCase(sample.name, &name), &buf);
+        try dump(&stdout.interface, samples.snakeCase(sample.name, &name), &buf);
     }
-}
-
-fn snakeCase(name: []const u8, out: []u8) []const u8 {
-    var n: usize = 0;
-    for (name, 0..) |c, i| {
-        if (i > 0 and std.ascii.isUpper(c)) {
-            out[n] = '_';
-            n += 1;
-        }
-        out[n] = std.ascii.toLower(c);
-        n += 1;
-    }
-    return out[0..n];
 }
 
 fn dump(w: *std.Io.Writer, name: []const u8, buf: *const Buffer) !void {
