@@ -22,6 +22,8 @@ A widget is a value with `render(self, area: Rect, buf: *Buffer) void`.
 
 `Focus` holds the active index. Set each input's `focused` flag from it, then call `handleKey`. The method returns whether the field consumed the key.
 
+A widget that looks different with the focus starts without it. One that looks the same starts with it, so that keys work right away. `TextInput` and `TextArea` start with it too.
+
 `FocusOf` is `Focus` by field name, with clicks. `Layers` decides whether a popup or the view below it gets an event.
 
 Set `.mouse = true` in the `run` options to receive `.mouse` events: clicks, drags, and the wheel. Most terminals then select text only with Shift held.
@@ -150,6 +152,21 @@ Hebrew and Arabic text is drawn from right to left, and the cursor in `TextInput
 
 The tests also draw every widget at 108 sizes and send it random input. Nothing may panic or draw outside its area. `samples/` has one sample per widget for this, and a new widget needs one.
 
+## Versions
+
+Versions follow [Semantic Versioning](https://semver.org/). Until 2.0, code that uses what `src/root.zig` exports keeps compiling and doing the same.
+
+These may change in any 1.x release:
+
+- New fields with a default, new functions, and new cases in `Event`, `Cmd` and `Constraint`. Add an `else` to a `switch` over them, and set fields by name.
+- The exact look of a widget. Fix the version if you compare whole screens in your tests.
+- The limits in [Known gaps](GAPS.md), upward.
+- The Zig version. Each release names the one it needs. 1.0 needs Zig 0.16.
+
+`samples/`, `tools/` and `examples/` are not part of the library.
+
+[Moving to 1.0](MIGRATION.md) lists what changed before.
+
 ## Build from source
 
 Clone the repository. Tasks go through `build.zig`, which wires the `zui` module.
@@ -159,6 +176,8 @@ Clone the repository. Tasks go through `build.zig`, which wires the `zui` module
 | `zig build` | Install the gallery to `zig-out/bin` |
 | `zig build run` | Browse every widget, change its options and read its code. Needs a terminal. A pipe exits with `error.NotATerminal` |
 | `zig build test` | Run the tests |
+| `zig build reference` | Write `docs/reference/` again, after a change to a widget |
+| `zig build docs` | Write the reference of the whole library to `zig-out/docs`, as a website |
 | `zig build bench` | Bytes and time per frame, for every widget |
 | `zig build example-install` | Progress in a few rows, without taking the whole screen |
 | `zig build example-restaurant` | A point of sale with several pages |
