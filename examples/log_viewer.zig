@@ -203,7 +203,7 @@ test "it follows a file, and starts over with a new one" {
     try file.setLength(testing.io, 0);
     try file.writePositionalAll(testing.io, "error again\n", 0);
     _ = h.tick();
-    try h.expectVisible("error again");
+    try h.expectVisible("ERROR again");
     try h.expectVisible("errors 2");
 }
 
