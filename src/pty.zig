@@ -201,7 +201,11 @@ const PosixPty = struct {
     /// task: use a short timeout, since quitting waits for the task.
     pub fn wait(self: *const PosixPty, timeout_ms: u31) bool {
         var fds = [_]posix.pollfd{.{ .fd = self.master, .events = posix.POLL.IN, .revents = 0 }};
-        return (posix.poll(&fds, timeout_ms) catch return false) > 0;
+        if ((posix.poll(&fds, timeout_ms) catch return false) == 0) return false;
+        // A program can close its terminal before it ends. From then on
+        // poll returns at once, and callers in a loop would never rest.
+        if (fds[0].revents & posix.POLL.IN == 0) pause(@min(timeout_ms, 10));
+        return true;
     }
 
     /// Moves what is there in both directions, without waiting. Returns
@@ -265,4 +269,19 @@ test "a program that does not stop is ended" {
     var pty: Pty = try .spawn(.{ .argv = &argv, .environ = std.testing.environ, .size = .{ .width = 10, .height = 2 } });
     try std.testing.expectEqual(null, pty.exit_code);
     pty.deinit();
+}
+
+test "waiting takes time after a program closed its terminal" {
+    if (Pty == NoPty) return error.SkipZigTest;
+    var cells: [20]@import("buffer.zig").Cell = undefined;
+    var term: Emulator = .init(&cells, 10, .{ .width = 10, .height = 2 });
+    const argv = [_:null]?[*:0]const u8{ "/bin/sh", "-c", "exec <&- >&- 2>&-; sleep 0.2; exit 3" };
+    var pty: Pty = try .spawn(.{ .argv = &argv, .environ = std.testing.environ, .size = term.size });
+    defer pty.deinit();
+    for (0..500) |_| {
+        _ = pty.wait(50);
+        _ = pty.pump(&term);
+        if (pty.exit_code != null) break;
+    }
+    try std.testing.expectEqual(3, pty.exit_code);
 }
