@@ -42,7 +42,7 @@ pub const Timeline = struct {
     border_style: Style = Style.default.withDim(),
 
     /// Rows needed at this width.
-    pub fn height(self: *const Timeline, width: u16) usize;
+    pub fn lineCount(self: *const Timeline, width: u16) usize;
 
     /// Up, Down, paging, Home and End scroll by event. Returns whether the
     /// key was consumed.

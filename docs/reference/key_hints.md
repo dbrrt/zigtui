@@ -33,8 +33,8 @@ pub const KeyHints = struct {
     description_style: Style = Style.default.withDim(),
     separator: []const u8 = " · ",
     /// Between a key and its description.
-    gap: []const u8 = " ",
-    alignment: enum { left, center, right } = .left,
+    key_separator: []const u8 = " ",
+    alignment: rich.Alignment = .left,
 
     /// Total columns needed to render every hint.
     pub fn width(self: KeyHints) u16;

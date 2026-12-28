@@ -61,7 +61,7 @@ pub const Kanban = struct {
     pub fn handleKey(self: *Kanban, key: Key, area: Rect) bool;
 
     /// Scrolls so that the current card is visible.
-    pub fn scroll(self: *Kanban, area: Rect) void;
+    pub fn scrollToSelected(self: *Kanban, area: Rect) void;
 
     /// A left press selects a card, and dragging it moves it. The wheel
     /// scrolls a column. Returns whether the event was consumed.

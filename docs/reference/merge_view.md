@@ -59,7 +59,7 @@ pub const MergeView = struct {
     pub fn rowCount(self: *const MergeView) usize;
 
     /// Scrolls to the current conflict, with a little of what is above it.
-    pub fn reveal(self: *MergeView, area: Rect) void;
+    pub fn scrollToCurrent(self: *MergeView, area: Rect) void;
 
     /// n and p go to the next and the previous conflict. o takes ours, t
     /// theirs, b both, a the text before either, and u opens it again. Arrows

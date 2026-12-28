@@ -18,7 +18,7 @@ const Rect = geometry.Rect;
 const Style = style_mod.Style;
 
 pub const Drawer = struct {
-    open: bool = false,
+    is_open: bool = false,
     edge: enum { left, right, top, bottom } = .left,
     /// How far it reaches into the screen.
     size: geometry.Constraint = .{ .percentage = 30 },
@@ -29,14 +29,14 @@ pub const Drawer = struct {
 
     /// The panel's area on `screen`. Empty while closed.
     pub fn place(self: Drawer, screen: Rect) Rect {
-        if (!self.open) return .{};
+        if (!self.is_open) return .{};
         return self.split(screen)[0];
     }
 
     /// What the panel leaves free. Lay the content out in it to have the
     /// drawer beside it, or in all of `screen` to have it on top.
     pub fn rest(self: Drawer, screen: Rect) Rect {
-        return if (self.open) self.split(screen)[1] else screen;
+        return if (self.is_open) self.split(screen)[1] else screen;
     }
 
     fn split(self: Drawer, screen: Rect) [2]Rect {
@@ -73,15 +73,15 @@ pub const Drawer = struct {
 
     /// Escape closes it. Returns whether the key was consumed.
     pub fn handleKey(self: *Drawer, key: Key) bool {
-        if (!self.open or !key.is(.escape)) return false;
-        self.open = false;
+        if (!self.is_open or !key.is(.escape)) return false;
+        self.is_open = false;
         return true;
     }
 
     /// Draws the empty panel. `area` comes from `place`. Call it after the
     /// content.
     pub fn render(self: Drawer, area: Rect, buf: *Buffer) void {
-        if (!self.open or area.isEmpty()) return;
+        if (!self.is_open or area.isEmpty()) return;
         buf.fill(area, " ", self.style);
         self.block().render(area, buf);
         const inner = self.block().innerArea(area);
@@ -96,7 +96,7 @@ test "a drawer opens from each edge" {
     var drawer: Drawer = .{ .size = .{ .length = 4 }, .title = "Cart" };
     try testing.expectEqual(screen, drawer.rest(screen));
     try testing.expect(drawer.place(screen).isEmpty());
-    drawer.open = true;
+    drawer.is_open = true;
     try testing.expectEqual(Rect.init(0, 0, 4, 6), drawer.place(screen));
     try testing.expectEqual(Rect.init(4, 0, 6, 6), drawer.rest(screen));
     drawer.edge = .bottom;

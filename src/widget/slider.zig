@@ -27,7 +27,7 @@ pub const Slider = struct {
     filled_symbol: []const u8 = "━",
     unfilled_symbol: []const u8 = "─",
     thumb_symbol: []const u8 = "●",
-    direction: enum { horizontal, vertical } = .horizontal,
+    direction: geometry.Direction = .horizontal,
     /// The upper end of a range. When set there are two thumbs, and `value`
     /// is the lower one.
     high: ?i64 = null,
@@ -45,7 +45,7 @@ pub const Slider = struct {
     pub const Tick = struct { value: i64, label: []const u8 = "" };
 
     /// Moves the active thumb. The two never pass each other.
-    pub fn set(self: *Slider, value: i64) void {
+    pub fn setValue(self: *Slider, value: i64) void {
         const to = @max(self.min, @min(value, self.max));
         if (self.high) |high| {
             if (self.active == .high) {
@@ -77,12 +77,12 @@ pub const Slider = struct {
         if (!self.focused) return false;
         const at = self.activeValue();
         switch (key.code) {
-            .left, .down => self.set(at -| self.step),
-            .right, .up => self.set(at +| self.step),
-            .page_down => self.set(at -| (self.step *| 10)),
-            .page_up => self.set(at +| (self.step *| 10)),
-            .home => self.set(self.min),
-            .end => self.set(self.max),
+            .left, .down => self.setValue(at -| self.step),
+            .right, .up => self.setValue(at +| self.step),
+            .page_down => self.setValue(at -| (self.step *| 10)),
+            .page_up => self.setValue(at +| (self.step *| 10)),
+            .home => self.setValue(self.min),
+            .end => self.setValue(self.max),
             else => {
                 if (self.high == null or !key.matches(' ', .{})) return false;
                 self.active = if (self.active == .low) .high else .low;
@@ -99,7 +99,7 @@ pub const Slider = struct {
         if (!self.dragging) {
             if (!area.contains(event.position())) return false;
             if (event.action == .scroll_up or event.action == .scroll_down) {
-                self.set(if (event.action == .scroll_up) self.activeValue() +| self.step else self.activeValue() -| self.step);
+                self.setValue(if (event.action == .scroll_up) self.activeValue() +| self.step else self.activeValue() -| self.step);
                 return true;
             }
             if (!event.isLeft(.press) or !track.contains(event.position())) return false;
@@ -115,7 +115,7 @@ pub const Slider = struct {
             self.dragging = false;
             return event.isLeft(.release);
         }
-        self.set(self.valueAt(track, event));
+        self.setValue(self.valueAt(track, event));
         return true;
     }
 

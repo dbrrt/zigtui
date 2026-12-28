@@ -29,7 +29,7 @@ pub const Clock = struct {
     initial_ms: u64 = 0,
     show_seconds: bool = true,
     twelve_hour: bool = false,
-    focused: bool = false,
+    focused: bool = true,
     alignment: rich.Alignment = .center,
     style: Style = .{},
     /// For a countdown that is over.

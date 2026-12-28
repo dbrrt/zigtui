@@ -36,7 +36,7 @@ pub const Slider = struct {
     filled_symbol: []const u8 = "━",
     unfilled_symbol: []const u8 = "─",
     thumb_symbol: []const u8 = "●",
-    direction: enum { horizontal, vertical } = .horizontal,
+    direction: geometry.Direction = .horizontal,
     /// The upper end of a range. When set there are two thumbs, and `value`
     /// is the lower one.
     high: ?i64 = null,
@@ -54,7 +54,7 @@ pub const Slider = struct {
     pub const Tick = struct { value: i64, label: []const u8 = "" };
 
     /// Moves the active thumb. The two never pass each other.
-    pub fn set(self: *Slider, value: i64) void;
+    pub fn setValue(self: *Slider, value: i64) void;
 
     /// Position along the track, in [0, 1].
     pub fn ratio(self: Slider) f32;

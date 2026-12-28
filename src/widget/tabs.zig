@@ -148,8 +148,8 @@ pub const Tabs = struct {
     pub fn handleKey(self: *Tabs, key: Key) bool {
         if (!self.focused or key.mods.ctrl or key.mods.alt or self.titles.len == 0) return false;
         switch (key.code) {
-            .left => self.previous(),
-            .right => self.next(),
+            .left => self.selectPrevious(),
+            .right => self.selectNext(),
             .home => self.selected = 0,
             .end => self.selected = self.titles.len - 1,
             else => return false,
@@ -204,13 +204,13 @@ pub const Tabs = struct {
     }
 
     /// Advances to the next tab, wrapping around to the first.
-    pub fn next(self: *Tabs) void {
+    pub fn selectNext(self: *Tabs) void {
         if (self.titles.len == 0) return;
         self.selected = (self.selected + 1) % self.titles.len;
     }
 
     /// Steps back one tab, wrapping around to the last.
-    pub fn previous(self: *Tabs) void {
+    pub fn selectPrevious(self: *Tabs) void {
         if (self.titles.len == 0) return;
         self.selected = if (self.selected == 0) self.titles.len - 1 else self.selected - 1;
     }
@@ -241,9 +241,9 @@ test "selected tab is styled" {
 
 test "tab selection wraps in both directions" {
     var tabs = Tabs{ .titles = &.{ "a", "b", "c" } };
-    tabs.previous();
+    tabs.selectPrevious();
     try std.testing.expectEqual(@as(usize, 2), tabs.selected);
-    tabs.next();
+    tabs.selectNext();
     try std.testing.expectEqual(@as(usize, 0), tabs.selected);
 }
 

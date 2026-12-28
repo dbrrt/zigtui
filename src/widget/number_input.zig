@@ -39,16 +39,16 @@ pub const NumberInput = struct {
     show_arrows: bool = true,
 
     /// Assigns a value, clamped into range.
-    pub fn set(self: *NumberInput, value: i64) void {
+    pub fn setValue(self: *NumberInput, value: i64) void {
         self.value = @max(self.min, @min(value, self.max));
     }
 
     pub fn increment(self: *NumberInput) void {
-        self.set(self.value +| self.step);
+        self.setValue(self.value +| self.step);
     }
 
     pub fn decrement(self: *NumberInput) void {
-        self.set(self.value -| self.step);
+        self.setValue(self.value -| self.step);
     }
 
     /// Up/Right step up, Down/Left step down, Home/End jump to the
@@ -67,11 +67,11 @@ pub const NumberInput = struct {
                 return true;
             },
             .page_up => {
-                self.set(self.value +| (self.step *| 10));
+                self.setValue(self.value +| (self.step *| 10));
                 return true;
             },
             .page_down => {
-                self.set(self.value -| (self.step *| 10));
+                self.setValue(self.value -| (self.step *| 10));
                 return true;
             },
             .home => {
@@ -84,11 +84,11 @@ pub const NumberInput = struct {
             },
             .backspace => {
                 // Typing backwards: drop the last digit.
-                self.set(@divTrunc(self.value, 10));
+                self.setValue(@divTrunc(self.value, 10));
                 return true;
             },
             .delete => {
-                self.set(0);
+                self.setValue(0);
                 return true;
             },
             .char => |cp| {
@@ -100,11 +100,11 @@ pub const NumberInput = struct {
                         self.value *| 10 -| digit
                     else
                         self.value *| 10 +| digit;
-                    self.set(shifted);
+                    self.setValue(shifted);
                     return true;
                 }
                 if (cp == '-' and self.min < 0) {
-                    self.set(-self.value);
+                    self.setValue(-self.value);
                     return true;
                 }
                 return false;
@@ -288,7 +288,7 @@ test "decimals, groups and a prefix" {
     price.value = 1000;
     try expectRender(testing.allocator, 12, 1, price, "$1,000");
     price.min = std.math.minInt(i64);
-    price.set(std.math.minInt(i64));
+    price.setValue(std.math.minInt(i64));
     try expectRender(testing.allocator, 30, 1, price, "-$9,223,372,036,854,775,808");
     price.value = 1250;
     price.decimals = 2;

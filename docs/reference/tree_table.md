@@ -45,7 +45,7 @@ pub const TreeTable = struct {
     cellAt: *const fn (context: *const anyopaque, node: *const TreeNode, column: usize, scratch: []u8) Content,
     focused: bool = true,
     header_style: Style = Style.default.withBold(),
-    column_spacing: u16 = 1,
+    column_gap: u16 = 1,
 
     /// As in `Tree`. Returns whether the key was consumed. `area` is the one
     /// passed to `render`.

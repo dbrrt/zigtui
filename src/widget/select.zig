@@ -38,7 +38,7 @@ pub const Select = struct {
     selected: ?usize = null,
     /// Row the cursor sits on while the popup is open.
     highlight: usize = 0,
-    open: bool = false,
+    is_open: bool = false,
     focused: bool = false,
     placeholder: []const u8 = "(none)",
     style: Style = .{},
@@ -49,8 +49,8 @@ pub const Select = struct {
     heading_style: Style = Style.default.withBold(),
     no_match: []const u8 = "no matches",
     borders: BorderSet = .plain,
-    open_indicator: []const u8 = "▴",
-    closed_indicator: []const u8 = "▾",
+    open_symbol: []const u8 = "▴",
+    closed_symbol: []const u8 = "▾",
     /// Most rows the popup will show before it scrolls.
     max_popup_height: u16 = 6,
     /// First visible row in the popup.
@@ -64,22 +64,22 @@ pub const Select = struct {
     }
 
     /// Opens the popup with the cursor on the current value.
-    pub fn openPopup(self: *Select) void {
-        self.open = true;
+    pub fn open(self: *Select) void {
+        self.is_open = true;
         self.filter.clear();
         self.highlight = self.selected orelse 0;
         self.offset = 0;
         self.scrollToHighlight();
     }
 
-    pub fn closePopup(self: *Select) void {
-        self.open = false;
+    pub fn close(self: *Select) void {
+        self.is_open = false;
     }
 
     fn commit(self: *Select) void {
         if (self.highlight < self.options.len and self.filter.matches(self.options[self.highlight]))
             self.selected = self.highlight;
-        self.open = false;
+        self.is_open = false;
     }
 
     /// A line of the popup.
@@ -175,13 +175,13 @@ pub const Select = struct {
         if (!self.focused) return false;
 
         if (key.is(.tab)) {
-            self.open = false;
+            self.is_open = false;
             return false;
         }
 
-        if (!self.open) {
+        if (!self.is_open) {
             if (key.is(.enter) or key.matches(' ', .{}) or key.is(.down)) {
-                self.openPopup();
+                self.open();
                 return true;
             }
             return false;
@@ -202,7 +202,7 @@ pub const Select = struct {
             return true;
         }
         if (key.is(.escape)) {
-            self.open = false;
+            self.is_open = false;
             return true;
         }
         return true; // the open popup swallows everything else
@@ -215,9 +215,9 @@ pub const Select = struct {
     pub fn handleMouse(self: *Select, event: MouseEvent, field: Rect, popup: Rect) bool {
         const pos = event.position();
         const on_field = pos.y == field.y and field.contains(pos);
-        if (!self.open) {
+        if (!self.is_open) {
             if (!event.isLeft(.press) or !on_field) return false;
-            self.openPopup();
+            self.open();
             return true;
         }
         const inner = self.listArea(popup);
@@ -234,7 +234,7 @@ pub const Select = struct {
             }
             return true;
         }
-        if (event.action == .press) self.open = false;
+        if (event.action == .press) self.is_open = false;
         return true; // like for keys, nothing gets past an open popup
     }
 
@@ -255,7 +255,7 @@ pub const Select = struct {
         buf.fill(.init(area.x, area.y, area.width, 1), " ", st);
 
         // The indicator lives at the right edge, so the label stops short.
-        const indicator = if (self.open) self.open_indicator else self.closed_indicator;
+        const indicator = if (self.is_open) self.open_symbol else self.closed_symbol;
         const indicator_w = text.width(indicator);
         const label_room = area.width -| (indicator_w + 1);
 
@@ -278,7 +278,7 @@ pub const Select = struct {
     /// Where the popup should go: directly below the field when there is
     /// room, otherwise above it. Returns an empty rect when closed.
     pub fn popupArea(self: Select, field: Rect, screen: Rect) Rect {
-        if (!self.open or self.options.len == 0) return .{};
+        if (!self.is_open or self.options.len == 0) return .{};
         const rows = self.popupRows();
         const height = rows + 2 + @intFromBool(self.searchable); // borders
 
@@ -287,7 +287,7 @@ pub const Select = struct {
 
     /// Draws the open list. Call after the rest of the frame.
     pub fn renderPopup(self: Select, area: Rect, buf: *Buffer) void {
-        if (!self.open or area.isEmpty()) return;
+        if (!self.is_open or area.isEmpty()) return;
 
         (overlay.Clear{ .style = self.popup_style }).render(area, buf);
         const frame = Block{ .borders = self.borders, .style = self.popup_style };
@@ -333,11 +333,11 @@ test "enter opens the popup and commits a choice" {
     try testing.expect(select.value() == null);
 
     try testing.expect(select.handleKey(.{ .code = .enter }));
-    try testing.expect(select.open);
+    try testing.expect(select.is_open);
 
     _ = select.handleKey(.{ .code = .down });
     _ = select.handleKey(.{ .code = .enter });
-    try testing.expect(!select.open);
+    try testing.expect(!select.is_open);
     try testing.expectEqualStrings("green", select.value().?);
 }
 
@@ -349,7 +349,7 @@ test "escape cancels without changing the value" {
     _ = select.handleKey(.{ .code = .down });
     _ = select.handleKey(.{ .code = .escape });
 
-    try testing.expect(!select.open);
+    try testing.expect(!select.is_open);
     try testing.expectEqualStrings("red", select.value().?);
 }
 
@@ -363,11 +363,11 @@ test "the highlight starts on the current value" {
 test "tab is never consumed but closes the popup" {
     var select = sample();
     _ = select.handleKey(.{ .code = .enter });
-    try testing.expect(select.open);
+    try testing.expect(select.is_open);
 
     // Returning false lets the focus ring take the key.
     try testing.expect(!select.handleKey(.{ .code = .tab }));
-    try testing.expect(!select.open);
+    try testing.expect(!select.is_open);
 }
 
 test "an open popup swallows other keys" {
@@ -380,7 +380,7 @@ test "a closed select ignores navigation but opens on down" {
     var select = sample();
     try testing.expect(!select.handleKey(.{ .code = .up }));
     try testing.expect(select.handleKey(.{ .code = .down }));
-    try testing.expect(select.open);
+    try testing.expect(select.is_open);
 }
 
 test "the closed field shows the value and indicator" {
@@ -405,7 +405,7 @@ test "the placeholder shows when nothing is selected" {
 
 test "the popup drops below the field when there is room" {
     var select = sample();
-    select.openPopup();
+    select.open();
 
     const field = Rect.init(2, 1, 10, 1);
     const screen = Rect.init(0, 0, 20, 20);
@@ -417,7 +417,7 @@ test "the popup drops below the field when there is room" {
 
 test "the popup flips above the field when it would overflow" {
     var select = sample();
-    select.openPopup();
+    select.open();
 
     // Field near the bottom: 5 rows do not fit below.
     const field = Rect.init(0, 16, 10, 1);
@@ -433,7 +433,7 @@ test "the popup lists options and marks the highlight" {
     defer buf.deinit();
 
     var select = sample();
-    select.openPopup();
+    select.open();
     _ = select.handleKey(.{ .code = .down });
     select.renderPopup(buf.area, &buf);
 
@@ -449,7 +449,7 @@ test "a long option list scrolls in the popup" {
         .focused = true,
         .max_popup_height = 3,
     };
-    select.openPopup();
+    select.open();
     _ = select.handleKey(.{ .code = .end });
     try testing.expectEqual(@as(usize, 7), select.highlight);
     try testing.expectEqual(@as(usize, 5), select.offset);
@@ -486,7 +486,7 @@ test "typing narrows the open list and enter picks a match" {
     for ("zz") |c| _ = select.handleKey(.{ .code = .{ .char = c } });
     _ = select.handleKey(.{ .code = .enter });
     try testing.expectEqualStrings("Pho", select.value().?);
-    try testing.expect(!select.open);
+    try testing.expect(!select.is_open);
 }
 
 test "the mouse opens, picks, and closes" {
@@ -499,16 +499,16 @@ test "the mouse opens, picks, and closes" {
 
     press.row = 2; // the first group
     try testing.expect(select.handleMouse(press, field, popup));
-    try testing.expect(select.open);
+    try testing.expect(select.is_open);
     try testing.expect(select.handleMouse(.{ .col = 3, .row = 3, .button = .none, .action = .scroll_down }, field, popup));
     try testing.expectEqual(3, select.offset);
     press.row = 4; // under Pho and the second group
     _ = select.handleMouse(press, field, popup);
     try testing.expectEqualStrings("Tea", select.value().?);
-    try testing.expect(!select.open);
-    select.openPopup();
+    try testing.expect(!select.is_open);
+    select.open();
     press.row = 11;
     try testing.expect(select.handleMouse(press, field, popup));
-    try testing.expect(!select.open);
+    try testing.expect(!select.is_open);
     try testing.expect(!select.handleMouse(press, field, popup));
 }

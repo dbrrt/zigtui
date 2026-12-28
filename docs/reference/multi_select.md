@@ -61,7 +61,7 @@ pub const MultiSelect = struct {
 
     /// Checks or unchecks an option. Does nothing when `max_checked` are
     /// checked already.
-    pub fn toggleAt(self: *MultiSelect, i: usize) void;
+    pub fn toggle(self: *MultiSelect, i: usize) void;
 
     pub fn toggleCursor(self: *MultiSelect) void;
 

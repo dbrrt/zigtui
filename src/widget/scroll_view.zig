@@ -138,7 +138,7 @@ pub const ScrollView = struct {
 
     fn bar(self: ScrollView, p: Parts, vertical: bool) Scrollbar {
         return .{
-            .orientation = if (vertical) .vertical else .horizontal,
+            .direction = if (vertical) .vertical else .horizontal,
             .total = if (vertical) self.size().height else self.size().width,
             .offset = if (vertical) self.y else self.x,
             .visible = if (vertical) p.view.height else p.view.width,

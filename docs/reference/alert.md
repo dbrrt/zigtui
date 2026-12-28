@@ -30,7 +30,7 @@ pub const Alert = struct {
     level: Level = .info,
     /// Whether it can be dismissed. `open` is then false.
     dismissible: bool = false,
-    open: bool = true,
+    is_open: bool = true,
     focused: bool = false,
     borders: BorderSet = .rounded,
     /// Drawn over the color of the level.

@@ -13,7 +13,7 @@ or beside it. Render its content into `bodyArea`.
 fn drawDrawer(s: *Stage) !void {
     try s.widget(zui.Paragraph{ .content = "Menu\nRamen\nPasta\nTacos\nSushi\nPho" });
     try s.widget(zui.Clear{ .dim = true });
-    const drawer = try s.keep(@as(zui.Drawer, .{ .open = true, .edge = .right, .size = .{ .length = 14 }, .title = " Cart" }));
+    const drawer = try s.keep(@as(zui.Drawer, .{ .is_open = true, .edge = .right, .size = .{ .length = 14 }, .title = " Cart" }));
     const panel = drawer.place(s.area);
     try s.show(drawer, panel);
     _ = try s.on(drawer.bodyArea(panel), zui.Paragraph{ .content = " 2 Ramen\n 1 Tea" });
@@ -26,7 +26,7 @@ From [`src/widget/drawer.zig`](../../src/widget/drawer.zig).
 
 ```zig
 pub const Drawer = struct {
-    open: bool = false,
+    is_open: bool = false,
     edge: enum { left, right, top, bottom } = .left,
     /// How far it reaches into the screen.
     size: geometry.Constraint = .{ .percentage = 30 },

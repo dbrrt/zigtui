@@ -34,7 +34,7 @@ pub const Gauge = struct {
     /// background color; set it to "█" for a solid bar instead.
     filled_symbol: []const u8 = " ",
     /// A vertical bar fills from the bottom.
-    direction: enum { horizontal, vertical } = .horizontal,
+    direction: geometry.Direction = .horizontal,
     /// Divide the bar into this many blocks, 0 for none.
     segments: u16 = 0,
     /// End the bar within a cell.

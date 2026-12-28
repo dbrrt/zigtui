@@ -16,7 +16,7 @@ fn drawComboBox(s: *Stage) !void {
     const input = try s.once(@as(zui.TextInput, .init(s.arena)));
     if (s.first) try input.setText("pa");
     const field = s.at(0, 0, 24, 1);
-    const combo = try s.keep(@as(zui.ComboBox, .{ .input = input, .options = &.{ "Ramen", "Pasta", "Tacos", "Pad thai" }, .open = true, .highlight = 1, .focused = true }));
+    const combo = try s.keep(@as(zui.ComboBox, .{ .input = input, .options = &.{ "Ramen", "Pasta", "Tacos", "Pad thai" }, .is_open = true, .highlight = 1, .focused = true }));
     try s.show(combo, field);
     combo.renderPopup(combo.popupArea(field, s.area), s.buf);
 }
@@ -30,7 +30,7 @@ From [`src/widget/combo_box.zig`](../../src/widget/combo_box.zig).
 pub const ComboBox = struct {
     input: *TextInput,
     options: []const []const u8,
-    open: bool = false,
+    is_open: bool = false,
     /// The suggestion the cursor is on, counted among those that match. Null
     /// while it is in the text.
     highlight: ?usize = null,

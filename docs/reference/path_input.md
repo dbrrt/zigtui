@@ -16,7 +16,7 @@ key can take as long as that.
 fn drawPathInput(s: *Stage) !void {
     const input = try s.once(@as(zui.TextInput, .init(s.arena)));
     if (s.first) try input.setText("src/widget/ta");
-    const path = try s.keep(@as(zui.PathInput, .{ .input = input, .dir = std.Io.Dir.cwd(), .open = true, .highlight = 0, .focused = true }));
+    const path = try s.keep(@as(zui.PathInput, .{ .input = input, .dir = std.Io.Dir.cwd(), .is_open = true, .highlight = 0, .focused = true }));
     if (s.first) {
         @memcpy(path.names[0..20], "table.ziptabs.zigtag");
         path.names[8] = 'g';
@@ -47,7 +47,7 @@ pub const PathInput = struct {
     len: usize = 0,
     /// There were more names than fit.
     truncated: bool = false,
-    open: bool = false,
+    is_open: bool = false,
     highlight: ?usize = null,
     offset: usize = 0,
     focused: bool = false,

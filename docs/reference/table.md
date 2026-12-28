@@ -93,7 +93,7 @@ pub const Table = struct {
     footer_style: Style = Style.default.withBold(),
     selected_style: Style = Style.default.withReverse(),
     /// Blank columns between adjacent cells.
-    column_spacing: u16 = 1,
+    column_gap: u16 = 1,
     /// Marks a cell that was cut.
     ellipsis: []const u8 = "",
 

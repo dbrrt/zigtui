@@ -36,9 +36,9 @@ pub const RadioGroup = struct {
     focused_style: Style = Style.default.withReverse(),
     selected_symbol: []const u8 = "(•) ",
     unselected_symbol: []const u8 = "( ) ",
-    direction: enum { vertical, horizontal } = .vertical,
+    direction: geometry.Direction = .vertical,
     /// Cells between options when horizontal.
-    spacing: u16 = 2,
+    gap: u16 = 2,
 
     pub fn selectNext(self: *RadioGroup) void;
 

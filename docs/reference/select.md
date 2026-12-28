@@ -24,7 +24,7 @@ fn drawSelect(s: *Stage) !void {
         .searchable = true,
         .groups = &.{ "Quiet", "Quiet", "Lively", "Lively" },
     });
-    if (s.first) select.openPopup();
+    if (s.first) select.open();
     const field = s.at(0, 0, 22, 1);
     try s.show(select, field);
     select.renderPopup(select.popupArea(field, s.area), s.buf);
@@ -48,7 +48,7 @@ pub const Select = struct {
     selected: ?usize = null,
     /// Row the cursor sits on while the popup is open.
     highlight: usize = 0,
-    open: bool = false,
+    is_open: bool = false,
     focused: bool = false,
     placeholder: []const u8 = "(none)",
     style: Style = .{},
@@ -59,8 +59,8 @@ pub const Select = struct {
     heading_style: Style = Style.default.withBold(),
     no_match: []const u8 = "no matches",
     borders: BorderSet = .plain,
-    open_indicator: []const u8 = "▴",
-    closed_indicator: []const u8 = "▾",
+    open_symbol: []const u8 = "▴",
+    closed_symbol: []const u8 = "▾",
     /// Most rows the popup will show before it scrolls.
     max_popup_height: u16 = 6,
     /// First visible row in the popup.
@@ -70,9 +70,9 @@ pub const Select = struct {
     pub fn value(self: Select) ?[]const u8;
 
     /// Opens the popup with the cursor on the current value.
-    pub fn openPopup(self: *Select) void;
+    pub fn open(self: *Select) void;
 
-    pub fn closePopup(self: *Select) void;
+    pub fn close(self: *Select) void;
 
     /// Handles a key. Returns whether it was consumed.
     ///

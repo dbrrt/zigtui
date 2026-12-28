@@ -38,6 +38,7 @@ fn drawDataGrid(s: *Stage) !void {
             .selected_column = 1,
         },
         .input = input,
+        .focused = true,
         .context = input,
         .commit = Orders.commit,
         .isChanged = Orders.isChanged,
@@ -70,7 +71,7 @@ pub const DataGrid = struct {
     editing: bool = false,
     /// What was wrong with the last text.
     error_message: ?[]const u8 = null,
-    focused: bool = true,
+    focused: bool = false,
     input_style: Style = Style.default.withUnderline(),
     changed_style: Style = Style.default.withFg(.yellow),
     error_style: Style = Style.default.withFg(.red),

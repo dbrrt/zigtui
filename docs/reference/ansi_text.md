@@ -46,7 +46,7 @@ pub const AnsiText = struct {
 
     /// The target of the link at a position, to open on a click. `area` is
     /// the one passed to `render`.
-    pub fn linkAt(self: AnsiText, area: Rect, pos: geometry.Position) ?[]const u8;
+    pub fn linkAt(self: AnsiText, pos: geometry.Position, area: Rect) ?[]const u8;
 
     /// The first row from `from` on with a match of `highlight`, to scroll
     /// to.

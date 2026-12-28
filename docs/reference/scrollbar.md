@@ -30,7 +30,7 @@ pub const Scrollbar = struct {
     total: usize,
     /// Index of the first visible item.
     offset: usize = 0,
-    orientation: enum { vertical, horizontal } = .vertical,
+    direction: geometry.Direction = .vertical,
     track_symbol: []const u8 = "│",
     thumb_symbol: []const u8 = "█",
     style: Style = Style.default.withDim(),

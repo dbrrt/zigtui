@@ -45,7 +45,7 @@ pub const NumberInput = struct {
     show_arrows: bool = true,
 
     /// Assigns a value, clamped into range.
-    pub fn set(self: *NumberInput, value: i64) void;
+    pub fn setValue(self: *NumberInput, value: i64) void;
 
     pub fn increment(self: *NumberInput) void;
 

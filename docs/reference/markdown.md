@@ -59,7 +59,7 @@ pub const Markdown = struct {
     pub const max_columns = 16;
 
     /// Rows the document takes at this width.
-    pub fn height(self: Markdown, width: u16) usize;
+    pub fn lineCount(self: Markdown, width: u16) usize;
 
     /// Up, Down, paging, Home and End scroll. Returns whether the key was
     /// consumed.

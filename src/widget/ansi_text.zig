@@ -52,7 +52,7 @@ pub const AnsiText = struct {
 
     /// The target of the link at a position, to open on a click. `area` is
     /// the one passed to `render`.
-    pub fn linkAt(self: AnsiText, area: Rect, pos: geometry.Position) ?[]const u8 {
+    pub fn linkAt(self: AnsiText, pos: geometry.Position, area: Rect) ?[]const u8 {
         if (!area.contains(pos)) return null;
         const row = self.firstRow(area) + (pos.y - area.y);
         var it: Iterator = .init(self, area.width);
@@ -326,6 +326,6 @@ test "links keep their target" {
     log.render(area, &buf);
     try std.testing.expectEqualStrings("https://a.b", buf.linkUrl(buf.getCell(4, 0).link).?);
     try std.testing.expectEqual(0, buf.getCell(8, 0).link);
-    try std.testing.expectEqualStrings("https://a.b", log.linkAt(area, .{ .x = 7, .y = 0 }).?);
-    try std.testing.expectEqual(null, log.linkAt(area, .{ .x = 3, .y = 0 }));
+    try std.testing.expectEqualStrings("https://a.b", log.linkAt(.{ .x = 7, .y = 0 }, area).?);
+    try std.testing.expectEqual(null, log.linkAt(.{ .x = 3, .y = 0 }, area));
 }

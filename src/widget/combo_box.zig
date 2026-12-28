@@ -26,7 +26,7 @@ const Style = style_mod.Style;
 pub const ComboBox = struct {
     input: *TextInput,
     options: []const []const u8,
-    open: bool = false,
+    is_open: bool = false,
     /// The suggestion the cursor is on, counted among those that match. Null
     /// while it is in the text.
     highlight: ?usize = null,
@@ -78,7 +78,7 @@ pub const ComboBox = struct {
     }
 
     pub fn close(self: *ComboBox) void {
-        self.open = false;
+        self.is_open = false;
         self.highlight = null;
         self.offset = 0;
     }
@@ -95,12 +95,12 @@ pub const ComboBox = struct {
         }
         if (key.is(.down)) {
             const total = self.matchCount();
-            self.open = total > 0;
+            self.is_open = total > 0;
             if (total > 0) self.highlight = if (self.highlight) |i| @min(i + 1, total - 1) else 0;
             self.offset = self.view().reveal(self.highlight orelse 0);
             return true;
         }
-        if (self.open) {
+        if (self.is_open) {
             if (key.is(.escape)) {
                 self.close();
                 return true;
@@ -122,7 +122,7 @@ pub const ComboBox = struct {
         const consumed = try self.input.handleKey(key);
         if (std.hash.Wyhash.hash(0, self.input.text()) != before) {
             self.close();
-            self.open = self.matchCount() > 0 and !self.isOption();
+            self.is_open = self.matchCount() > 0 and !self.isOption();
         }
         return consumed;
     }
@@ -133,7 +133,7 @@ pub const ComboBox = struct {
     /// `renderPopup`. Returns whether the event was consumed.
     pub fn handleMouse(self: *ComboBox, event: MouseEvent, field: Rect, popup: Rect) !bool {
         const pos = event.position();
-        if (self.open and popup.contains(pos)) {
+        if (self.is_open and popup.contains(pos)) {
             const inner = (Block{ .borders = self.borders }).innerArea(popup);
             var window = self.view();
             window.height = inner.height;
@@ -145,11 +145,11 @@ pub const ComboBox = struct {
             return true;
         }
         if (event.isLeft(.press) and field.contains(pos) and pos.y == field.y and pos.x + 1 == field.right()) {
-            if (self.open) self.close() else self.open = self.matchCount() > 0;
+            if (self.is_open) self.close() else self.is_open = self.matchCount() > 0;
             return true;
         }
         if (self.input.handleMouse(event, inputArea(field))) return true;
-        if (!self.open or event.action != .press) return false;
+        if (!self.is_open or event.action != .press) return false;
         self.close();
         return true;
     }
@@ -169,19 +169,19 @@ pub const ComboBox = struct {
         self.input.focused = self.focused;
         self.input.scrollToCursor(inputArea(area).width);
         self.input.render(inputArea(area), buf);
-        _ = buf.setCell(area.right() - 1, area.y, if (self.open) "▴" else "▾", self.arrow_style);
+        _ = buf.setCell(area.right() - 1, area.y, if (self.is_open) "▴" else "▾", self.arrow_style);
     }
 
     /// Where the list goes, under the field or above it. Empty when closed.
     pub fn popupArea(self: ComboBox, field: Rect, screen: Rect) Rect {
         const rows = self.view().height;
-        if (!self.open or rows == 0) return .{};
+        if (!self.is_open or rows == 0) return .{};
         return placeBeside(field, screen, .{ .width = field.width, .height = rows + 2 }, .below, .left);
     }
 
     /// Draws the list. Call it after the rest of the frame.
     pub fn renderPopup(self: ComboBox, area: Rect, buf: *Buffer) void {
-        if (!self.open or area.isEmpty()) return;
+        if (!self.is_open or area.isEmpty()) return;
         buf.fill(area, " ", self.popup_style);
         const frame: Block = .{ .borders = self.borders, .style = self.popup_style };
         frame.render(area, buf);
@@ -208,7 +208,7 @@ test "typing narrows the list and Enter takes a suggestion" {
     defer input.deinit();
     var combo: ComboBox = .{ .input = &input, .options = &.{ "Ramen", "Pasta", "Tacos", "Pad thai" }, .focused = true };
     for ("pa") |c| try testing.expect(try combo.handleKey(.{ .code = .{ .char = c } }));
-    try testing.expect(combo.open);
+    try testing.expect(combo.is_open);
     try testing.expectEqual(2, combo.matchCount());
     try testing.expect(!try combo.handleKey(.{ .code = .enter }));
     _ = try combo.handleKey(.{ .code = .down });
@@ -224,11 +224,11 @@ test "typing narrows the list and Enter takes a suggestion" {
     try testing.expect(buf.getCell(1, 3).style.mods.reverse);
     try testing.expect(try combo.handleKey(.{ .code = .enter }));
     try testing.expectEqualStrings("Pad thai", input.text());
-    try testing.expect(!combo.open and combo.isOption());
+    try testing.expect(!combo.is_open and combo.isOption());
     _ = try combo.handleKey(.{ .code = .backspace });
-    try testing.expect(combo.open);
+    try testing.expect(combo.is_open);
     try testing.expect(try combo.handleKey(.{ .code = .escape }));
-    try testing.expect(!combo.open);
+    try testing.expect(!combo.is_open);
 }
 
 test "the mouse opens the list and picks from it" {

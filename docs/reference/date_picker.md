@@ -34,7 +34,7 @@ pub const DatePicker = struct {
     /// it opens as long as there is no date.
     calendar: Calendar,
     input: MaskedInput = .{ .pattern = "####-##-##" },
-    open: bool = false,
+    is_open: bool = false,
     focused: bool = false,
     borders: BorderSet = .rounded,
     popup_style: Style = .{},

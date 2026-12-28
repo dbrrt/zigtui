@@ -43,14 +43,14 @@ pub const Markdown = struct {
     pub const max_columns = 16;
 
     /// Rows the document takes at this width.
-    pub fn height(self: Markdown, width: u16) usize {
+    pub fn lineCount(self: Markdown, width: u16) usize {
         var painter: Painter = .{ .md = &self, .area = .init(0, 0, width, 0) };
         painter.document();
         return painter.row;
     }
 
     fn view(self: Markdown, area: Rect) Viewport {
-        return .{ .total = self.height(area.width), .height = area.height, .offset = self.scroll };
+        return .{ .total = self.lineCount(area.width), .height = area.height, .offset = self.scroll };
     }
 
     /// Up, Down, paging, Home and End scroll. Returns whether the key was
@@ -645,7 +645,7 @@ test "a document" {
         \\Ramen     │    12
         \\Tea | ice │     3
     );
-    try testing.expectEqual(17, md.height(26));
+    try testing.expectEqual(17, md.lineCount(26));
     const area: Rect = .init(0, 0, 26, 5);
     try testing.expectEqualStrings("https://a.b/c", md.linkAt(.{ .x = 3, .y = 2 }, area).?);
     try testing.expectEqual(null, md.linkAt(.{ .x = 4, .y = 2 }, area));
@@ -686,6 +686,6 @@ test "random input neither fails nor hangs, and the height matches" {
         md.render(buf.area, &buf);
         var painter: Painter = .{ .md = &md, .area = .init(0, 0, width, 1000), .hit = .{ .x = 999, .y = 0 } };
         painter.document();
-        try testing.expectEqual(md.height(width), painter.row);
+        try testing.expectEqual(md.lineCount(width), painter.row);
     }
 }

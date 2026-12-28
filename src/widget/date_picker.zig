@@ -29,7 +29,7 @@ pub const DatePicker = struct {
     /// it opens as long as there is no date.
     calendar: Calendar,
     input: MaskedInput = .{ .pattern = "####-##-##" },
-    open: bool = false,
+    is_open: bool = false,
     focused: bool = false,
     borders: BorderSet = .rounded,
     popup_style: Style = .{},
@@ -58,24 +58,24 @@ pub const DatePicker = struct {
         return self.input.isComplete() and self.value() == null;
     }
 
-    fn openPopup(self: *DatePicker) void {
+    fn open(self: *DatePicker) void {
         self.calendar.selected = self.value();
         if (self.calendar.selected) |date| self.calendar.cursor = date;
-        self.open = true;
+        self.is_open = true;
     }
 
     fn take(self: *DatePicker) void {
         self.setValue(self.calendar.selected);
-        self.open = false;
+        self.is_open = false;
     }
 
     /// Digits type the date, and Down opens the calendar. There, Enter takes
     /// a day and Escape closes. Returns whether the key was consumed.
     pub fn handleKey(self: *DatePicker, key: Key) bool {
         if (!self.focused) return false;
-        if (self.open) {
+        if (self.is_open) {
             if (key.is(.escape)) {
-                self.open = false;
+                self.is_open = false;
                 return true;
             }
             self.calendar.focused = true;
@@ -84,9 +84,9 @@ pub const DatePicker = struct {
                 if (before.eql(self.calendar.cursor) and (key.is(.enter) or key.code == .char)) self.take();
                 return true;
             }
-            self.open = false;
+            self.is_open = false;
         } else if (key.is(.down)) {
-            self.openPopup();
+            self.open();
             return true;
         }
         self.input.focused = true;
@@ -98,7 +98,7 @@ pub const DatePicker = struct {
     /// `render` and `renderPopup`. Returns whether the event was consumed.
     pub fn handleMouse(self: *DatePicker, event: MouseEvent, field: Rect, popup: Rect) bool {
         const pos = event.position();
-        if (self.open and popup.contains(pos)) {
+        if (self.is_open and popup.contains(pos)) {
             const inner = (Block{ .borders = self.borders }).innerArea(popup);
             const consumed = self.calendar.handleMouse(event, inner);
             // A press on a day, not on the arrows above.
@@ -108,12 +108,12 @@ pub const DatePicker = struct {
             return true;
         }
         if (event.isLeft(.press) and field.contains(pos) and pos.y == field.y and pos.x == self.arrowColumn(field)) {
-            if (self.open) self.open = false else self.openPopup();
+            if (self.is_open) self.is_open = false else self.open();
             return true;
         }
         if (self.input.handleMouse(event, field)) return true;
-        if (!self.open or event.action != .press) return false;
-        self.open = false;
+        if (!self.is_open or event.action != .press) return false;
+        self.is_open = false;
         return true;
     }
 
@@ -122,7 +122,7 @@ pub const DatePicker = struct {
     }
 
     pub fn cursorPosition(self: *const DatePicker, area: Rect) ?geometry.Position {
-        if (!self.focused or self.open or area.isEmpty()) return null;
+        if (!self.focused or self.is_open or area.isEmpty()) return null;
         var input = self.input;
         input.focused = true;
         return input.cursorPosition(area);
@@ -133,18 +133,18 @@ pub const DatePicker = struct {
         var input = self.input;
         if (self.isInvalid()) input.style = self.error_style.over(input.style);
         input.render(area, buf);
-        _ = buf.setCell(self.arrowColumn(area), area.y, if (self.open) "▴" else "▾", self.arrow_style);
+        _ = buf.setCell(self.arrowColumn(area), area.y, if (self.is_open) "▴" else "▾", self.arrow_style);
     }
 
     /// Where the calendar goes. Empty when it is closed.
     pub fn popupArea(self: DatePicker, field: Rect, screen: Rect) Rect {
-        if (!self.open) return .{};
+        if (!self.is_open) return .{};
         return placeBeside(field, screen, .{ .width = Calendar.width + 2, .height = Calendar.height + 2 }, .below, .left);
     }
 
     /// Draws the calendar. Call it after the rest of the frame.
     pub fn renderPopup(self: DatePicker, area: Rect, buf: *Buffer) void {
-        if (!self.open or area.isEmpty()) return;
+        if (!self.is_open or area.isEmpty()) return;
         buf.fill(area, " ", self.popup_style);
         const frame: Block = .{ .borders = self.borders, .style = self.popup_style };
         frame.render(area, buf);
@@ -164,7 +164,7 @@ test "a date is typed or picked" {
     for ("14") |c| _ = picker.handleKey(.{ .code = .{ .char = c } });
     try testing.expectEqual(Date.init(2027, 2, 14), picker.value().?);
     for ([_]Key.Code{ .down, .right, .enter }) |code| try testing.expect(picker.handleKey(.{ .code = code }));
-    try testing.expect(!picker.open);
+    try testing.expect(!picker.is_open);
     try testing.expectEqual(Date.init(2027, 2, 15), picker.value().?);
     try @import("../testing.zig").expectRender(testing.allocator, 14, 1, picker, "2027-02-15 ▾");
     try testing.expect(!picker.handleKey(.{ .code = .enter }));
@@ -174,7 +174,7 @@ test "a date is typed or picked" {
     const popup = picker.popupArea(field, .init(0, 0, 40, 20));
     try testing.expectEqual(Rect.init(0, 1, 22, 10), popup);
     _ = picker.handleMouse(.{ .col = 20, .row = 2, .button = .left, .action = .press }, field, popup);
-    try testing.expect(picker.open);
+    try testing.expect(picker.is_open);
     _ = picker.handleMouse(.{ .col = 1, .row = 4, .button = .left, .action = .press }, field, popup);
     try testing.expectEqual(Date.init(2027, 3, 1), picker.value().?);
     picker.setValue(.init(2019, 1, 1));

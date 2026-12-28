@@ -51,7 +51,7 @@ pub const Pager = struct {
     pub fn percentage(self: *const Pager, area: Rect) u8;
 
     /// Goes to the next row with a match, or the previous one.
-    pub fn findNext(self: *Pager, direction: enum { forward, back }, area: Rect) void;
+    pub fn find(self: *Pager, direction: enum { next, previous }, area: Rect) void;
 
     /// - Arrows, j, k, paging, Space and b, g and G scroll.
     /// - `/` searches, n and N go to the next and previous match.

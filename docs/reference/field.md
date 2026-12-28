@@ -56,13 +56,13 @@ pub const Field = struct {
     count: ?usize = null,
     /// The most there may be. Going over it turns the count red.
     max_count: ?usize = null,
-    /// Marks the label with `required_marker`.
+    /// Marks the label with `required_symbol`.
     required: bool = false,
     label_style: Style = .{},
     help_style: Style = Style.default.withDim(),
     error_style: Style = Style.default.withFg(.red),
     required_style: Style = Style.default.withFg(.red),
-    required_marker: []const u8 = " *",
+    required_symbol: []const u8 = " *",
     /// Put the label in a fixed-width gutter to the left of the input
     /// instead of on its own line above it.
     label_width: ?u16 = null,

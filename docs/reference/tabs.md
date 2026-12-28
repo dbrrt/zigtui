@@ -70,9 +70,9 @@ pub const Tabs = struct {
     pub fn handleMouse(self: *Tabs, event: MouseEvent, area: Rect) bool;
 
     /// Advances to the next tab, wrapping around to the first.
-    pub fn next(self: *Tabs) void;
+    pub fn selectNext(self: *Tabs) void;
 
     /// Steps back one tab, wrapping around to the last.
-    pub fn previous(self: *Tabs) void;
+    pub fn selectPrevious(self: *Tabs) void;
 };
 ```

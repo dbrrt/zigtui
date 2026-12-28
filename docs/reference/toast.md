@@ -36,7 +36,7 @@ pub const Toast = struct {
     len: usize = 0,
     corner: enum { top_left, top_right, bottom_left, bottom_right } = .bottom_right,
     /// How long a message stays, 0 for until it is dismissed.
-    duration_ms: u32 = 4000,
+    duration_ms: u64 = 4000,
     max_width: u16 = 40,
     style: Style = .{},
 
@@ -49,7 +49,7 @@ pub const Toast = struct {
     pub const Item = struct {
         level: Level,
         /// Milliseconds it has left, or null for no limit.
-        left_ms: ?u32,
+        left_ms: ?u64,
         bytes: [max_message]u8,
         len: usize,
 
@@ -59,11 +59,11 @@ pub const Toast = struct {
     pub fn push(self: *Toast, level: Level, message: []const u8) void;
 
     /// Takes away the message at `index`, the oldest being 0.
-    pub fn dismiss(self: *Toast, index: usize) void;
+    pub fn remove(self: *Toast, index: usize) void;
 
     /// Lets time pass, and drops the messages whose time is up. Returns
     /// whether there are any left.
-    pub fn advance(self: *Toast, elapsed_ms: u32) bool;
+    pub fn advance(self: *Toast, elapsed_ms: u64) bool;
 
     /// The area of the message at `index`. The newest is next to the
     /// corner. Empty when there is no room.
