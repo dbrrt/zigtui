@@ -5,8 +5,9 @@
 
 DIR holds these files from https://www.unicode.org/Public/17.0.0/ucd/ :
 EastAsianWidth.txt, extracted/DerivedGeneralCategory.txt,
-auxiliary/GraphemeBreakProperty.txt, emoji/emoji-data.txt and
-DerivedCoreProperties.txt, without their subdirectories.
+auxiliary/GraphemeBreakProperty.txt, emoji/emoji-data.txt,
+DerivedCoreProperties.txt, extracted/DerivedBidiClass.txt, BidiMirroring.txt
+and BidiBrackets.txt, without their subdirectories.
 """
 
 import re
@@ -109,4 +110,37 @@ print("""};
 pub const narrow_emoji = [_]WidthRange{""")
 for first, last, v in ranges(emoji):
     print(f"    .{{ .first = 0x{first:x}, .last = 0x{last:x}, .value = {v} }},")
+print("};")
+
+# Unassigned codepoints have a class too, given in comments.
+bidi_names = {"Left_To_Right": "L", "Right_To_Left": "R", "Arabic_Letter": "AL", "European_Terminator": "ET", "Boundary_Neutral": "BN"}
+bidi = {}
+for line in (Path(sys.argv[1]) / "DerivedBidiClass.txt").read_text("utf-8").splitlines():
+    m = re.match(r"# @missing: ([0-9A-F]+)\.\.([0-9A-F]+); (\w+)", line)
+    if m:
+        bidi.update({cp: bidi_names[m[3]] for cp in range(int(m[1], 16), int(m[2], 16) + 1)})
+bidi.update(read("DerivedBidiClass.txt", lambda f: f[0]))
+explicit = {"LRE", "RLE", "LRO", "RLO", "PDF", "LRI", "RLI", "FSI", "PDI"}
+bidi = {cp: "bn" if v in explicit else v.lower() for cp, v in bidi.items() if v != "L"}
+mirrored = {cp: int(v, 16) for cp, v in read("BidiMirroring.txt", lambda f: f[0])}
+brackets = dict(read("BidiBrackets.txt", lambda f: f[1] if f[1] in "oc" else None))
+assert all(cp in mirrored for cp in brackets)
+
+print("""
+/// Bidirectional classes. The marks that set a direction count as `bn`.
+pub const BidiClass = enum(u8) { l, r, al, en, es, et, an, cs, nsm, bn, b, s, ws, on };
+pub const BidiRange = struct { first: u21, last: u21, value: BidiClass };
+
+/// Codepoints that are not `l`.
+pub const bidi_classes = [_]BidiRange{""")
+for first, last, v in ranges(bidi):
+    print(f"    .{{ .first = 0x{first:x}, .last = 0x{last:x}, .value = .{v} }},")
+print("""};
+
+/// Characters that look the other way in right-to-left text.
+pub const Mirrored = struct { cp: u21, other: u21, bracket: enum { none, open, close } };
+pub const mirrored = [_]Mirrored{""")
+for cp in sorted(mirrored):
+    kind = {"o": "open", "c": "close"}.get(brackets.get(cp), "none")
+    print(f"    .{{ .cp = 0x{cp:x}, .other = 0x{mirrored[cp]:x}, .bracket = .{kind} }},")
 print("};")
