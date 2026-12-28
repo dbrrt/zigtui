@@ -2,7 +2,7 @@
 
 150 waves in 15 phases. A wave is one commit, and related waves share a pull request. 88 waves add a widget, 30 extend the widgets that exist, and 32 work on the library underneath.
 
-Nothing here has a date. A widget moves to [WIDGETS.md](WIDGETS.md) when it ships.
+All of it is done, and 1.0 is the result. [WIDGETS.md](WIDGETS.md) shows the widgets.
 
 | Phase | Waves |
 | --- | --- |
@@ -20,7 +20,7 @@ Nothing here has a date. A widget moves to [WIDGETS.md](WIDGETS.md) when it ship
 | 12. Dates, files and media (done) | 111-120 |
 | 13. Developer and operations tools (done) | 121-130 |
 | 14. App shells (done) | 131-140 |
-| 15. Toward 1.0 | 141-150 |
+| 15. Toward 1.0 (done) | 141-150 |
 
 ## How to read it
 
@@ -276,7 +276,7 @@ New widgets for whole-app structure.
 | 139 | new | `ChatView` | Message bubbles, streamed text and a composer. | 33, 53, 63 |
 | 140 | new | `DockLayout` | Panes that split, stack as tabs and save their arrangement. | 30, 54 |
 
-## 15. Toward 1.0
+## 15. Toward 1.0 (done)
 
 Prove it, document it, and freeze the API.
 
