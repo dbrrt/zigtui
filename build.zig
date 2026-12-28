@@ -21,16 +21,16 @@ pub fn build(b: *std.Build) void {
         },
     });
 
-    // The demo app in src/main.zig, so the library can be exercised
-    // end to end with `zig build run`.
+    // The widget gallery, started with `zig build run`.
     const exe = b.addExecutable(.{
         .name = "zui",
         .root_module = b.createModule(.{
-            .root_source_file = b.path("src/main.zig"),
+            .root_source_file = b.path("samples/gallery.zig"),
             .target = target,
             .optimize = optimize,
             .imports = &.{
                 .{ .name = "zui", .module = mod },
+                .{ .name = "samples", .module = samples },
             },
         }),
     });
@@ -40,11 +40,11 @@ pub fn build(b: *std.Build) void {
     run_cmd.step.dependOn(b.getInstallStep());
     if (b.args) |args| run_cmd.addArgs(args);
 
-    const run_step = b.step("run", "Run the demo app");
+    const run_step = b.step("run", "Browse all widgets");
     run_step.dependOn(&run_cmd.step);
 
     // A test executable covers one module at a time, hence two of them:
-    // one for the library, one for the demo.
+    // one for the library, one for the gallery.
     const mod_tests = b.addTest(.{ .root_module = mod });
     const exe_tests = b.addTest(.{ .root_module = exe.root_module });
 
@@ -109,7 +109,7 @@ pub fn build(b: *std.Build) void {
     test_step.dependOn(&b.addRunArtifact(bidi_test).step);
 
     // `zig build example-install` runs examples/install.zig.
-    const examples = [_][]const u8{"install"};
+    const examples = [_][]const u8{ "install", "restaurant", "log_viewer", "file_manager", "cluster" };
     for (examples) |name| {
         const example = b.addExecutable(.{
             .name = name,

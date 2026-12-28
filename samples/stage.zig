@@ -14,6 +14,9 @@ const Buffer = zui.Buffer;
 const Rect = zui.Rect;
 
 pub const Stage = struct {
+    /// Milliseconds between the ticks that a sample gets.
+    pub const tick_ms = 100;
+
     /// Lives as long as the sample.
     arena: std.mem.Allocator,
     io: std.Io,
@@ -30,6 +33,8 @@ pub const Stage = struct {
     kept: std.ArrayList(*anyopaque) = .empty,
     next: usize = 0,
     subject: ?Subject = null,
+    /// For the styles that the sample leaves at their default.
+    theme: ?zui.Theme = null,
 
     /// The widget the sample is about, for changing its options.
     pub const Subject = struct {
@@ -46,11 +51,20 @@ pub const Stage = struct {
         self.first = false;
     }
 
-    /// Keeps a value from the first run on, and returns the same pointer in
-    /// each run. Everything it points to has to be constant or kept too.
-    /// `value` is worked out in every run: what has an effect goes behind
-    /// `if (s.first)`.
+    /// Keeps a widget or another value from the first run on, and returns the
+    /// same pointer in each run. What it points to may be new each time, so
+    /// pointers are taken from `value`, but not those to text.
     pub fn keep(self: *Stage, value: anytype) !*@TypeOf(value) {
+        const first = self.next == self.kept.items.len;
+        const pointer = try self.once(value);
+        if (!first) refresh(@TypeOf(value), pointer, &value);
+        return pointer;
+    }
+
+    /// Keeps a value exactly as it is, for what has memory of its own.
+    /// `value` is still worked out in every run: put what has an effect
+    /// behind `if (s.first)`.
+    pub fn once(self: *Stage, value: anytype) !*@TypeOf(value) {
         const T = @TypeOf(value);
         defer self.next += 1;
         if (self.next < self.kept.items.len) return @ptrCast(@alignCast(self.kept.items[self.next]));
@@ -58,6 +72,34 @@ pub const Stage = struct {
         pointer.* = value;
         try self.kept.append(self.arena, @ptrCast(pointer));
         return pointer;
+    }
+
+    fn refresh(comptime T: type, kept: *T, value: *const T) void {
+        @setEvalBranchQuota(100_000);
+        if (!comptime hasPointers(T)) return;
+        switch (@typeInfo(T)) {
+            .@"struct" => |info| inline for (info.fields) |field| {
+                if (!field.is_comptime) refresh(field.type, &@field(kept, field.name), &@field(value, field.name));
+            },
+            .array => for (kept, value) |*to, *from| refresh(std.meta.Child(T), to, from),
+            else => kept.* = value.*,
+        }
+    }
+
+    fn hasPointers(comptime T: type) bool {
+        @setEvalBranchQuota(100_000);
+        return switch (@typeInfo(T)) {
+            .pointer => |info| info.child != u8,
+            .optional => |info| hasPointers(info.child),
+            .array => |info| hasPointers(info.child),
+            .@"struct" => |info| for (info.fields) |field| {
+                if (hasPointers(field.type)) break true;
+            } else false,
+            .@"union" => |info| for (info.fields) |field| {
+                if (hasPointers(field.type)) break true;
+            } else false,
+            else => false,
+        };
     }
 
     /// Keeps a widget and shows it on the whole stage.
@@ -82,6 +124,7 @@ pub const Stage = struct {
                 if (self.event) |event| try self.send(pointer, area, event);
             }
         }
+        if (comptime @typeInfo(T) == .@"struct") if (self.theme) |theme| return theme.apply(pointer.*).render(area, self.buf);
         pointer.render(area, self.buf);
     }
 
@@ -100,7 +143,20 @@ pub const Stage = struct {
         switch (event) {
             .key => |key| if (@hasDecl(T, "handleKey")) try self.call(T.handleKey, pointer, key, area),
             .mouse => |mouse| if (@hasDecl(T, "handleMouse")) try self.call(T.handleMouse, pointer, mouse, area),
+            .tick => advance(pointer),
             else => {},
+        }
+    }
+
+    /// Moves on what is animated, by the time between two ticks.
+    fn advance(pointer: anytype) void {
+        const T = @TypeOf(pointer.*);
+        if (@hasDecl(T, "tick")) pointer.tick();
+        if (@hasDecl(T, "advance")) _ = pointer.advance(tick_ms);
+        inline for (.{ "step", "indeterminate" }) |name| {
+            if (@hasField(T, name) and @FieldType(T, name) == ?usize) {
+                if (@field(pointer, name)) |step| @field(pointer, name) = step +% 1;
+            }
         }
     }
 

@@ -1,5 +1,5 @@
-//! Demo application exercising most of the widget set.
-//! Run with `just demo` (or `zig build run`).
+//! A small restaurant app with tabs, a form and a dialog. `--screenshot order`
+//! prints one frame as text.
 
 const std = @import("std");
 const zui = @import("zui");

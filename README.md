@@ -88,7 +88,7 @@ pub fn main(init: std.process.Init) !void {
 }
 ```
 
-Clone the repository and run `zig build run` to try the demo.
+Clone the repository and run `zig build run` to browse every widget.
 
 ## Learn more
 

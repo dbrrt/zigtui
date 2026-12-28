@@ -70,6 +70,6 @@ Worth knowing before you build on this. A change that closes a gap removes it he
 
 ## Testing
 
-- The terminal backend is only exercised by running the demo. Everything above it is tested without a terminal.
+- The terminal backend is only exercised by running the gallery and the examples. Everything above it is tested without a terminal.
 - Mouse reporting has not been tried on the Windows console.
 - CI does not run on macOS, so `Pty` is compiled for it but has not been run there.

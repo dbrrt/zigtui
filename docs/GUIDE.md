@@ -156,10 +156,14 @@ Clone the repository. Tasks go through `build.zig`, which wires the `zui` module
 
 | Task | Description |
 | --- | --- |
-| `zig build` | Install the demo to `zig-out/bin` |
-| `zig build run` | Run the demo. Needs a terminal. A pipe exits with `error.NotATerminal` |
+| `zig build` | Install the gallery to `zig-out/bin` |
+| `zig build run` | Browse every widget, change its options and read its code. Needs a terminal. A pipe exits with `error.NotATerminal` |
 | `zig build test` | Run the tests |
 | `zig build bench` | Bytes and time per frame, for every widget |
-| `zig build example-install` | Run `examples/install.zig` |
-| `zig build -Doptimize=ReleaseFast` | Build the demo in release mode |
-| `./zig-out/bin/zui --screenshot order` | Render one demo frame as text. Needs no terminal |
+| `zig build example-install` | Progress in a few rows, without taking the whole screen |
+| `zig build example-restaurant` | A point of sale with several pages |
+| `zig build example-log_viewer -- app.log` | Follow a log file |
+| `zig build example-file_manager` | Go through folders with a preview |
+| `zig build example-cluster` | A dashboard with made up numbers |
+| `zig build -Doptimize=ReleaseFast` | Build the gallery in release mode |
+| `./zig-out/bin/zui --screenshot Table` | Render the gallery at one widget as text. Needs no terminal |

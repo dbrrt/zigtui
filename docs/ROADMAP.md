@@ -33,7 +33,7 @@ Nothing here has a date. A widget moves to [WIDGETS.md](WIDGETS.md) when it ship
 - Tests drive it through `Harness` or `expectRender`, including an empty area, a one-cell area, and wide characters.
 - `render` does not allocate. A widget that needs storage takes the caller's buffer. An exception is argued in the pull request.
 - It is a plain struct with `render`. If it takes input, it has `focused`, `handleKey` and `handleMouse`, and the handlers return whether they consumed the event.
-- It is exported from `src/root.zig` and has a screenshot, an entry in `docs/WIDGETS.md` and a place in the demo.
+- It is exported from `src/root.zig` and has a screenshot, an entry in `docs/WIDGETS.md` and a sample in `samples/samples.zig`, which puts it in the gallery.
 - It adds no dependency.
 - A limit that remains goes on the known gaps list.
 - A breaking change says so in the pull request and shows the migration.
