@@ -45,7 +45,7 @@ pub const PinInput = struct {
     }
 
     pub fn isComplete(self: *const PinInput) bool {
-        return self.len == self.count();
+        return self.len >= self.count();
     }
 
     pub fn clear(self: *PinInput) void {
@@ -127,4 +127,9 @@ test "a code is typed, pasted and shown" {
     try expectRender(testing.allocator, 8, 3, pin, "╭─╮ ╭─╮\n│•│ │•│\n╰─╯ ╰─╯");
     try testing.expect(!pin.handleKey(.{ .code = .enter }));
     try testing.expectEqual(16, pin.width());
+    // A code that is longer than a new length takes nothing more.
+    pin.length = 2;
+    try testing.expect(pin.isComplete());
+    _ = pin.handleKey(.{ .code = .{ .char = '5' } });
+    try testing.expectEqualStrings("1234", pin.text());
 }

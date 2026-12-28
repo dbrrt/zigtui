@@ -144,7 +144,7 @@ pub const MergeView = struct {
             const n = self.conflictCount();
             const chosen: MergeChoice = switch (key.code.char) {
                 'n', 'p' => |c| {
-                    if (c == 'n') self.current = @min(self.current + 1, n -| 1) else self.current -|= 1;
+                    if (c == 'n') self.current = @min(self.current +| 1, n -| 1) else self.current -|= 1;
                     self.scrollToCurrent(area);
                     return true;
                 },
@@ -171,7 +171,7 @@ pub const MergeView = struct {
             return true;
         }
         if (!event.isLeft(.press)) return false;
-        const at = self.offset + event.row - area.y - 1;
+        const at = self.offset +| (event.row - area.y - 1);
         var row: usize = 0;
         var conflict: usize = 0;
         for (self.chunks) |chunk| {
@@ -202,8 +202,8 @@ pub const MergeView = struct {
             defer row += n;
             defer conflict += @intFromBool(chunk.kind == .conflict);
             if (row + n <= self.offset) continue;
-            if (row >= self.offset + body.height) return;
-            for (@max(row, self.offset)..@min(row + n, self.offset + body.height)) |r| {
+            if (row >= self.offset +| body.height) return;
+            for (@max(row, self.offset)..@min(row + n, self.offset +| body.height)) |r| {
                 const line: Rect = .init(body.x, body.y + @as(u16, @intCast(r - self.offset)), body.width, 1);
                 if (chunk.kind == .conflict) {
                     self.renderConflict(chunk, conflict, r - row, line, buf);

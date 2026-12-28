@@ -116,7 +116,7 @@ pub const Dialog = struct {
 
     pub fn selectNext(self: *Dialog) void {
         if (self.buttons.len == 0) return;
-        self.selected = (self.selected + 1) % self.buttons.len;
+        self.selected = (self.selected % self.buttons.len + 1) % self.buttons.len;
     }
 
     pub fn selectPrevious(self: *Dialog) void {

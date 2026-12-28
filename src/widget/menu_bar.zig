@@ -66,7 +66,8 @@ pub const MenuBar = struct {
         if (self.popup.is_open) {
             if (self.popup.handleKey(key)) return true;
             const n = self.menus.len;
-            self.open(if (key.is(.left)) (self.selected + n - 1) % n else (self.selected + 1) % n, area);
+            const from = @min(self.selected, n - 1);
+            self.open(if (key.is(.left)) (from + n - 1) % n else (from + 1) % n, area);
             _ = self.popup.handleKey(.{ .code = .down });
             return true;
         }

@@ -79,7 +79,7 @@ pub const Canvas = struct {
             const lo = @min(bounds[0], bounds[1]);
             const hi = @max(bounds[0], bounds[1]);
             const d = b[axis] - a[axis];
-            if (!std.math.isFinite(d)) return null;
+            if (!std.math.isFinite(d) or !std.math.isFinite(hi - lo)) return null;
             if (d == 0) {
                 if (a[axis] < lo or a[axis] > hi) return null;
                 continue;
@@ -175,7 +175,7 @@ pub const Canvas = struct {
         if (self.area.isEmpty()) return null;
         const xs = self.x_bounds[1] - self.x_bounds[0];
         const ys = self.y_bounds[1] - self.y_bounds[0];
-        if (xs == 0 or ys == 0) return null;
+        if (xs == 0 or ys == 0 or !std.math.isFinite(xs) or !std.math.isFinite(ys)) return null;
         if (!std.math.isFinite(x) or !std.math.isFinite(y)) return null;
 
         const fx = (x - self.x_bounds[0]) / xs;
@@ -361,12 +361,15 @@ pub const Chart = struct {
             const lo = @min(bounds[0], bounds[1]);
             const hi = @max(bounds[0], bounds[1]);
             const step = format.niceStep(hi - lo, count);
-            return .{ .step = step, .next_index = @ceil(lo / step - 1e-9), .hi = hi };
+            const first = if (std.math.isFinite(hi - lo)) @ceil(lo / step - 1e-9) else std.math.inf(f64);
+            return .{ .step = step, .next_index = first, .hi = hi };
         }
 
         fn next(self: *Ticks) ?f64 {
+            // So far from zero that one more step makes no difference.
+            if (self.next_index + 1 == self.next_index) return null;
             const value = self.next_index * self.step;
-            if (!(value <= self.hi + self.step * 1e-9)) return null;
+            if (!std.math.isFinite(value) or value > self.hi + self.step * 1e-9) return null;
             self.next_index += 1;
             return value;
         }
@@ -378,7 +381,8 @@ pub const Chart = struct {
         var widest: u16 = 0;
         for (axis.labels) |label| widest = @max(widest, text_mod.width(label));
         if (axis.labels.len == 0) {
-            var ticks: Ticks = .init(bounds, axis.ticks);
+            // No more than there are rows for.
+            var ticks: Ticks = .init(bounds, @min(axis.ticks, area.height));
             var scratch: [32]u8 = undefined;
             while (ticks.next()) |v| widest = @max(widest, text_mod.width(format.tick(v, ticks.step, &scratch)));
         }
@@ -418,7 +422,7 @@ pub const Chart = struct {
         if (end < area.right()) _ = buf.setString(end + 1, y + 1, axis.title, title_w, self.axis_style);
 
         const last: f64 = @floatFromInt(plot.width - 1);
-        var ticks: Ticks = .init(bounds, axis.ticks);
+        var ticks: Ticks = .init(bounds, @min(axis.ticks, plot.width));
         var scratch: [32]u8 = undefined;
         var free_from = area.x;
         var i: usize = 0;

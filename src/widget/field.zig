@@ -61,8 +61,8 @@ pub const Field = struct {
     /// Total rows this field needs, including its input.
     pub fn height(self: Field) u16 {
         var h = self.input_height;
-        if (self.label_width == null and self.label.len > 0) h += 1;
-        if (self.footer() != null or self.count != null) h += 1;
+        if (self.label_width == null and self.label.len > 0) h +|= 1;
+        if (self.footer() != null or self.count != null) h +|= 1;
         return h;
     }
 
@@ -70,7 +70,7 @@ pub const Field = struct {
     pub fn inputArea(self: Field, area: Rect) Rect {
         if (self.label_width) |lw| {
             // Label to the left, input fills the rest of the same rows.
-            const gutter = @min(lw + 1, area.width);
+            const gutter = @min(lw +| 1, area.width);
             return .init(
                 area.x + gutter,
                 area.y,

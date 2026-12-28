@@ -110,7 +110,8 @@ pub const Table = struct {
     pub fn selectedRow(self: Table) ?usize;
 
     /// The content of a cell, by its row in the data. `scratch` may hold its
-    /// text.
+    /// text. Blank for a row that is not there, such as one that `order` still
+    /// lists.
     pub fn cellContent(self: Table, data_row: usize, column: usize, scratch: []u8) Content;
 
     pub fn columnCount(self: Table) usize;

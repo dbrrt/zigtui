@@ -57,7 +57,7 @@ pub const GroupedTable = struct {
 
     pub fn rowCount(self: *const GroupedTable) usize {
         var n: usize = 0;
-        for (self.groups, 0..) |group, g| n += 1 + if (self.isFolded(g)) 0 else group.count;
+        for (self.groups, 0..) |group, g| n = n +| 1 +| if (self.isFolded(g)) 0 else group.count;
         return n;
     }
 
@@ -68,7 +68,7 @@ pub const GroupedTable = struct {
             if (left == 0) return .{ .heading = g };
             left -= 1;
             const n = if (self.isFolded(g)) 0 else group.count;
-            if (left < n) return .{ .data = group.first + left };
+            if (left < n) return .{ .data = group.first +| left };
             left -= n;
         }
         return null;
@@ -76,7 +76,7 @@ pub const GroupedTable = struct {
 
     fn rowOfHeading(self: *const GroupedTable, group: usize) usize {
         var n: usize = 0;
-        for (self.groups[0..group], 0..) |other, g| n += 1 + if (self.isFolded(g)) 0 else other.count;
+        for (self.groups[0..group], 0..) |other, g| n = n +| 1 +| if (self.isFolded(g)) 0 else other.count;
         return n;
     }
 
@@ -87,7 +87,7 @@ pub const GroupedTable = struct {
         self.folded[group] = folded;
         // The selection stays on its row, or goes to the heading.
         if (self.selected <= heading) return;
-        self.selected = if (!folded) self.selected + n else if (self.selected <= heading + n) heading else self.selected - n;
+        self.selected = if (!folded) self.selected +| n else if (self.selected <= heading +| n) heading else self.selected - n;
     }
 
     fn table(self: *const GroupedTable) Table {
@@ -112,7 +112,8 @@ pub const GroupedTable = struct {
                 const symbol = if (self.isFolded(g)) self.collapsed_symbol else self.expanded_symbol;
                 return .{ .text = std.fmt.bufPrint(scratch, "{s}{s} ({d})", .{ symbol, group.title, group.count }) catch group.title };
             },
-            .data => |i| return self.source.cellAt(self.source.context, i, column, scratch),
+            // A group may still count rows that are gone.
+            .data => |i| return if (i >= self.source.count) .{ .text = "" } else self.source.cellAt(self.source.context, i, column, scratch),
         }
     }
 
@@ -125,9 +126,13 @@ pub const GroupedTable = struct {
         if (key.is(.left)) {
             switch (row) {
                 .heading => |g| self.setFolded(g, true),
-                .data => while (self.selected > 0) {
-                    self.selected -= 1;
-                    if (self.rowAt(self.selected).? == .heading) break;
+                .data => {
+                    var to: usize = 0;
+                    for (0..self.groups.len) |g| {
+                        const heading = self.rowOfHeading(g);
+                        if (heading < self.selected) to = heading;
+                    }
+                    self.selected = to;
                 },
             }
         } else if (row == .heading and key.is(.right)) {
@@ -166,7 +171,7 @@ pub const GroupedTable = struct {
         t.render(area, buf);
         const body = t.bodyArea(area);
         for (0..body.height) |i| {
-            const row = self.rowAt(self.offset + i) orelse return;
+            const row = self.rowAt(self.offset +| i) orelse return;
             if (row == .heading) buf.restyle(.init(body.x, body.y + @as(u16, @intCast(i)), body.width, 1), self.heading_style);
         }
     }

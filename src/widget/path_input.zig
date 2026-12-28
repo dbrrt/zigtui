@@ -165,12 +165,12 @@ pub const PathInput = struct {
             }
             if (self.len > 0 and (key.is(.down) or key.is(.up) or tab)) {
                 self.highlight = if (key.is(.up))
-                    (if (self.highlight) |i| (if (i > 0) i - 1 else self.len - 1) else self.len - 1)
-                else if (self.highlight) |i| (i + 1) % self.len else 0;
+                    (if (self.highlight) |i| (if (i > 0) @min(i, self.len) - 1 else self.len - 1) else self.len - 1)
+                else if (self.highlight) |i| (if (i +| 1 < self.len) i + 1 else 0) else 0;
                 self.offset = self.view().reveal(self.highlight.?);
                 return true;
             }
-            if (key.is(.enter)) if (self.highlight) |i| {
+            if (key.is(.enter)) if (self.highlight) |i| if (i < self.len) {
                 try self.take(io, i);
                 return true;
             };
@@ -234,7 +234,7 @@ pub const PathInput = struct {
         frame.render(area, buf);
         const inner = frame.innerArea(area);
         for (0..inner.height) |i| {
-            const index = self.offset + i;
+            const index = self.offset +| i;
             if (index >= self.len) return;
             const row: Rect = .init(inner.x, inner.y + @as(u16, @intCast(i)), inner.width, 1);
             const folder = self.ranges[index].folder;

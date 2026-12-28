@@ -106,16 +106,20 @@ const PosixPty = struct {
         return posix.errno(rc) == .SUCCESS;
     }
 
+    // The standard library does not have these two for macOS.
+    const set_size = if (builtin.os.tag == .macos) 0x80087467 else posix.T.IOCSWINSZ;
+    const set_terminal = if (builtin.os.tag == .macos) 0x20007461 else posix.T.IOCSCTTY;
+
     fn setSize(fd: posix.fd_t, size: Size) void {
         var ws: posix.winsize = .{ .row = size.height, .col = size.width, .xpixel = 0, .ypixel = 0 };
-        _ = control(fd, posix.T.IOCSWINSZ, @intFromPtr(&ws));
+        _ = control(fd, set_size, @intFromPtr(&ws));
     }
 
     /// Between fork and exec only system calls are safe: another thread may
     /// have held any lock.
     fn runChild(slave: posix.fd_t, options: PtyOptions) noreturn {
         _ = sys.setsid();
-        _ = control(slave, posix.T.IOCSCTTY, 0);
+        _ = control(slave, set_terminal, 0);
         for (0..3) |fd| _ = sys.dup2(slave, @intCast(fd));
         const none = posix.sigemptyset();
         posix.sigprocmask(posix.SIG.SETMASK, &none, null);

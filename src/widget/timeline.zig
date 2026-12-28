@@ -49,7 +49,7 @@ pub const Timeline = struct {
         if (w == 0) for (self.events) |event| {
             w = @max(w, text.width(event.time));
         };
-        return if (w == 0) 0 else @min(w + 1, width / 2);
+        return if (w == 0) 0 else @min(w +| 1, width / 2);
     }
 
     const Rows = struct {

@@ -77,7 +77,7 @@ pub const DiffView = struct {
         if (key.is(.left)) {
             self.scroll_x -|= self.tab_width;
         } else if (key.is(.right)) {
-            self.scroll_x += self.tab_width;
+            self.scroll_x +|= self.tab_width;
         } else if (key.matches('n', .{}) or key.matches('p', .{})) {
             const to = self.findHunk(self.scroll, if (key.matches('n', .{})) .next else .previous);
             self.scroll = @min(to orelse self.scroll, self.view(area).maxOffset());

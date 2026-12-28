@@ -88,7 +88,7 @@ pub const ScrollView = struct {
     fn nearest(offset: usize, window: u16, at: u16, length: u16) usize {
         // Too large to fit: show its start.
         if (at < offset or length >= window) return at;
-        return @max(offset, (at + length) -| window);
+        return @max(offset, @as(usize, at) + length -| window);
     }
 
     /// Arrows, Page Up and Down, Home and End scroll. Returns whether the
@@ -97,7 +97,7 @@ pub const ScrollView = struct {
         if (!self.focused) return false;
         if (key.is(.left) or key.is(.right)) {
             if (key.mods.ctrl or key.mods.alt) return false;
-            self.scrollTo(if (key.is(.left)) self.x -| 4 else self.x + 4, self.y, area);
+            self.scrollTo(if (key.is(.left)) self.x -| 4 else self.x +| 4, self.y, area);
             return true;
         }
         const move = Viewport.Move.fromKey(key) orelse return false;
@@ -153,8 +153,8 @@ pub const ScrollView = struct {
     pub fn toContent(self: ScrollView, pos: geometry.Position, area: Rect) ?geometry.Position {
         const view = self.viewArea(area);
         if (!view.contains(pos)) return null;
-        const x = self.x + (pos.x - view.x);
-        const y = self.y + (pos.y - view.y);
+        const x = self.x +| (pos.x - view.x);
+        const y = self.y +| (pos.y - view.y);
         if (x >= self.size().width or y >= self.size().height) return null;
         return .{ .x = @intCast(x), .y = @intCast(y) };
     }

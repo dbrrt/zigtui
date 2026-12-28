@@ -90,7 +90,7 @@ pub const PivotTable = struct {
             .source = .{ .context = self, .count = self.rowTotal(), .cellAt = sourceCell },
             .select = .cell,
             .selected = if (self.focused) self.selected_row else null,
-            .selected_column = self.selected_column + 1,
+            .selected_column = self.selected_column +| 1,
             .sideways = true,
             .frozen = 1,
             .offset = self.offset,
@@ -139,7 +139,7 @@ pub const PivotTable = struct {
         const t = self.table(&slots);
         t.render(area, buf);
         for (0..t.bodyArea(area).height) |i| {
-            const row = self.offset + i;
+            const row = self.offset +| i;
             if (row >= self.rowTotal()) break;
             const last = self.totals and row == self.rows.len;
             for (0..self.columnTotal() + 1) |column| {

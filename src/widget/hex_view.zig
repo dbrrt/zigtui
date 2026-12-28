@@ -74,13 +74,13 @@ pub const HexView = struct {
         if (key.mods.ctrl and key.code != .home and key.code != .end) return false;
         self.cursor = switch (key.code) {
             .left => self.cursor -| 1,
-            .right => @min(self.cursor + 1, last),
+            .right => @min(self.cursor +| 1, last),
             .up => if (self.cursor >= n) self.cursor - n else self.cursor,
-            .down => if (self.cursor + n <= last) self.cursor + n else self.cursor,
+            .down => if (self.cursor +| n <= last) self.cursor + n else self.cursor,
             .page_up => if (self.cursor >= page) self.cursor - page else self.cursor % n,
-            .page_down => @min(self.cursor + page, last),
+            .page_down => @min(self.cursor +| page, last),
             .home => if (key.mods.ctrl) 0 else row,
-            .end => if (key.mods.ctrl) last else @min(row + n - 1, last),
+            .end => if (key.mods.ctrl) last else @min(row +| (n - 1), last),
             else => return false,
         };
         self.scrollToCursor(area);
@@ -113,7 +113,7 @@ pub const HexView = struct {
     pub fn render(self: HexView, area: Rect, buf: *Buffer) void {
         const n = self.perRow(area);
         for (0..area.height) |r| {
-            const start = (self.offset + r) *| n;
+            const start = (self.offset +| r) *| n;
             if (start >= self.content.len) return;
             const y = area.y + @as(u16, @intCast(r));
             var digits: [16]u8 = undefined;

@@ -143,7 +143,7 @@ pub fn FormOf(comptime Name: type) type {
                     if (top < self.scroll or top - self.scroll + h > area.height) return .{};
                     return .init(area.x, area.y + @as(u16, @intCast(top - self.scroll)), area.width, h);
                 }
-                top += h + self.gap;
+                top += @as(u32, h) + self.gap;
             }
             unreachable;
         }
@@ -162,7 +162,7 @@ pub fn FormOf(comptime Name: type) type {
                 if (name == self.focus.current) {
                     if (top < self.scroll or h >= area.height) {
                         self.scroll = top;
-                    } else if (top +| h > self.scroll +| area.height) self.scroll = top + h - area.height;
+                    } else if (top +| h > self.scroll +| area.height) self.scroll = (top +| h) - area.height;
                 }
                 top +|= h +| self.gap;
             }

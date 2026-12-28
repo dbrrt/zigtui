@@ -86,7 +86,7 @@ pub const TagInput = struct {
         if (self.selected) |i| {
             switch (key.code) {
                 .left => self.selected = i -| 1,
-                .right => self.selected = if (i + 1 < self.len) i + 1 else null,
+                .right => self.selected = if (i +| 1 < self.len) i + 1 else null,
                 .home => self.selected = 0,
                 .end, .escape => self.selected = null,
                 .backspace, .delete => self.remove(i),

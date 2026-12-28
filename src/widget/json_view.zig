@@ -133,7 +133,7 @@ pub const JsonView = struct {
         } else {
             const row = self.rowAt(self.selected) orelse return false;
             if (key.is(.right)) {
-                if (row.isContainer() and !row.open) self.flip(row.at) else if (row.open) self.selected = @min(self.selected + 1, self.rowCount() - 1);
+                if (row.isContainer() and !row.open) self.flip(row.at) else if (row.open) self.selected = @min(self.selected +| 1, self.rowCount() - 1);
             } else if (key.is(.left)) {
                 if (row.open) self.flip(row.at) else self.selected = self.parentOf(self.selected, row.depth);
             } else if (key.is(.enter) or key.matches(' ', .{})) {
@@ -179,7 +179,7 @@ pub const JsonView = struct {
         for (0..self.offset) |_| _ = walker.next() orelse return;
         for (0..area.height) |i| {
             const row = walker.next() orelse return;
-            self.renderRow(row, .init(area.x, area.y + @as(u16, @intCast(i)), area.width, 1), self.offset + i == self.selected, buf);
+            self.renderRow(row, .init(area.x, area.y + @as(u16, @intCast(i)), area.width, 1), self.offset +| i == self.selected, buf);
         }
     }
 

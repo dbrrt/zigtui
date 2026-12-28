@@ -163,9 +163,9 @@ pub const CommandPalette = struct {
         var storage: [max_commands]Found = undefined;
         const found = self.find(&storage);
         const height = area.height - 3;
-        for (found[@min(self.offset, found.len)..@min(self.offset + height, found.len)], 0..) |item, k| {
+        for (found[@min(self.offset, found.len)..@min(self.offset +| height, found.len)], 0..) |item, k| {
             const row: Rect = .init(area.x + 1, area.y + 2 + @as(u16, @intCast(k)), area.width - 2, 1);
-            self.renderCommand(self.commands[item.index], item.match, self.offset + k == self.selected, row, buf);
+            self.renderCommand(self.commands[item.index], item.match, self.offset +| k == self.selected, row, buf);
         }
     }
 

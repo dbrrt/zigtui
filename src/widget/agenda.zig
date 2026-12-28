@@ -203,7 +203,7 @@ pub const Agenda = struct {
             buf.fill(.init(lane.x, lane.y, 1, @intCast(@min(lane.height, self.rowTotal() -| self.offset))), "│", self.border_style);
         }
         for (0..inside.height) |i| {
-            const r = self.offset + i;
+            const r = self.offset +| i;
             if (r >= self.rowTotal()) break;
             const minute = self.from + self.row(r);
             // Every full hour, or each row when they are further apart.

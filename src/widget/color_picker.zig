@@ -87,9 +87,9 @@ pub const ColorPicker = struct {
         if (self.part == .palette) {
             switch (key.code) {
                 .left => self.cursor -|= 1,
-                .right => self.cursor = @min(self.cursor + 1, n -| 1),
+                .right => self.cursor = @min(self.cursor +| 1, n -| 1),
                 .up => self.cursor = if (self.cursor >= per_row) self.cursor - per_row else self.cursor,
-                .down => if (self.cursor + per_row < n) {
+                .down => if (self.cursor +| per_row < n) {
                     self.cursor += per_row;
                 } else self.goTo(.red),
                 else => {

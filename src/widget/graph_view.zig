@@ -297,9 +297,14 @@ pub const GraphView = struct {
         return false;
     }
 
+    /// An offset as a place in the graph, which is never that large.
+    fn cells(offset: usize) i32 {
+        return @intCast(@min(offset, 1 << 30));
+    }
+
     /// The offset that brings a range into view.
     fn shifted(offset: usize, start: i32, length: i32, size: u16, all: i32) usize {
-        var out: i32 = @intCast(@min(offset, 1 << 30));
+        var out = cells(offset);
         if (start + length > out + size) out = start + length - size;
         if (start < out) out = start;
         return @intCast(std.math.clamp(out, 0, @max(all - size, 0)));
@@ -316,8 +321,8 @@ pub const GraphView = struct {
             return true;
         }
         if (!event.isLeft(.press)) return false;
-        const x = @as(i32, event.col - area.x) + @as(i32, @intCast(self.offset_x));
-        const y = @as(i32, event.row - area.y) + @as(i32, @intCast(self.offset_y));
+        const x = @as(i32, event.col - area.x) + cells(self.offset_x);
+        const y = @as(i32, event.row - area.y) + cells(self.offset_y);
         for (layout.items[0..layout.n_nodes], 0..) |item, i| {
             const top = layout.tops[item.layer];
             if (x < item.x or x >= item.x + item.width or y < top or y >= top + box_height) continue;

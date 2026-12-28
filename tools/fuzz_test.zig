@@ -196,6 +196,31 @@ test "every widget takes any input" {
     try testing.expectEqual(0, failed);
 }
 
+test "every widget takes any numbers" {
+    var failed: usize = 0;
+    samples: for (samples.all, 0..) |sample, n| {
+        var prng: std.Random.DefaultPrng = .init(n);
+        const random = prng.random();
+        for (0..60) |_| {
+            var trial: Trial = undefined;
+            try trial.init(sample, sample.size.width, sample.size.height);
+            defer trial.deinit();
+            trial.stage.scramble = random;
+            for (0..8) |i| {
+                const event = if (i == 0) null else randomEvent(random, trial.stage.area);
+                trial.run(event) catch |err| switch (err) {
+                    error.DrewOutside => {
+                        failed += 1;
+                        continue :samples;
+                    },
+                    else => return err,
+                };
+            }
+        }
+    }
+    try testing.expectEqual(0, failed);
+}
+
 test "any bytes from the terminal are read" {
     var prng: std.Random.DefaultPrng = .init(141);
     const random = prng.random();

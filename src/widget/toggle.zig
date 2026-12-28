@@ -107,7 +107,7 @@ pub const RadioGroup = struct {
     fn step(self: *RadioGroup, by: usize) void {
         var i = self.selected;
         for (self.options) |_| {
-            i = (i + by) % self.options.len;
+            i = (i % self.options.len + by) % self.options.len;
             if (!self.isDisabled(i)) break;
         } else return;
         self.selected = i;

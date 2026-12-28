@@ -35,6 +35,8 @@ pub const Stage = struct {
     subject: ?Subject = null,
     /// For the styles that the sample leaves at their default.
     theme: ?zui.Theme = null,
+    /// Puts extreme numbers into the widgets before each frame, for the tests.
+    scramble: ?std.Random = null,
 
     /// The widget the sample is about, for changing its options.
     pub const Subject = struct {
@@ -118,6 +120,7 @@ pub const Stage = struct {
     /// the event.
     pub fn show(self: *Stage, pointer: anytype, area: Rect) !void {
         const T = @TypeOf(pointer.*);
+        if (self.scramble) |random| try self.scrambleValue(T, pointer, random);
         if (comptime @typeInfo(T) == .@"struct") {
             if (isNamed(T, self.name) and (self.subject == null or self.subject.?.pointer == @as(*anyopaque, @ptrCast(pointer)))) {
                 self.subject = .{ .pointer = @ptrCast(pointer), .options = comptime optionsOf(T) };
@@ -126,6 +129,52 @@ pub const Stage = struct {
         }
         if (comptime @typeInfo(T) == .@"struct") if (self.theme) |theme| return theme.apply(pointer.*).render(area, self.buf);
         pointer.render(area, self.buf);
+    }
+
+    /// Changes some of the numbers in a value. Slices are copied first, since
+    /// the data of a sample is constant.
+    fn scrambleValue(self: *Stage, comptime T: type, value: *T, random: std.Random) std.mem.Allocator.Error!void {
+        @setEvalBranchQuota(100_000);
+        const now = random.uintLessThan(u8, 4) == 0;
+        switch (@typeInfo(T)) {
+            .float => if (now) {
+                const extremes = [_]T{ std.math.nan(T), std.math.inf(T), -std.math.inf(T), std.math.floatMax(T), -std.math.floatMax(T), std.math.floatMin(T), 0, -1, 1, 1e9 };
+                value.* = extremes[random.uintLessThan(usize, extremes.len)];
+            },
+            .int => |int| if (now and int.bits >= 16) {
+                const extremes = [_]T{ std.math.minInt(T), std.math.maxInt(T), std.math.maxInt(T) - 1, 0, 1 };
+                value.* = extremes[random.uintLessThan(usize, extremes.len)];
+            },
+            .optional => |info| if (value.*) |*some| try self.scrambleValue(info.child, some, random),
+            .array => |info| if (info.child != u8) for (value) |*item| try self.scrambleValue(info.child, item, random),
+            .pointer => |info| if (info.size == .slice and info.child != u8 and info.sentinel_ptr == null and comptime hasNumbers(info.child)) {
+                const copy = try self.arena.dupe(info.child, value.*);
+                for (copy) |*item| try self.scrambleValue(info.child, item, random);
+                value.* = copy;
+            },
+            .@"struct" => |info| if (comptime !isGuarded(T)) inline for (info.fields) |field| {
+                if (!field.is_comptime and comptime !isInternal(T, field)) try self.scrambleValue(field.type, &@field(value, field.name), random);
+            },
+            else => {},
+        }
+    }
+
+    fn hasNumbers(comptime T: type) bool {
+        @setEvalBranchQuota(100_000);
+        return switch (@typeInfo(T)) {
+            .float, .int => true,
+            .optional => |info| hasNumbers(info.child),
+            .@"struct" => |info| !isGuarded(T) and for (info.fields) |field| {
+                if (hasNumbers(field.type)) break true;
+            } else false,
+            else => false,
+        };
+    }
+
+    /// Whether the fields of a type depend on each other, so that not every
+    /// value is a valid one.
+    fn isGuarded(comptime T: type) bool {
+        return @typeInfo(T).@"struct".layout == .@"packed" or T == Rect or T == zui.Date or T == zui.Style or T == zui.Key or T == zui.TableSource or T == std.Io.Dir or @hasDecl(T, "deinit") or @hasField(T, "capacity") or (@hasField(T, "start") and @hasField(T, "len"));
     }
 
     fn isNamed(comptime T: type, name: []const u8) bool {
@@ -227,6 +276,7 @@ pub const Option = struct {
 /// Numbers that only the widget may set, such as how much of its storage is
 /// in use.
 fn isInternal(comptime T: type, comptime field: std.builtin.Type.StructField) bool {
+    if (std.mem.eql(u8, field.name, "ends")) return true;
     if (@typeInfo(field.type) != .int) return false;
     for ([_][]const u8{ "len", "depth", "active" }) |name| if (std.mem.eql(u8, field.name, name)) return true;
     if (std.mem.startsWith(u8, field.name, "n_") or std.mem.endsWith(u8, field.name, "_len")) return true;

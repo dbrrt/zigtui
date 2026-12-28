@@ -89,7 +89,7 @@ pub const Accordion = struct {
         if (!self.focused or self.sections.len == 0) return false;
         switch (key.code) {
             .up => self.cursor -|= 1,
-            .down => self.cursor = @min(self.cursor + 1, self.sections.len - 1),
+            .down => self.cursor = @min(self.cursor +| 1, self.sections.len - 1),
             .home => self.cursor = 0,
             .end => self.cursor = self.sections.len - 1,
             .right => if (!self.isOpen(self.cursor)) self.toggle(self.cursor),

@@ -102,10 +102,10 @@ pub const Paginator = struct {
                     1 => return .{ .page = 0 },
                     2 => if (self.at > 2) return if (self.at == 3) .{ .page = 1 } else .gap,
                     3, 4, 5 => {
-                        const page = self.at + self.i;
+                        const page = self.at +| self.i;
                         if (page >= 4 + 1 and page - 4 < last) return .{ .page = page - 4 };
                     },
-                    6 => if (self.at + 2 < last) return if (self.at + 3 == last) .{ .page = last - 1 } else .gap,
+                    6 => if (self.at +| 2 < last) return if (self.at + 3 == last) .{ .page = last - 1 } else .gap,
                     7 => if (last > 0) return .{ .page = last },
                     else => return .next,
                 }

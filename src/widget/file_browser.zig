@@ -251,7 +251,7 @@ pub const FileBrowser = struct {
         const parts = self.areas(area);
         buf.fill(parts.divider, "│", self.border_style);
         for (0..parts.list.height) |i| {
-            const row = self.offset + i;
+            const row = self.offset +| i;
             const entry = self.entryAt(row) orelse return;
             const line: Rect = .init(parts.list.x, parts.list.y + @as(u16, @intCast(i)), parts.list.width, 1);
             const base = if (entry.folder) self.folder_style.over(self.style) else self.style;

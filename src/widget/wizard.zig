@@ -46,7 +46,7 @@ pub const Wizard = struct {
     error_style: Style = Style.default.withFg(.red),
 
     pub fn isLast(self: *const Wizard) bool {
-        return self.current + 1 >= self.steps.len;
+        return self.current +| 1 >= self.steps.len;
     }
 
     /// Whether all steps were done, once.

@@ -99,7 +99,7 @@ pub const GanttChart = struct {
         if (self.now) |now| if (now >= bounds[0] and now <= bounds[1])
             buf.fill(.init(@min(column(now, bounds, plot), plot.right() - 1), plot.y, 1, plot.height), "┊", self.now_style);
 
-        const end = @min(self.offset + plot.height, self.tasks.len);
+        const end = @min(self.offset +| plot.height, self.tasks.len);
         for ([_]bool{ false, true }) |arrows| for (self.tasks, 0..) |task, i| for (task.after) |before| {
             if (before >= self.tasks.len or before == i) continue;
             if (arrows) self.renderArrow(before, i, bounds, plot, buf) else self.renderLink(before, i, bounds, plot, buf);

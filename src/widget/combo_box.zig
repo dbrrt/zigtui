@@ -96,7 +96,7 @@ pub const ComboBox = struct {
         if (key.is(.down)) {
             const total = self.matchCount();
             self.is_open = total > 0;
-            if (total > 0) self.highlight = if (self.highlight) |i| @min(i + 1, total - 1) else 0;
+            if (total > 0) self.highlight = if (self.highlight) |i| @min(i +| 1, total - 1) else 0;
             self.offset = self.view().reveal(self.highlight orelse 0);
             return true;
         }
@@ -187,7 +187,7 @@ pub const ComboBox = struct {
         frame.render(area, buf);
         const inner = frame.innerArea(area);
         for (0..inner.height) |i| {
-            const index = self.offset + i;
+            const index = self.offset +| i;
             const option = self.matchAt(index) orelse return;
             const y = inner.y + @as(u16, @intCast(i));
             const st = if (index == self.highlight) self.popup_selected_style else self.popup_style;

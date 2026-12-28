@@ -153,7 +153,8 @@ pub const MultiSelect = struct {
             const from = self.cursor;
             self.move(by);
             if (key.mods.shift) {
-                for (@min(from, self.cursor)..@max(from, self.cursor) + 1) |i| {
+                for (0..self.options.len) |i| {
+                    if (i < @min(from, self.cursor) or i > @max(from, self.cursor)) continue;
                     if (self.shows(i)) self.setAt(i, true);
                 }
             }

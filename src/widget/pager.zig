@@ -64,7 +64,7 @@ pub const Pager = struct {
     pub fn percentage(self: *const Pager, area: Rect) u8 {
         const v = self.view(area);
         if (v.total == 0) return 100;
-        return @intCast(@as(u128, @min(v.offset + v.height, v.total)) * 100 / v.total);
+        return @intCast(@as(u128, @min(v.offset +| v.height, v.total)) * 100 / v.total);
     }
 
     /// Goes to the next row with a match, or the previous one.
@@ -74,7 +74,7 @@ pub const Pager = struct {
         const text_page = self.page();
         var found: ?usize = null;
         if (direction == .next) {
-            found = text_page.findMatch(width, self.scroll + 1);
+            found = text_page.findMatch(width, self.scroll +| 1);
         } else {
             var from: usize = 0;
             while (text_page.findMatch(width, from)) |row| : (from = row + 1) {

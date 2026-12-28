@@ -28,6 +28,10 @@ pub const FlameFrame = struct {
     start: u64,
     value: u64,
 
+    fn end(self: FlameFrame) u64 {
+        return self.start +| self.value;
+    }
+
     /// The caller owns the result, whose names point into `folded`. Lines
     /// that are not in the format are left out.
     pub fn fromFolded(gpa: std.mem.Allocator, folded: []const u8) std.mem.Allocator.Error![]FlameFrame {
@@ -75,8 +79,8 @@ pub const FlameFrame = struct {
                 try frames.append(gpa, .{ .name = name, .depth = @intCast(depth), .start = before, .value = 0 });
             }
             open.shrinkRetainingCapacity(depth);
-            for (open.items) |i| frames.items[i].value += stack.count;
-            before += stack.count;
+            for (open.items) |i| frames.items[i].value +|= stack.count;
+            before +|= stack.count;
         }
         return frames.toOwnedSlice(gpa);
     }
@@ -103,7 +107,7 @@ pub const Flamegraph = struct {
     fn window(self: *const Flamegraph) [2]u64 {
         if (self.zoomed) |i| if (i < self.frames.len) return .{ self.frames[i].start, @max(self.frames[i].value, 1) };
         var end: u64 = 1;
-        for (self.frames) |frame| end = @max(end, frame.start + frame.value);
+        for (self.frames) |frame| end = @max(end, frame.end());
         return .{ 0, end };
     }
 
@@ -123,7 +127,7 @@ pub const Flamegraph = struct {
         const inside = body(area);
         if (frame.depth < self.offset or frame.depth - self.offset >= inside.height) return .{};
         const from = @max(frame.start, view[0]) - view[0];
-        const to = @min((frame.start + frame.value) -| view[0], view[1]);
+        const to = @min(frame.end() -| view[0], view[1]);
         if (to <= from) return .{};
         const x0: u16 = @intCast(@as(u128, from) * inside.width / view[1]);
         const x1: u16 = @intCast(@as(u128, to) * inside.width / view[1]);
@@ -202,7 +206,7 @@ pub const Flamegraph = struct {
         self.offset = (Viewport{ .total = self.maxDepth(), .height = body(area).height, .offset = self.offset }).reveal(frame.depth);
         // Out of the zoomed part, so show all again.
         const view = self.window();
-        if (frame.start < view[0] and frame.start + frame.value <= view[0] or frame.start >= view[0] + view[1]) self.zoomed = null;
+        if (frame.start < view[0] and frame.end() <= view[0] or frame.start >= view[0] +| view[1]) self.zoomed = null;
     }
 
     /// A left press selects, and a second one zooms. The wheel scrolls.
@@ -250,7 +254,7 @@ pub const Flamegraph = struct {
         if (self.selected >= self.frames.len) return;
         const frame = self.frames[self.selected];
         var end: u64 = 1;
-        for (self.frames) |other| end = @max(end, other.start + other.value);
+        for (self.frames) |other| end = @max(end, other.end());
         var scratch: [64]u8 = undefined;
         const share = @as(f64, @floatFromInt(frame.value)) / @as(f64, @floatFromInt(end)) * 100;
         const numbers = std.fmt.bufPrint(&scratch, " {d} ({d:.1}%)", .{ frame.value, share }) catch unreachable;

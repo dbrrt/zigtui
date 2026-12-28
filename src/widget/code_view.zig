@@ -64,7 +64,7 @@ pub const CodeView = struct {
 
     /// The number of the line at a position.
     pub fn lineAt(self: CodeView, pos: geometry.Position, area: Rect) ?usize {
-        return self.first_line + (self.view(area).rowAt(area, pos) orelse return null);
+        return self.first_line +| (self.view(area).rowAt(area, pos) orelse return null);
     }
 
     /// Up, Down, paging, Home and End scroll, and Left and Right go
@@ -74,7 +74,7 @@ pub const CodeView = struct {
         if (key.is(.left)) {
             self.scroll_x -|= self.tab_width;
         } else if (key.is(.right)) {
-            self.scroll_x += self.tab_width;
+            self.scroll_x +|= self.tab_width;
         } else self.scroll = self.view(area).scrolled(Viewport.Move.fromKey(key) orelse return false);
         return true;
     }
@@ -98,7 +98,7 @@ pub const CodeView = struct {
 
         for (first..@min(first + area.height, total), 0..) |i, row| {
             const line = lines.next() orelse return;
-            const number = self.first_line + i;
+            const number = self.first_line +| i;
             const y = area.y + @as(u16, @intCast(row));
             const lit = if (self.highlighted) |range| number >= range[0] and number <= range[1] else false;
             const base = if (lit) self.highlighted_line_style.over(self.style) else self.style;

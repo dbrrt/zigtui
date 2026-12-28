@@ -52,7 +52,9 @@ pub const Sparkline = struct {
         // The zero line sits between two rows, with at least one on each
         // side that has values.
         const rows: f64 = @floatFromInt(area.height);
-        var below: u16 = @intFromFloat(@round(rows * -lo / (hi - lo)));
+        // Scaled first, since `hi - lo` can be more than a float holds.
+        const scale = @max(hi, -lo);
+        var below: u16 = @intFromFloat(@round(rows * (-lo / scale) / (hi / scale - lo / scale)));
         if (lo < 0 and area.height > 1) below = std.math.clamp(below, 1, area.height - @intFromBool(hi > 0));
         const zero = @as(u32, below) * 8;
         const above = @as(u32, area.height - below) * 8;

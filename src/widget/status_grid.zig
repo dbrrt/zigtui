@@ -108,7 +108,7 @@ pub const StatusGrid = struct {
         }
         const column = (event.col - area.x) / @max(self.cell_width, 1);
         if (!event.isLeft(.press) or event.row - area.y >= self.gridHeight(area) or column >= self.perRow(area)) return false;
-        const i = (self.offset + event.row - area.y) * self.perRow(area) + column;
+        const i = (self.offset +| (event.row - area.y)) *| self.perRow(area) +| column;
         if (i >= self.items.len) return false;
         self.selected = i;
         return true;
@@ -119,7 +119,7 @@ pub const StatusGrid = struct {
         const n = self.perRow(area);
         for (0..self.gridHeight(area)) |row| {
             for (0..n) |column| {
-                const i = (self.offset + row) * n + column;
+                const i = (self.offset +| row) *| n +| column;
                 if (i >= self.items.len) break;
                 const x = area.x + @as(u16, @intCast(column)) * self.cell_width;
                 const level = self.items[i].level;

@@ -146,7 +146,7 @@ pub const SettingsView = struct {
             },
             .sections => switch (key.code) {
                 .up => self.setSection(self.section -| 1),
-                .down => self.setSection(@min(self.section + 1, self.sections.len -| 1)),
+                .down => self.setSection(@min(self.section +| 1, self.sections.len -| 1)),
                 .home => self.setSection(0),
                 .end => self.setSection(self.sections.len -| 1),
                 .right, .enter => self.part = .settings,

@@ -121,12 +121,16 @@ pub const Table = struct {
     /// The index in the data of the selected row.
     pub fn selectedRow(self: Table) ?usize {
         const sel = self.selected orelse return null;
-        return if (sel < self.count()) self.dataRow(sel) else null;
+        if (sel >= self.count()) return null;
+        const row = self.dataRow(sel);
+        return if (row < self.count()) row else null;
     }
 
     /// The content of a cell, by its row in the data. `scratch` may hold its
-    /// text.
+    /// text. Blank for a row that is not there, such as one that `order` still
+    /// lists.
     pub fn cellContent(self: Table, data_row: usize, column: usize, scratch: []u8) Content {
+        if (data_row >= self.count()) return .{ .text = "" };
         if (self.source) |source| return source.cellAt(source.context, data_row, column, scratch);
         if (self.cells.len > 0) {
             const row = self.cells[data_row];
@@ -341,7 +345,7 @@ pub const Table = struct {
     pub fn fit(self: *Table, area: Rect) void {
         if (area.isEmpty()) return;
         const inside = self.bodyArea(area);
-        if (self.sideways and self.select != .row and self.selected_column >= self.frozen) {
+        if (self.sideways and self.select != .row and self.selected_column >= self.frozen and self.selected_column < self.columnCount()) {
             if (self.selected_column < self.column_offset) self.column_offset = self.selected_column;
             while (self.column_offset < self.selected_column and !self.showsWhole(self.selected_column, area))
                 self.column_offset += 1;
@@ -387,11 +391,12 @@ pub const Table = struct {
 
     /// The nearest column that is not hidden, or the same one at the end.
     fn nextColumn(self: Table, from: usize, left: bool) usize {
-        var i = from;
+        const n = self.columnCount();
+        var i = @min(from, n);
         while (true) {
             if (left and i == 0) return from;
             i = if (left) i - 1 else i + 1;
-            if (i >= self.columnCount()) return from;
+            if (i >= n) return from;
             if (!self.columnAt(i).hidden) return i;
         }
     }
@@ -432,7 +437,7 @@ pub const Table = struct {
                     self.sort = .{ .column = slot.column, .descending = again and !self.sort.?.descending };
                     return true;
                 }
-                if (event.col >= slot.x + slot.width and event.col < slot.x + slot.width + self.column_gap and
+                if (event.col >= slot.x + slot.width and event.col < slot.x + slot.width +| self.column_gap and
                     slot.column < self.resized.len)
                 {
                     self.dragging = slot.column;

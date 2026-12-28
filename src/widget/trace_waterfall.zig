@@ -116,7 +116,7 @@ pub const TraceWaterfall = struct {
             (Content{ .text = writeDuration(all, &scratch) }).draw(head, buf, self.header_style, .right, "");
         }
         for (0..inside.height) |row| {
-            const i = self.offset + row;
+            const i = self.offset +| row;
             if (i >= self.spans.len) break;
             self.renderSpan(i, names, .init(lane.x, inside.y + @as(u16, @intCast(row)), lane.width, 1), all, area, buf);
         }

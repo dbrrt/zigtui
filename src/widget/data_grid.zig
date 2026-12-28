@@ -168,7 +168,9 @@ pub const DataGrid = struct {
         const inside = self.tableArea(area);
         table.render(inside, buf);
         if (self.isChanged) |isChanged| {
-            for (table.offset..@min(table.offset + inside.height, table.count())) |row| {
+            const total = table.count();
+            for (@min(table.offset, total)..@min(table.offset +| inside.height, total)) |row| {
+                if (table.dataRow(row) >= total) continue;
                 for (0..@min(table.columnCount(), Table.max_columns)) |column| {
                     if (!isChanged(self.context, table.dataRow(row), column)) continue;
                     const cell = table.cellArea(inside, row, column) orelse continue;

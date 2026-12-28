@@ -125,8 +125,8 @@ pub const Kanban = struct {
         const card = self.current();
         const place = if (card) |i| self.placeOf(i) else 0;
         const column = switch (code) {
-            .left => self.column -| 1,
-            .right => @min(self.column + 1, last),
+            .left => @min(self.column -| 1, last),
+            .right => @min(self.column +| 1, last),
             .up, .down, .home, .end => self.column,
             else => return false,
         };
@@ -160,11 +160,12 @@ pub const Kanban = struct {
     /// Scrolls so that the current card is visible.
     pub fn scrollToSelected(self: *Kanban, area: Rect) void {
         const card = self.current() orelse return;
+        if (self.column >= self.columnCount()) return;
         const place = self.placeOf(card);
         const offset = &self.offsets[self.column];
         const n = @max(visible(area), 1);
         if (place < offset.*) offset.* = place;
-        if (place >= offset.* + n) offset.* = place + 1 - n;
+        if (place >= offset.* +| n) offset.* = place + 1 - n;
     }
 
     /// A left press selects a card, and dragging it moves it. The wheel
@@ -183,7 +184,7 @@ pub const Kanban = struct {
             self.offsets[column] = offset;
             return true;
         }
-        const place = self.offsets[column] + (event.row - area.y -| 1) / card_height;
+        const place = self.offsets[column] +| (event.row - area.y -| 1) / card_height;
         if (event.isLeft(.press)) {
             self.column = column;
             if (event.row == area.y or place >= n) return true;
@@ -212,7 +213,7 @@ pub const Kanban = struct {
             _ = buf.setString(lane.right() - w, lane.y, shown, w, self.detail_style);
 
             for (0..visible(area)) |i| {
-                const place = self.offsets[column] + i;
+                const place = self.offsets[column] +| i;
                 const card = self.cardAt(column, place) orelse break;
                 const box: Rect = .init(lane.x, lane.y + 1 + @as(u16, @intCast(i * card_height)), lane.width, card_height);
                 self.renderCard(card, box, buf);

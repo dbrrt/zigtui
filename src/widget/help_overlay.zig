@@ -158,7 +158,7 @@ pub const HelpOverlay = struct {
         (block.Block{ .title = self.title, .borders = self.borders, .style = self.border_style.over(self.style) }).render(l.area, buf);
         const width = (l.area.width - 4) / l.columns;
         var rows: Rows = .{ .items = self.items };
-        for (0..self.offset) |_| _ = rows.next();
+        for (0..self.offset) |_| if (rows.next() == null) return;
         for (0..l.columns) |column| for (0..l.rows) |y| {
             const at: Rect = .init(l.area.x + 2 + @as(u16, @intCast(column)) * width, l.area.y + 1 + @as(u16, @intCast(y)), width, 1);
             switch (rows.next() orelse return) {

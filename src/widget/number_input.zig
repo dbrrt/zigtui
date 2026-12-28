@@ -104,7 +104,7 @@ pub const NumberInput = struct {
                     return true;
                 }
                 if (cp == '-' and self.min < 0) {
-                    self.setValue(-self.value);
+                    self.setValue(0 -| self.value);
                     return true;
                 }
                 return false;
@@ -169,7 +169,7 @@ pub const NumberInput = struct {
     }
 
     fn fitsArrows(self: NumberInput, number: []const u8, area: Rect) bool {
-        return self.show_arrows and area.width >= text.width(number) - text.width(self.suffix) + 3;
+        return self.show_arrows and area.width >= text.width(number) -| text.width(self.suffix) +| 3;
     }
 
     pub fn render(self: NumberInput, area: Rect, buf: *Buffer) void {
@@ -304,4 +304,10 @@ test "clicking the arrows and turning the wheel step" {
     try testing.expect(n.handleMouse(.{ .col = 1, .row = 0, .button = .none, .action = .scroll_down }, area));
     try testing.expectEqual(4, n.value);
     try testing.expect(!n.handleMouse(.{ .col = 1, .row = 0, .button = .left, .action = .press }, area));
+}
+
+test "the smallest number can change its sign" {
+    var n: NumberInput = .{ .value = std.math.minInt(i64), .min = std.math.minInt(i64), .max = std.math.maxInt(i64), .focused = true };
+    try testing.expect(n.handleKey(.{ .code = .{ .char = '-' } }));
+    try testing.expectEqual(std.math.maxInt(i64), n.value);
 }

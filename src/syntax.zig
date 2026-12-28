@@ -133,7 +133,7 @@ pub const DrawOptions = struct {
 pub fn draw(buf: *Buffer, area: Rect, line: []const u8, state: *u32, options: DrawOptions) void {
     var lexer: Lexer = .{ .language = options.language, .line = std.mem.trimEnd(u8, line, "\r"), .state = state };
     var col: usize = 0;
-    const end = options.skip + area.width;
+    const end = options.skip +| area.width;
     while (lexer.next()) |piece| {
         if (col >= end or area.height == 0) continue;
         const st = options.colors.of(piece.kind).over(options.style);

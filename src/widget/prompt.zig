@@ -70,7 +70,7 @@ pub const Prompt = struct {
     pub fn moveSelected(self: Prompt, key: Key) ?(?usize) {
         const n = self.suggestions.len;
         if (n == 0) return null;
-        if (key.is(.down)) return if (self.selected) |i| @min(i + 1, n - 1) else 0;
+        if (key.is(.down)) return if (self.selected) |i| @min(i +| 1, n - 1) else 0;
         if (key.is(.up)) {
             const i = self.selected orelse return null;
             return @as(?usize, if (i == 0) null else i - 1);

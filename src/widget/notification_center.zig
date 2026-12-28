@@ -79,8 +79,8 @@ pub const NotificationCenter = struct {
         @memcpy(self.items[0].bytes[0..kept.len], kept);
         // The selection stays on its message.
         if (self.len > 1 and self.focused) {
-            self.selected = @min(self.selected + 1, self.len - 1);
-            if (self.offset > 0) self.offset += 1;
+            self.selected = @min(self.selected +| 1, self.len - 1);
+            if (self.offset > 0) self.offset +|= 1;
         }
     }
 
@@ -146,7 +146,7 @@ pub const NotificationCenter = struct {
             return true;
         }
         const line = event.row - area.y;
-        const i = self.offset + line / row_height;
+        const i = self.offset +| line / row_height;
         if (!event.isLeft(.press) or i >= self.len) return false;
         self.selected = i;
         self.items[i].read = true;
@@ -165,7 +165,7 @@ pub const NotificationCenter = struct {
         if (area.isEmpty()) return;
         if (self.len == 0) return (Content{ .text = self.empty_text }).draw(area, buf, self.time_style, .left, "…");
         for (0..(area.height + 1) / row_height) |k| {
-            const i = self.offset + k;
+            const i = self.offset +| k;
             if (i >= self.len) return;
             const y = area.y + @as(u16, @intCast(k)) * row_height;
             const item = &self.items[i];

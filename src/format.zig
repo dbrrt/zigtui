@@ -49,6 +49,7 @@ pub fn niceStep(span: f64, count: u16) f64 {
     if (!(span > 0) or !std.math.isFinite(span)) return 1;
     const raw = span / @as(f64, @floatFromInt(@max(count, 1)));
     const power = std.math.pow(f64, 10, @floor(std.math.log10(raw)));
+    if (power == 0) return 1;
     for ([_]f64{ 1, 2, 5 }) |m| {
         if (m * power >= raw * 0.999999) return m * power;
     }

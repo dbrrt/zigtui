@@ -136,11 +136,11 @@ pub const Scrollbar = struct {
         }
         if (event.action == .press and !bar.contains(event.position())) {
             const back = event.row < bar.y or event.col < bar.x;
-            self.offset = if (back) self.offset -| 1 else @min(self.offset + 1, max_offset);
+            self.offset = if (back) self.offset -| 1 else @min(self.offset +| 1, max_offset);
             return true;
         }
         const last = @max(1, track_len - 1);
-        self.offset = (max_offset * @min(at, last) + last / 2) / last;
+        self.offset = @intCast((@as(u128, max_offset) * @min(at, last) + last / 2) / last);
         return true;
     }
 

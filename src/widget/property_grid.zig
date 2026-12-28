@@ -106,7 +106,7 @@ pub const PropertyGrid = struct {
         switch (self.properties[i].value) {
             .flag => |flag| flag.* = up,
             .number => |n| n.value.* = std.math.clamp(if (up) n.value.* +| n.step else n.value.* -| n.step, n.min, n.max),
-            .choice => |choice| choice.selected.* = if (up) @min(choice.selected.* + 1, choice.options.len -| 1) else choice.selected.* -| 1,
+            .choice => |choice| choice.selected.* = if (up) @min(choice.selected.* +| 1, choice.options.len -| 1) else choice.selected.* -| 1,
             else => return false,
         }
         return true;
@@ -135,7 +135,7 @@ pub const PropertyGrid = struct {
             switch (value) {
                 .text => self.editing = true,
                 .flag => |flag| flag.* = !flag.*,
-                .choice => |choice| choice.selected.* = if (choice.selected.* + 1 < choice.options.len) choice.selected.* + 1 else 0,
+                .choice => |choice| choice.selected.* = if (choice.selected.* +| 1 < choice.options.len) choice.selected.* + 1 else 0,
                 else => return false,
             }
             return true;
@@ -165,11 +165,11 @@ pub const PropertyGrid = struct {
         const again = row == self.selected;
         self.selected = row;
         self.editing = false;
-        if (!again or event.col < area.x + @min(self.name_width + 1, area.width)) return true;
+        if (!again or event.col < area.x + @min(self.name_width +| 1, area.width)) return true;
         switch (self.properties[row].value) {
             .text => self.editing = true,
             .flag => |flag| flag.* = !flag.*,
-            .choice => |choice| choice.selected.* = if (choice.selected.* + 1 < choice.options.len) choice.selected.* + 1 else 0,
+            .choice => |choice| choice.selected.* = if (choice.selected.* +| 1 < choice.options.len) choice.selected.* + 1 else 0,
             else => {},
         }
         return true;
@@ -177,7 +177,7 @@ pub const PropertyGrid = struct {
 
     fn valueArea(self: *const PropertyGrid, area: Rect, row: usize) Rect {
         const inside = self.body(area);
-        const gutter = @min(self.name_width + 1, inside.width);
+        const gutter = @min(self.name_width +| 1, inside.width);
         if (row < self.offset or row - self.offset >= inside.height) return .{};
         return .init(inside.x + gutter, inside.y + @as(u16, @intCast(row - self.offset)), inside.width - gutter, 1);
     }
@@ -194,7 +194,7 @@ pub const PropertyGrid = struct {
         const inside = self.body(area);
         const at = self.current();
         for (0..inside.height) |k| {
-            const i = self.offset + k;
+            const i = self.offset +| k;
             if (i >= self.properties.len) break;
             const property = self.properties[i];
             const row: Rect = .init(inside.x, inside.y + @as(u16, @intCast(k)), inside.width, 1);

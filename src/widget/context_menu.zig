@@ -101,7 +101,7 @@ pub const ContextMenu = struct {
             area = placeBeside(anchor, screen, sizeOf(items), if (l == 0) .below else .right, .left);
             // The first item of the next one is beside the one it belongs to.
             const row = (self.path[l] orelse 0) -| self.firstItem(l, area);
-            anchor = .init(area.x, area.y +| @as(u16, @intCast(row)), area.width, 1);
+            anchor = .init(area.x, area.y +| std.math.lossyCast(u16, row), area.width, 1);
         }
         return area;
     }
@@ -124,14 +124,14 @@ pub const ContextMenu = struct {
     /// The first item shown when not all fit.
     fn firstItem(self: *const ContextMenu, level: usize, area: Rect) usize {
         const height = area.height -| 2;
-        return @min((self.path[level] orelse 0) + 1 -| height, self.itemsAt(level).len);
+        return @min((self.path[level] orelse 0) +| 1 -| height, self.itemsAt(level).len);
     }
 
     fn step(self: *ContextMenu, level: usize, from: ?usize, down: bool) void {
         const items = self.itemsAt(level);
         var i = from orelse if (down) items.len -| 1 else 0;
         for (items) |_| {
-            i = if (down) (i + 1) % items.len else (i + items.len - 1) % items.len;
+            i = (i % items.len + if (down) 1 else items.len - 1) % items.len;
             if (!items[i].canSelect()) continue;
             self.path[level] = i;
             return;
@@ -190,7 +190,7 @@ pub const ContextMenu = struct {
                 }
                 const items = self.itemsAt(self.depth);
                 for (1..items.len + 1) |k| {
-                    const i = ((at orelse items.len - 1) + k) % items.len;
+                    const i = ((at orelse items.len - 1) % items.len + k) % items.len;
                     if (!items[i].canSelect() or items[i].label.len == 0) continue;
                     if (c < 0x80 and std.ascii.toLower(items[i].label[0]) == std.ascii.toLower(@intCast(c))) {
                         self.path[self.depth] = i;

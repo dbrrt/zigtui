@@ -67,19 +67,19 @@ pub const Tabs = struct {
             var divider_x: ?u16 = null;
             if (!self.first) {
                 const w = text.width(tabs.divider);
-                if (x + w > end) return null;
+                if (w > end - x) return null;
                 divider_x = x;
                 x += w;
             }
             const badge = if (self.i < tabs.badges.len) tabs.badges[self.i] else "";
-            var extra = tabs.padding * 2;
-            if (badge.len > 0) extra += text.width(badge) + 1;
-            if (tabs.closable) extra += 2;
+            var extra = tabs.padding *| 2;
+            if (badge.len > 0) extra +|= text.width(badge) +| 1;
+            if (tabs.closable) extra +|= 2;
 
             const title = text.truncate(tabs.titles[self.i], end -| x -| extra);
             const cut = title.len < tabs.titles[self.i].len;
-            const w = text.width(title) + extra;
-            if (x + w > end) return null;
+            const w = text.width(title) +| extra;
+            if (w > end - x) return null;
             // With arrows to scroll by, half a title is no use.
             if (cut and tabs.overflow and !self.first) return null;
             defer {
@@ -126,8 +126,9 @@ pub const Tabs = struct {
     /// before rendering when `overflow` is on.
     pub fn scrollToSelected(self: *Tabs, area: Rect) void {
         if (self.titles.len == 0) return;
-        if (self.selected < self.offset) self.offset = self.selected;
-        while (self.offset < self.selected and !self.shows(self.selected, area)) self.offset += 1;
+        const selected = @min(self.selected, self.titles.len - 1);
+        if (selected < self.offset) self.offset = selected;
+        while (self.offset < selected and !self.shows(selected, area)) self.offset += 1;
         // Do not leave room at the end while tabs are hidden at the start.
         while (self.offset > 0) {
             self.offset -= 1;
@@ -206,13 +207,13 @@ pub const Tabs = struct {
     /// Advances to the next tab, wrapping around to the first.
     pub fn selectNext(self: *Tabs) void {
         if (self.titles.len == 0) return;
-        self.selected = (self.selected + 1) % self.titles.len;
+        self.selected = if (self.selected +| 1 >= self.titles.len) 0 else self.selected + 1;
     }
 
     /// Steps back one tab, wrapping around to the last.
     pub fn selectPrevious(self: *Tabs) void {
         if (self.titles.len == 0) return;
-        self.selected = if (self.selected == 0) self.titles.len - 1 else self.selected - 1;
+        self.selected = if (self.selected == 0) self.titles.len - 1 else @min(self.selected, self.titles.len) - 1;
     }
 };
 
