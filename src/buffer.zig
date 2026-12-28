@@ -1,6 +1,7 @@
 //! The cell grid widgets draw into, plus double-buffer diffing.
 
 const std = @import("std");
+const bidi = @import("bidi.zig");
 const style_mod = @import("style.zig");
 const geometry = @import("geometry.zig");
 const text_mod = @import("text.zig");
@@ -40,6 +41,12 @@ pub const Cell = struct {
 
     pub fn bytes(self: *const Cell) []const u8 {
         return self.symbol[0..self.len];
+    }
+
+    /// The first codepoint.
+    fn codepoint(self: *const Cell) u21 {
+        const n = std.unicode.utf8ByteSequenceLength(self.symbol[0]) catch return ' ';
+        return std.unicode.utf8Decode(self.symbol[0..n]) catch ' ';
     }
 
     pub fn eql(a: Cell, b: Cell) bool {
@@ -194,6 +201,15 @@ pub const Buffer = struct {
     /// columns and to the buffer bounds. Returns the x position after
     /// the last written cell.
     pub fn setString(self: *Buffer, x: u16, y: u16, str: []const u8, max_width: u16, style: Style) u16 {
+        const end = self.setStored(x, y, str, max_width, style);
+        if (bidi.hasRtl(str)) self.orderLine(x, y, end -| x, null);
+        return end;
+    }
+
+    /// Like `setString`, for a line drawn in several pieces: right-to-left
+    /// text stays in the order it is stored in. Call `orderLine` when the
+    /// line is complete.
+    pub fn setStored(self: *Buffer, x: u16, y: u16, str: []const u8, max_width: u16, style: Style) u16 {
         var cx = x;
         const end: u16 = @intCast(@min(@as(u32, x) + max_width, self.area.right()));
         var it = text_mod.graphemes(str);
@@ -207,6 +223,40 @@ pub const Buffer = struct {
             } else cx += g.width;
         }
         return cx;
+    }
+
+    /// Puts the cells of one line of text in the order in which they are read,
+    /// if any of it runs from right to left. Styles and links move along.
+    /// Without a direction the first letter sets it.
+    pub fn orderLine(self: *Buffer, x: u16, y: u16, width: u16, direction: ?bidi.Direction) void {
+        const row = self.area.intersection(.init(x, y, width, 1));
+        if (row.isEmpty() or row.width > bidi.max_units) return;
+        const cells = self.cells[self.indexOf(row.x, row.y)..][0..row.width];
+        for (cells) |*cell| {
+            if (cell.symbol[0] >= 0xd6 and bidi.isRtl(cell.codepoint())) break;
+        } else if (direction != .rtl) return;
+
+        var line: bidi.Line = .{};
+        var starts: [bidi.max_units]u16 = undefined;
+        for (cells, 0..) |*cell, i| {
+            if (cell.width == 0) continue;
+            starts[line.len] = @intCast(i);
+            _ = line.append(cell.codepoint());
+        }
+        line.resolve(direction);
+        var stored: [bidi.max_units]Cell = undefined;
+        @memcpy(stored[0..cells.len], cells);
+        var at: usize = 0;
+        for (line.order[0..line.len]) |i| {
+            const cell = &stored[starts[i]];
+            cells[at] = cell.*;
+            if (line.levels[i] % 2 == 1) if (bidi.mirrored(line.cps[i])) |other| {
+                var bytes: [4]u8 = undefined;
+                if (std.unicode.utf8Encode(other, &bytes)) |n| cells[at].setSymbol(bytes[0..n]) else |_| {}
+            };
+            if (cell.width == 2) cells[at + 1] = stored[starts[i] + 1];
+            at += @max(cell.width, 1);
+        }
     }
 
     /// Before a cell is overwritten, blanks the other half of a wide glyph
@@ -370,4 +420,22 @@ test "invalid bytes are replaced" {
     defer buf.deinit();
     _ = buf.setString(0, 0, "a\x9bb", 4, .{});
     try std.testing.expectEqualStrings("\u{fffd}", buf.getCell(1, 0).bytes());
+}
+
+test "right-to-left text keeps its styles and wide characters" {
+    var buf = try Buffer.init(std.testing.allocator, Rect.init(0, 0, 10, 1));
+    defer buf.deinit();
+    const bold = Style.default.withBold();
+    var x = buf.setStored(0, 0, "a \u{5d0}", 10, .{});
+    x = buf.setStored(x, 0, "\u{5d1}(", 10, bold);
+    x = buf.setStored(x, 0, "世\u{5d2}", 10, .{});
+    buf.orderLine(0, 0, x, null);
+    // The wide character has a direction of its own, and splits the rest.
+    for ([_][]const u8{ "a", " ", "\u{5d1}", "\u{5d0}", "(", "世", "", "\u{5d2}" }, 0..) |expected, i|
+        try std.testing.expectEqualStrings(expected, buf.getCell(@intCast(i), 0).bytes());
+    try std.testing.expect(buf.getCell(2, 0).style.mods.bold and !buf.getCell(3, 0).style.mods.bold);
+    buf.reset();
+    try std.testing.expectEqual(4, buf.setString(1, 0, "\u{5d0}(\u{5d1}", 9, .{}));
+    for ([_][]const u8{ " ", "\u{5d1}", ")", "\u{5d0}" }, 0..) |expected, i|
+        try std.testing.expectEqualStrings(expected, buf.getCell(@intCast(i), 0).bytes());
 }

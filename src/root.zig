@@ -41,6 +41,7 @@ pub const viewport = @import("viewport.zig");
 pub const Viewport = viewport.Viewport;
 
 // Text measurement and wrapping
+pub const bidi = @import("bidi.zig");
 pub const text = @import("text.zig");
 
 // Styled text

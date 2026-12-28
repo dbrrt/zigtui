@@ -11,6 +11,7 @@
 //! the spans it came from.
 
 const std = @import("std");
+const bidi = @import("bidi.zig");
 const buffer_mod = @import("buffer.zig");
 const geometry = @import("geometry.zig");
 const style_mod = @import("style.zig");
@@ -121,8 +122,7 @@ pub const Content = union(enum) {
         const cut = mark > 0 and mark < area.width;
         const shown = line.truncate(if (cut) area.width - mark else area.width);
         const x = alignedX(line.alignment orelse alignment, area, @min(full, area.width));
-        const end = shown.draw(buf, x, area.y, area.right() - x, base);
-        if (cut) _ = buf.setString(end, area.y, ellipsis, area.right() - end, base);
+        _ = shown.drawWith(buf, x, area.y, area.right() - x, base, if (cut) ellipsis else "");
     }
 
     /// Rows needed at this width when wrapped. At least one.
@@ -143,8 +143,7 @@ pub const Content = union(enum) {
         while (it.next()) |part| : (y += 1) {
             if (y >= area.bottom()) return;
             const x = alignedX(line.alignment orelse alignment, area, part.width());
-            const end = part.draw(buf, x, y, area.right() - x, base);
-            if (it.hyphen) _ = buf.setString(end, y, "-", area.right() - end, base);
+            _ = part.drawWith(buf, x, y, area.right() - x, base, if (it.hyphen) "-" else "");
         }
     }
 };
@@ -245,15 +244,45 @@ pub const Slice = struct {
         return self;
     }
 
+    /// The direction of the paragraph it is part of, or null without letters.
+    pub fn direction(self: Slice) ?bidi.Direction {
+        if (self.spans.len == 0) return null;
+        // Back to the line break before it.
+        var at: Position = .{};
+        var i = @min(self.start.span, self.spans.len - 1);
+        while (true) : (i -= 1) {
+            const before = self.spans[i].text[0..if (i == self.start.span) self.start.byte else self.spans[i].text.len];
+            if (std.mem.lastIndexOfScalar(u8, before, '\n')) |nl| {
+                at = .{ .span = i, .byte = nl + 1 };
+                break;
+            }
+            if (i == 0) break;
+        }
+        for (self.spans[at.span..], at.span..) |span, k| {
+            const rest = span.text[if (k == at.span) at.byte else 0..];
+            const end = std.mem.indexOfScalar(u8, rest, '\n');
+            if (bidi.directionOf(rest[0 .. end orelse rest.len])) |found| return found;
+            if (end != null) return null;
+        }
+        return null;
+    }
+
     pub fn draw(self: Slice, buf: *Buffer, x: u16, y: u16, max_width: u16, base: Style) u16 {
+        return self.drawWith(buf, x, y, max_width, base, "");
+    }
+
+    /// Draws it with a sign after the last character, such as a hyphen.
+    pub fn drawWith(self: Slice, buf: *Buffer, x: u16, y: u16, max_width: u16, base: Style, sign: []const u8) u16 {
         const end = x +| max_width;
         var cx = x;
         var it = self.iterator();
         while (it.next()) |span| {
             const fits = text_mod.truncate(span.text, end - cx);
-            cx = buf.setString(cx, y, fits, end - cx, span.style.over(base));
+            cx = buf.setStored(cx, y, fits, end - cx, span.style.over(base));
             if (fits.len < span.text.len) break;
         }
+        cx = buf.setStored(cx, y, sign, end - cx, base);
+        buf.orderLine(x, y, cx - x, self.direction());
         return cx;
     }
 };
@@ -376,4 +405,19 @@ test "skipping columns of a line" {
     try testing.expectEqual(1, cut.pad);
     try testing.expectEqual(0, line.all().skip(9).rest.width());
     try testing.expectEqual(5, line.all().skip(0).rest.width());
+}
+
+test "a right-to-left paragraph keeps its direction on every row" {
+    // Three Hebrew letters, then English that wraps to a row of its own.
+    const line: Line = .{ .spans = &.{ .{ .text = "one\n\u{5d0}\u{5d1}\u{5d2} " }, .{ .text = "ok!", .style = red } } };
+    var buf = try Buffer.init(testing.allocator, .init(0, 0, 4, 3));
+    defer buf.deinit();
+    (Content{ .line = line }).drawWrapped(buf.area, &buf, .{}, .left);
+    const shown = try @import("testing.zig").dump(testing.allocator, &buf);
+    defer testing.allocator.free(shown);
+    try testing.expectEqualStrings("one\n\u{5d2}\u{5d1}\u{5d0}\n!ok", shown);
+    // The sign for what is cut comes last, which is on the left.
+    (Content{ .text = "\u{5d0}\u{5d1}\u{5d2}\u{5d3}\u{5d4}" }).draw(.init(0, 0, 4, 1), &buf, .{}, .left, "…");
+    try testing.expectEqualStrings("…", buf.getCell(0, 0).bytes());
+    try testing.expectEqualStrings("\u{5d0}", buf.getCell(3, 0).bytes());
 }

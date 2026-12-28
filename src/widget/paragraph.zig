@@ -46,9 +46,11 @@ pub const Paragraph = struct {
             const p = self.paragraph;
             if (p.lines.len == 0) {
                 const line = (if (p.wrap) self.wrapped.next() else self.plain.next()) orelse return null;
-                self.span[0] = .{ .text = line };
+                // All of the text, since the paragraph sets the direction.
+                self.span[0] = .{ .text = p.content };
+                const start = @intFromPtr(line.ptr) - @intFromPtr(p.content.ptr);
                 return .{
-                    .slice = (rich.Line{ .spans = &self.span }).all(),
+                    .slice = .{ .spans = &self.span, .start = .{ .byte = start }, .end = .{ .byte = start + line.len } },
                     .alignment = p.alignment,
                     .hyphen = p.wrap and self.wrapped.hyphen,
                 };
@@ -104,9 +106,9 @@ pub const Paragraph = struct {
         const room = area.right() - x;
         const mark = text.width(self.ellipsis);
         const cut = w > area.width and mark > 0 and mark < room;
-        const end = skipped.rest.draw(buf, x, area.y, if (cut) room - mark else room, self.style);
-        const sign = if (row.hyphen) "-" else if (cut) self.ellipsis else return;
-        _ = buf.setString(end, area.y, sign, area.right() - end, self.style);
+        const shown = if (cut) skipped.rest.truncate(room - mark) else skipped.rest;
+        const sign = if (row.hyphen) "-" else if (cut) self.ellipsis else "";
+        _ = shown.drawWith(buf, x, area.y, room, self.style, sign);
     }
 
     /// How many lines this paragraph needs at the given width. Useful
