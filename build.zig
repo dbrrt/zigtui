@@ -170,6 +170,27 @@ pub fn build(b: *std.Build) void {
     const install_docs = b.addInstallDirectory(.{ .source_dir = library.getEmittedDocs(), .install_dir = .prefix, .install_subdir = "docs" });
     b.step("docs", "Write the reference of the whole library to zig-out/docs").dependOn(&install_docs.step);
 
+    // The catalog and that reference together, for GitHub Pages.
+    const site = b.addExecutable(.{
+        .name = "site",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tools/site.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{.{ .name = "samples", .module = samples }},
+        }),
+    });
+    const run_site = b.addRunArtifact(site);
+    run_site.setCwd(b.path("."));
+    run_site.has_side_effects = true;
+    run_site.addArg(b.getInstallPath(.prefix, "site"));
+    run_site.addDirectoryArg(library.getEmittedDocs());
+    b.step("site", "Write the website to zig-out/site").dependOn(&run_site.step);
+    const site_test = b.addRunArtifact(b.addTest(.{ .root_module = site.root_module }));
+    site_test.setCwd(b.path("."));
+    site_test.has_side_effects = true;
+    test_step.dependOn(&site_test.step);
+
     // Optimized whatever the build is, or the times say little. The fast
     // mode takes a minute to compile, and gives nearly the same times.
     const fast = b.createModule(.{ .root_source_file = b.path("src/root.zig"), .target = target, .optimize = .ReleaseSmall });

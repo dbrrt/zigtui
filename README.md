@@ -92,4 +92,4 @@ Clone the repository and run `zig build run` to browse every widget.
 
 ## Learn more
 
-[Widgets](docs/WIDGETS.md) · [Guide](docs/GUIDE.md) · [Roadmap](docs/ROADMAP.md) · [Known gaps](docs/GAPS.md)
+[Website](https://dbrrt.github.io/zigtui/) · [Widgets](docs/WIDGETS.md) · [Guide](docs/GUIDE.md) · [Roadmap](docs/ROADMAP.md) · [Known gaps](docs/GAPS.md)

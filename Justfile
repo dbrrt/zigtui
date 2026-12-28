@@ -18,6 +18,11 @@ screenshots:
 reference:
     zig build reference
 
+# Build the website and serve it on http://localhost:8000
+site:
+    zig build site
+    python3 -m http.server --bind 127.0.0.1 --directory zig-out/site 8000
+
 # Run the test suite
 test:
     zig build test --summary all
