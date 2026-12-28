@@ -68,12 +68,12 @@ pub const Pager = struct {
     }
 
     /// Goes to the next row with a match, or the previous one.
-    pub fn findNext(self: *Pager, direction: enum { forward, back }, area: Rect) void {
+    pub fn find(self: *Pager, direction: enum { next, previous }, area: Rect) void {
         if (self.search.len == 0) return;
         const width = body(area).width;
         const text_page = self.page();
         var found: ?usize = null;
-        if (direction == .forward) {
+        if (direction == .next) {
             found = text_page.findMatch(width, self.scroll + 1);
         } else {
             var from: usize = 0;
@@ -102,7 +102,7 @@ pub const Pager = struct {
                     self.pending = .none;
                     // A match on the first row counts as well.
                     const at_top = if (self.page().findMatch(body(area).width, self.scroll)) |row| row == self.scroll else false;
-                    if (at_top) self.not_found = false else self.findNext(.forward, area);
+                    if (at_top) self.not_found = false else self.find(.next, area);
                 } else if (key.is(.escape)) {
                     self.pending = .none;
                     self.search.clear();
@@ -149,11 +149,11 @@ pub const Pager = struct {
                 return true;
             },
             'n' => {
-                self.findNext(.forward, area);
+                self.find(.next, area);
                 return true;
             },
             'N' => {
-                self.findNext(.back, area);
+                self.find(.previous, area);
                 return true;
             },
             'm' => {

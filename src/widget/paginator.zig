@@ -23,7 +23,7 @@ pub const Paginator = struct {
     page: usize = 0,
     /// A page number being typed. Enter goes there.
     typed: usize = 0,
-    focused: bool = false,
+    focused: bool = true,
     /// Write which items these are, after the pages.
     show_range: bool = true,
     style: Style = .{},

@@ -69,7 +69,7 @@ pub const Timeline = struct {
     }
 
     /// Rows needed at this width.
-    pub fn height(self: *const Timeline, width: u16) usize {
+    pub fn lineCount(self: *const Timeline, width: u16) usize {
         const all = self.rows(width);
         var n: usize = 0;
         for (0..self.events.len) |i| n += all.heightOf(i);
@@ -131,7 +131,7 @@ test "events with details of different heights" {
         \\ 9:30 ✓ Paid
         \\      ● Closed
     );
-    try testing.expectEqual(5, line.height(20));
+    try testing.expectEqual(5, line.lineCount(20));
     const area: Rect = .init(0, 0, 20, 2);
     try testing.expect(line.handleKey(.{ .code = .end }, area));
     try expectRender(testing.allocator, 20, 2, line, " 9:30 ✓ Paid\n      ● Closed");

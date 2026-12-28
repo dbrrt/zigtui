@@ -2,6 +2,7 @@
 
 const std = @import("std");
 const buffer_mod = @import("../buffer.zig");
+const rich = @import("../rich.zig");
 const geometry = @import("../geometry.zig");
 const style_mod = @import("../style.zig");
 const text = @import("../text.zig");
@@ -22,15 +23,15 @@ pub const KeyHints = struct {
     description_style: Style = Style.default.withDim(),
     separator: []const u8 = " · ",
     /// Between a key and its description.
-    gap: []const u8 = " ",
-    alignment: enum { left, center, right } = .left,
+    key_separator: []const u8 = " ",
+    alignment: rich.Alignment = .left,
 
     /// Total columns needed to render every hint.
     pub fn width(self: KeyHints) u16 {
         var w: u16 = 0;
         for (self.hints, 0..) |hint, i| {
             if (i > 0) w += text.width(self.separator);
-            w += text.width(hint.key) + text.width(self.gap) + text.width(hint.description);
+            w += text.width(hint.key) + text.width(self.key_separator) + text.width(hint.description);
         }
         return w;
     }
@@ -52,13 +53,13 @@ pub const KeyHints = struct {
             // count the separator, so a dropped hint leaves no dangling
             // separator behind it.
             const sep_width = if (i > 0) text.width(self.separator) else 0;
-            const needed = sep_width + text.width(hint.key) + text.width(self.gap) +
+            const needed = sep_width + text.width(hint.key) + text.width(self.key_separator) +
                 text.width(hint.description);
             if (x + needed > area.right()) break;
 
             if (i > 0) x = buf.setString(x, area.y, self.separator, area.right() -| x, self.style);
             x = buf.setString(x, area.y, hint.key, area.right() -| x, self.key_style);
-            x = buf.setString(x, area.y, self.gap, area.right() -| x, self.style);
+            x = buf.setString(x, area.y, self.key_separator, area.right() -| x, self.style);
             x = buf.setString(x, area.y, hint.description, area.right() -| x, self.description_style);
         }
     }

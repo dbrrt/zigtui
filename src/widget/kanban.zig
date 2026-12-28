@@ -142,7 +142,7 @@ pub const Kanban = struct {
         } else if (card) |i| {
             if (column != self.column or to < self.countIn(column) or code == .end) self.moveCard(i, column, to);
         }
-        self.scroll(area);
+        self.scrollToSelected(area);
         return true;
     }
 
@@ -158,7 +158,7 @@ pub const Kanban = struct {
     }
 
     /// Scrolls so that the current card is visible.
-    pub fn scroll(self: *Kanban, area: Rect) void {
+    pub fn scrollToSelected(self: *Kanban, area: Rect) void {
         const card = self.current() orelse return;
         const place = self.placeOf(card);
         const offset = &self.offsets[self.column];

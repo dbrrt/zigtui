@@ -24,7 +24,7 @@ pub const Alert = struct {
     level: Level = .info,
     /// Whether it can be dismissed. `open` is then false.
     dismissible: bool = false,
-    open: bool = true,
+    is_open: bool = true,
     focused: bool = false,
     borders: BorderSet = .rounded,
     /// Drawn over the color of the level.
@@ -37,7 +37,7 @@ pub const Alert = struct {
 
     /// Rows it needs at this width. None once dismissed.
     pub fn height(self: Alert, width: u16) u16 {
-        if (!self.open) return 0;
+        if (!self.is_open) return 0;
         const body = if (self.message.width() == 0) 0 else self.message.wrappedHeight(width -| (left + 2));
         return @max(1, body +| @intFromBool(self.title.len > 0)) +| 2;
     }
@@ -45,23 +45,23 @@ pub const Alert = struct {
     /// Escape, or Enter, dismisses it while focused. Returns whether the key
     /// was consumed.
     pub fn handleKey(self: *Alert, key: Key) bool {
-        if (!self.open or !self.focused or !self.dismissible) return false;
+        if (!self.is_open or !self.focused or !self.dismissible) return false;
         if (!key.is(.escape) and !key.is(.enter)) return false;
-        self.open = false;
+        self.is_open = false;
         return true;
     }
 
     /// A left press on the × dismisses it. Returns whether the event was
     /// consumed.
     pub fn handleMouse(self: *Alert, event: MouseEvent, area: Rect) bool {
-        if (!self.open or !self.dismissible or !event.isLeft(.press) or area.width < 5) return false;
+        if (!self.is_open or !self.dismissible or !event.isLeft(.press) or area.width < 5) return false;
         if (event.row != area.y or event.col != area.right() - 3) return false;
-        self.open = false;
+        self.is_open = false;
         return true;
     }
 
     pub fn render(self: Alert, area: Rect, buf: *Buffer) void {
-        if (!self.open or area.isEmpty()) return;
+        if (!self.is_open or area.isEmpty()) return;
         const color = Style.default.withFg(self.level.color());
         var line = self.border_style.over(color);
         if (self.focused) line = line.withBold();
@@ -94,13 +94,13 @@ test "an alert wraps and can be dismissed" {
     try testing.expect(!alert.handleMouse(.{ .col = 3, .row = 0, .button = .left, .action = .press }, area));
     try testing.expect(alert.handleMouse(.{ .col = 12, .row = 0, .button = .left, .action = .press }, area));
     try testing.expectEqual(0, alert.height(15));
-    alert.open = true;
+    alert.is_open = true;
     try testing.expect(alert.handleKey(.{ .code = .escape }));
     try testing.expect(!alert.handleKey(.{ .code = .escape }));
     for (0..8) |w| for (0..4) |h| {
         var buf = try Buffer.init(testing.allocator, .init(0, 0, @intCast(w), @intCast(h)));
         defer buf.deinit();
-        alert.open = true;
+        alert.is_open = true;
         alert.render(buf.area, &buf);
         _ = alert.height(@intCast(w));
     };

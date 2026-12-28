@@ -37,7 +37,7 @@ pub const BarChart = struct {
     max: ?i64 = null,
     /// Value at the other end. Defaults to the smallest bar below zero.
     min: ?i64 = null,
-    direction: enum { horizontal, vertical } = .horizontal,
+    direction: geometry.Direction = .horizontal,
     /// Draw parts next to each other or end to end.
     parts: enum { grouped, stacked } = .grouped,
     /// Thickness of each bar: columns when vertical, rows when horizontal.

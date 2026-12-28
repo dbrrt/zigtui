@@ -37,7 +37,7 @@
 Needs Zig 0.16.0.
 
 ```bash
-zig fetch --save git+https://github.com/dbrrt/zigtui.git
+zig fetch --save git+https://github.com/dbrrt/zigtui.git#v1.0.0
 ```
 
 ```zig

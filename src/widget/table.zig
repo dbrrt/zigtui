@@ -99,7 +99,7 @@ pub const Table = struct {
     footer_style: Style = Style.default.withBold(),
     selected_style: Style = Style.default.withReverse(),
     /// Blank columns between adjacent cells.
-    column_spacing: u16 = 1,
+    column_gap: u16 = 1,
     /// Marks a cell that was cut.
     ellipsis: []const u8 = "",
 
@@ -196,7 +196,7 @@ pub const Table = struct {
         var out: Layout = .{};
         if (n == 0) return out;
 
-        const gaps = @as(u32, self.column_spacing) * (n - 1);
+        const gaps = @as(u32, self.column_gap) * (n - 1);
         const available = area.width -| std.math.lossyCast(u16, gaps);
         var sizes: [max_columns]u16 = undefined;
         if (self.sideways) {
@@ -215,7 +215,7 @@ pub const Table = struct {
             if (x >= area.right()) break;
             out.slots[out.len] = .{ .column = i, .x = x, .width = @min(size, area.right() - x), .whole = size <= area.right() - x };
             out.len += 1;
-            x = x +| size +| self.column_spacing;
+            x = x +| size +| self.column_gap;
         }
         return out;
     }
@@ -432,7 +432,7 @@ pub const Table = struct {
                     self.sort = .{ .column = slot.column, .descending = again and !self.sort.?.descending };
                     return true;
                 }
-                if (event.col >= slot.x + slot.width and event.col < slot.x + slot.width + self.column_spacing and
+                if (event.col >= slot.x + slot.width and event.col < slot.x + slot.width + self.column_gap and
                     slot.column < self.resized.len)
                 {
                     self.dragging = slot.column;
@@ -553,7 +553,7 @@ test "explicit column widths are honored" {
         .header = &.{ "a", "b" },
         .rows = &.{&.{ "xxx", "yyy" }},
         .widths = &.{ .{ .length = 5 }, .fill },
-        .column_spacing = 1,
+        .column_gap = 1,
     };
     table.render(buf.area, &buf);
 

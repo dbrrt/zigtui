@@ -28,7 +28,7 @@ pub const Toast = struct {
     len: usize = 0,
     corner: enum { top_left, top_right, bottom_left, bottom_right } = .bottom_right,
     /// How long a message stays, 0 for until it is dismissed.
-    duration_ms: u32 = 4000,
+    duration_ms: u64 = 4000,
     max_width: u16 = 40,
     style: Style = .{},
 
@@ -40,7 +40,7 @@ pub const Toast = struct {
     pub const Item = struct {
         level: Level,
         /// Milliseconds it has left, or null for no limit.
-        left_ms: ?u32,
+        left_ms: ?u64,
         bytes: [max_message]u8,
         len: usize,
 
@@ -50,7 +50,7 @@ pub const Toast = struct {
     };
 
     pub fn push(self: *Toast, level: Level, message: []const u8) void {
-        if (self.len == max_items) self.dismiss(0);
+        if (self.len == max_items) self.remove(0);
         const kept = if (message.len > max_message) message[0..text.prevBoundary(message, max_message + 1)] else message;
         const item = &self.items[self.len];
         item.* = .{ .level = level, .left_ms = if (self.duration_ms > 0) self.duration_ms else null, .bytes = undefined, .len = kept.len };
@@ -59,7 +59,7 @@ pub const Toast = struct {
     }
 
     /// Takes away the message at `index`, the oldest being 0.
-    pub fn dismiss(self: *Toast, index: usize) void {
+    pub fn remove(self: *Toast, index: usize) void {
         if (index >= self.len) return;
         std.mem.copyForwards(Item, self.items[index .. self.len - 1], self.items[index + 1 .. self.len]);
         self.len -= 1;
@@ -67,14 +67,14 @@ pub const Toast = struct {
 
     /// Lets time pass, and drops the messages whose time is up. Returns
     /// whether there are any left.
-    pub fn advance(self: *Toast, elapsed_ms: u32) bool {
+    pub fn advance(self: *Toast, elapsed_ms: u64) bool {
         var i: usize = 0;
         while (i < self.len) {
             const left = if (self.items[i].left_ms) |*ms| blk: {
                 ms.* -|= elapsed_ms;
                 break :blk ms.*;
             } else 1;
-            if (left == 0) self.dismiss(i) else i += 1;
+            if (left == 0) self.remove(i) else i += 1;
         }
         return self.len > 0;
     }
@@ -110,7 +110,7 @@ pub const Toast = struct {
         if (!event.isLeft(.press)) return false;
         for (0..self.len) |i| {
             if (!self.itemArea(i, screen).contains(event.position())) continue;
-            self.dismiss(i);
+            self.remove(i);
             return true;
         }
         return false;

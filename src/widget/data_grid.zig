@@ -43,7 +43,7 @@ pub const DataGrid = struct {
     editing: bool = false,
     /// What was wrong with the last text.
     error_message: ?[]const u8 = null,
-    focused: bool = true,
+    focused: bool = false,
     input_style: Style = Style.default.withUnderline(),
     changed_style: Style = Style.default.withFg(.yellow),
     error_style: Style = Style.default.withFg(.red),
@@ -220,6 +220,7 @@ test "cells are edited, checked and marked" {
     var grid: DataGrid = .{
         .table = .{ .header = &.{ "dish", "n" }, .source = .{ .context = &sample, .count = 3, .cellAt = Sample.cellAt }, .selected = 0, .selected_column = 1 },
         .input = &input,
+        .focused = true,
         .context = &sample,
         .commit = Sample.commit,
         .isChanged = Sample.isChanged,

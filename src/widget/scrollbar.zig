@@ -16,7 +16,7 @@ pub const Scrollbar = struct {
     total: usize,
     /// Index of the first visible item.
     offset: usize = 0,
-    orientation: enum { vertical, horizontal } = .vertical,
+    direction: geometry.Direction = .vertical,
     track_symbol: []const u8 = "│",
     thumb_symbol: []const u8 = "█",
     style: Style = Style.default.withDim(),
@@ -33,16 +33,16 @@ pub const Scrollbar = struct {
 
     /// The part of the bar between the arrows.
     fn track(self: Scrollbar, area: Rect) Rect {
-        const len = if (self.orientation == .vertical) area.height else area.width;
+        const len = if (self.direction == .vertical) area.height else area.width;
         if (!self.arrows or len < 3) return area;
-        return switch (self.orientation) {
+        return switch (self.direction) {
             .vertical => .init(area.x, area.y + 1, area.width, area.height - 2),
             .horizontal => .init(area.x + 1, area.y, area.width - 2, area.height),
         };
     }
 
     fn page(self: Scrollbar, area: Rect) u16 {
-        return self.visible orelse if (self.orientation == .vertical) area.height else area.width;
+        return self.visible orelse if (self.direction == .vertical) area.height else area.width;
     }
 
     pub fn render(self: Scrollbar, area: Rect, buf: *Buffer) void {
@@ -52,22 +52,22 @@ pub const Scrollbar = struct {
 
         const bar = self.track(area);
         if (bar.y != area.y or bar.x != area.x) {
-            const ends: [2][]const u8 = if (self.orientation == .vertical) .{ "▲", "▼" } else .{ "◀", "▶" };
+            const ends: [2][]const u8 = if (self.direction == .vertical) .{ "▲", "▼" } else .{ "◀", "▶" };
             _ = buf.setCell(area.x, area.y, ends[0], self.style);
-            const last: geometry.Position = if (self.orientation == .vertical)
+            const last: geometry.Position = if (self.direction == .vertical)
                 .{ .x = area.x, .y = area.bottom() - 1 }
             else
                 .{ .x = area.right() - 1, .y = area.y };
             _ = buf.setCell(last.x, last.y, ends[1], self.style);
         }
-        const track_len = if (self.orientation == .vertical) bar.height else bar.width;
+        const track_len = if (self.direction == .vertical) bar.height else bar.width;
 
         // Content that fits needs no scrollbar.
         if (self.total <= shown) {
             self.paint(bar, 0, track_len, buf);
             return;
         }
-        if (self.smooth and self.orientation == .vertical) return self.paintSmooth(bar, shown, buf);
+        if (self.smooth and self.direction == .vertical) return self.paintSmooth(bar, shown, buf);
 
         // Thumb size is proportional to the visible fraction, at least 1.
         const thumb_len: u16 = @max(1, @as(u16, @intCast(
@@ -125,7 +125,7 @@ pub const Scrollbar = struct {
         } else if (!event.isLeft(.drag)) return false;
 
         const bar = self.track(area);
-        const track_len, const at = switch (self.orientation) {
+        const track_len, const at = switch (self.direction) {
             .vertical => .{ bar.height, event.row -| bar.y },
             .horizontal => .{ bar.width, event.col -| bar.x },
         };
@@ -145,7 +145,7 @@ pub const Scrollbar = struct {
     }
 
     fn paint(self: Scrollbar, area: Rect, thumb_start: u16, thumb_len: u16, buf: *Buffer) void {
-        const track_len = switch (self.orientation) {
+        const track_len = switch (self.direction) {
             .vertical => area.height,
             .horizontal => area.width,
         };
@@ -154,7 +154,7 @@ pub const Scrollbar = struct {
             const on_thumb = i >= thumb_start and i < thumb_start + thumb_len;
             const symbol = if (on_thumb) self.thumb_symbol else self.track_symbol;
             const st = if (on_thumb) self.thumb_style else self.style;
-            switch (self.orientation) {
+            switch (self.direction) {
                 .vertical => _ = buf.setCell(area.x, area.y + i, symbol, st),
                 .horizontal => _ = buf.setCell(area.x + i, area.y, symbol, st),
             }

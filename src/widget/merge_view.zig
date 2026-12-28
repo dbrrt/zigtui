@@ -131,7 +131,7 @@ pub const MergeView = struct {
     }
 
     /// Scrolls to the current conflict, with a little of what is above it.
-    pub fn reveal(self: *MergeView, area: Rect) void {
+    pub fn scrollToCurrent(self: *MergeView, area: Rect) void {
         self.offset = @min(self.rowOf(self.current) -| 2, self.view(area).maxOffset());
     }
 
@@ -145,7 +145,7 @@ pub const MergeView = struct {
             const chosen: MergeChoice = switch (key.code.char) {
                 'n', 'p' => |c| {
                     if (c == 'n') self.current = @min(self.current + 1, n -| 1) else self.current -|= 1;
-                    self.reveal(area);
+                    self.scrollToCurrent(area);
                     return true;
                 },
                 'o' => .ours,

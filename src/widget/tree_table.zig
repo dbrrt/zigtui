@@ -31,7 +31,7 @@ pub const TreeTable = struct {
     cellAt: *const fn (context: *const anyopaque, node: *const TreeNode, column: usize, scratch: []u8) Content,
     focused: bool = true,
     header_style: Style = Style.default.withBold(),
-    column_spacing: u16 = 1,
+    column_gap: u16 = 1,
 
     fn table(self: *const TreeTable) Table {
         return .{
@@ -42,7 +42,7 @@ pub const TreeTable = struct {
             .style = self.tree.style,
             .selected_style = self.tree.selected_style,
             .header_style = self.header_style,
-            .column_spacing = self.column_spacing,
+            .column_gap = self.column_gap,
             .ellipsis = "…",
         };
     }

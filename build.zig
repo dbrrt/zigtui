@@ -146,6 +146,30 @@ pub fn build(b: *std.Build) void {
     const shots_step = b.step("screenshots", "Dump widget frames as JSON");
     shots_step.dependOn(&shots_cmd.step);
 
+    // One page per widget in docs/reference.
+    const reference = b.addExecutable(.{
+        .name = "reference",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tools/reference.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{.{ .name = "samples", .module = samples }},
+        }),
+    });
+    const run_reference = b.addRunArtifact(reference);
+    run_reference.setCwd(b.path("."));
+    run_reference.has_side_effects = true;
+    b.step("reference", "Write docs/reference").dependOn(&run_reference.step);
+    const reference_test = b.addRunArtifact(b.addTest(.{ .root_module = reference.root_module }));
+    reference_test.setCwd(b.path("."));
+    reference_test.has_side_effects = true;
+    test_step.dependOn(&reference_test.step);
+
+    // Everything else, as a website made by the compiler.
+    const library = b.addLibrary(.{ .name = "zui", .root_module = mod });
+    const install_docs = b.addInstallDirectory(.{ .source_dir = library.getEmittedDocs(), .install_dir = .prefix, .install_subdir = "docs" });
+    b.step("docs", "Write the reference of the whole library to zig-out/docs").dependOn(&install_docs.step);
+
     // Optimized whatever the build is, or the times say little. The fast
     // mode takes a minute to compile, and gives nearly the same times.
     const fast = b.createModule(.{ .root_source_file = b.path("src/root.zig"), .target = target, .optimize = .ReleaseSmall });

@@ -37,7 +37,7 @@ pub const PathInput = struct {
     len: usize = 0,
     /// There were more names than fit.
     truncated: bool = false,
-    open: bool = false,
+    is_open: bool = false,
     highlight: ?usize = null,
     offset: usize = 0,
     focused: bool = false,
@@ -120,7 +120,7 @@ pub const PathInput = struct {
         try self.put(self.nameAt(i), folder);
         self.refresh(io);
         // A folder can be gone into further.
-        self.open = folder and self.len > 0;
+        self.is_open = folder and self.len > 0;
     }
 
     /// What all names start with.
@@ -142,7 +142,7 @@ pub const PathInput = struct {
     pub fn handleKey(self: *PathInput, key: Key, io: std.Io) !bool {
         if (!self.focused) return false;
         const tab = key.is(.tab) and !key.mods.shift;
-        if (tab and !self.open) {
+        if (tab and !self.is_open) {
             self.refresh(io);
             if (self.len == 0) return false;
             const typed = self.input.text().len - lastPart(self.input.text());
@@ -155,12 +155,12 @@ pub const PathInput = struct {
                 try self.put(self.common(), false);
                 self.refresh(io);
             }
-            self.open = true;
+            self.is_open = true;
             return true;
         }
-        if (self.open) {
+        if (self.is_open) {
             if (key.is(.escape)) {
-                self.open = false;
+                self.is_open = false;
                 return true;
             }
             if (self.len > 0 and (key.is(.down) or key.is(.up) or tab)) {
@@ -180,7 +180,7 @@ pub const PathInput = struct {
         const consumed = try self.input.handleKey(key);
         if (std.hash.Wyhash.hash(0, self.input.text()) != before) {
             self.refresh(io);
-            self.open = self.open and self.len > 0;
+            self.is_open = self.is_open and self.len > 0;
         }
         return consumed;
     }
@@ -192,7 +192,7 @@ pub const PathInput = struct {
     /// A press on a name takes it, and one elsewhere closes the list.
     /// Returns whether the event was consumed.
     pub fn handleMouse(self: *PathInput, event: MouseEvent, io: std.Io, field: Rect, popup: Rect) !bool {
-        if (self.open and popup.contains(event.position())) {
+        if (self.is_open and popup.contains(event.position())) {
             const inner = (Block{ .borders = self.borders }).innerArea(popup);
             var window = self.view();
             window.height = inner.height;
@@ -204,8 +204,8 @@ pub const PathInput = struct {
             return true;
         }
         if (self.input.handleMouse(event, field)) return true;
-        if (!self.open or event.action != .press) return false;
-        self.open = false;
+        if (!self.is_open or event.action != .press) return false;
+        self.is_open = false;
         return true;
     }
 
@@ -222,13 +222,13 @@ pub const PathInput = struct {
 
     /// Where the list goes. Empty when it is closed.
     pub fn popupArea(self: *const PathInput, field: Rect, screen: Rect) Rect {
-        if (!self.open or self.len == 0) return .{};
+        if (!self.is_open or self.len == 0) return .{};
         return placeBeside(field, screen, .{ .width = field.width, .height = self.view().height + 2 }, .below, .left);
     }
 
     /// Draws the list. Call it after the rest of the frame.
     pub fn renderPopup(self: *const PathInput, area: Rect, buf: *Buffer) void {
-        if (!self.open or area.isEmpty()) return;
+        if (!self.is_open or area.isEmpty()) return;
         buf.fill(area, " ", self.popup_style);
         const frame: Block = .{ .borders = self.borders, .style = self.popup_style };
         frame.render(area, buf);
@@ -265,11 +265,11 @@ test "a path completes step by step" {
     try testing.expect(try path.handleKey(tab, io));
     try testing.expectEqualStrings("recipes" ++ sep, input.text());
     try testing.expectEqual(3, path.len);
-    path.open = false;
+    path.is_open = false;
     _ = try path.handleKey(.{ .code = .{ .char = 'r' } }, io);
     _ = try path.handleKey(tab, io);
     try testing.expectEqualStrings("recipes" ++ sep ++ "ramen", input.text());
-    try testing.expect(path.open);
+    try testing.expect(path.is_open);
     const field: Rect = .init(0, 0, 24, 1);
     const popup = path.popupArea(field, .init(0, 0, 24, 9));
     try testing.expectEqual(Rect.init(0, 1, 24, 4), popup);

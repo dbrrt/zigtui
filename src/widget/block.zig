@@ -154,7 +154,7 @@ pub const Block = struct {
     sides: Sides = .all,
     style: Style = .{},
     title_style: Style = .{},
-    title_alignment: enum { left, center, right } = .left,
+    title_alignment: rich.Alignment = .left,
     /// More titles, on the top or bottom edge.
     titles: []const Title = &.{},
     /// Blank cells between the border and the content.

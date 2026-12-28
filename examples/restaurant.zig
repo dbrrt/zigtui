@@ -184,12 +184,12 @@ const Model = struct {
         // Ctrl-N / Ctrl-P switch tabs from anywhere. The Form tab needs
         // this because Tab is spoken for there — it moves between fields.
         if (key.matches('n', .{ .ctrl = true })) {
-            self.tabs.next();
+            self.tabs.selectNext();
             self.input.focused = self.currentTab() == .order;
             return .none;
         }
         if (key.matches('p', .{ .ctrl = true })) {
-            self.tabs.previous();
+            self.tabs.selectPrevious();
             self.input.focused = self.currentTab() == .order;
             return .none;
         }
@@ -210,7 +210,7 @@ const Model = struct {
         }
 
         if (key.is(.tab)) {
-            if (key.mods.shift) self.tabs.previous() else self.tabs.next();
+            if (key.mods.shift) self.tabs.selectPrevious() else self.tabs.selectNext();
             self.input.focused = self.currentTab() == .order;
             return .none;
         }
@@ -274,7 +274,7 @@ const Model = struct {
 
     fn onFormMouse(self: *Model, mouse: zui.MouseEvent) bool {
         // An open dropdown gets everything first.
-        if (self.table_select.open) return self.table_select.handleMouse(
+        if (self.table_select.is_open) return self.table_select.handleMouse(
             mouse,
             self.select_area,
             self.table_select.popupArea(self.select_area, self.screen),
@@ -368,9 +368,9 @@ const Model = struct {
         self.name.clear();
         self.password.clear();
         self.table_select.selected = null;
-        self.table_select.open = false;
-        self.guests.set(2);
-        self.tip.set(10);
+        self.table_select.is_open = false;
+        self.guests.setValue(2);
+        self.tip.setValue(10);
         self.seating.selected = 0;
         self.newsletter.on = false;
         self.name_error = null;
@@ -426,7 +426,7 @@ const Model = struct {
         self.hints().render(rows[3], buf);
 
         // The dropdown floats over the form but under the dialog.
-        if (self.currentTab() == .form and self.table_select.open) {
+        if (self.currentTab() == .form and self.table_select.is_open) {
             self.table_select.renderPopup(
                 self.table_select.popupArea(self.select_area, frame.area),
                 buf,
@@ -755,7 +755,7 @@ fn screenshot(allocator: std.mem.Allocator, io: std.Io, tab_name: []const u8) !v
         model.tabs.selected = @intFromEnum(Tab.form);
         model.focus.set(.table);
         model.syncFormFocus();
-        model.table_select.openPopup();
+        model.table_select.open();
     } else {
         model.tabs.selected = @intFromEnum(tabByName(tab_name));
     }
@@ -1144,12 +1144,12 @@ test "the dropdown opens, picks a table and closes" {
     try h.expectVisible("choose...");
 
     try h.send("\r"); // open
-    try testing.expect(model.table_select.open);
+    try testing.expect(model.table_select.is_open);
     try h.expectVisible("Terrace"); // an option only visible while open
 
     _ = h.press(.down);
     try h.send("\r"); // commit
-    try testing.expect(!model.table_select.open);
+    try testing.expect(!model.table_select.is_open);
     try testing.expectEqualStrings("Terrace", model.table_select.value().?);
     try h.expectNotVisible("Chef's counter");
 }
@@ -1202,7 +1202,7 @@ test "reset clears the form and returns focus to the first field" {
 
     model.tabs.selected = @intFromEnum(Tab.form);
     try h.send("Ada\tpw");
-    model.guests.set(9);
+    model.guests.setValue(9);
     model.newsletter.on = true;
 
     model.focus.set(.reset);
@@ -1273,7 +1273,7 @@ test "the form works with the mouse and takes a paste" {
     click.at(&h, &model, .newsletter, 0);
     try testing.expect(model.newsletter.on);
     click.at(&h, &model, .table, 0);
-    try testing.expect(model.table_select.open);
+    try testing.expect(model.table_select.is_open);
     _ = h.click(model.select_area.x + 2, model.select_area.y + 3);
     try testing.expectEqual(1, model.table_select.selected);
     click.at(&h, &model, .submit, 1);

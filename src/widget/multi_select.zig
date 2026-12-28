@@ -70,13 +70,13 @@ pub const MultiSelect = struct {
 
     /// Checks or unchecks an option. Does nothing when `max_checked` are
     /// checked already.
-    pub fn toggleAt(self: *MultiSelect, i: usize) void {
+    pub fn toggle(self: *MultiSelect, i: usize) void {
         if (i < self.checked.len) self.setAt(i, !self.checked[i]);
         self.anchor = i;
     }
 
     pub fn toggleCursor(self: *MultiSelect) void {
-        if (self.shows(self.cursor)) self.toggleAt(self.cursor);
+        if (self.shows(self.cursor)) self.toggle(self.cursor);
     }
 
     /// Checks or unchecks all options that match the filter.
@@ -188,7 +188,7 @@ pub const MultiSelect = struct {
         const row = view.rowAt(list, event.position()) orelse return false;
         const option = self.shownAt(row) orelse return false;
         self.cursor = option;
-        if (event.mods.shift) self.setRange(option) else self.toggleAt(option);
+        if (event.mods.shift) self.setRange(option) else self.toggle(option);
         return true;
     }
 
@@ -341,7 +341,7 @@ test "ranges and limits" {
     _ = list.handleMouse(press, area);
     // Only four fit.
     try testing.expectEqualSlices(bool, &.{ true, true, true, true, false, false }, &flags);
-    list.toggleAt(5);
+    list.toggle(5);
     try testing.expect(!flags[5]);
     list.setAll(false);
     try testing.expectEqual(0, list.countChecked());

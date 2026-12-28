@@ -22,6 +22,20 @@ pub fn source(sample: Sample) []const u8 {
     return code[start .. end + 3];
 }
 
+/// The name of a widget as its files in `docs/` have it.
+pub fn snakeCase(name: []const u8, out: []u8) []const u8 {
+    var n: usize = 0;
+    for (name, 0..) |c, i| {
+        if (i > 0 and std.ascii.isUpper(c)) {
+            out[n] = '_';
+            n += 1;
+        }
+        out[n] = std.ascii.toLower(c);
+        n += 1;
+    }
+    return out[0..n];
+}
+
 /// Every sample, in the order of the gallery.
 pub const all: []const Sample = &.{
     .{ .name = "Block", .size = .{ .width = 22, .height = 5 }, .draw = drawBlock },
@@ -289,7 +303,7 @@ fn drawSelect(s: *Stage) !void {
         .searchable = true,
         .groups = &.{ "Quiet", "Quiet", "Lively", "Lively" },
     });
-    if (s.first) select.openPopup();
+    if (s.first) select.open();
     const field = s.at(0, 0, 22, 1);
     try s.show(select, field);
     select.renderPopup(select.popupArea(field, s.area), s.buf);
@@ -581,7 +595,7 @@ fn drawDivider(s: *Stage) !void {
 fn drawDrawer(s: *Stage) !void {
     try s.widget(zui.Paragraph{ .content = "Menu\nRamen\nPasta\nTacos\nSushi\nPho" });
     try s.widget(zui.Clear{ .dim = true });
-    const drawer = try s.keep(@as(zui.Drawer, .{ .open = true, .edge = .right, .size = .{ .length = 14 }, .title = " Cart" }));
+    const drawer = try s.keep(@as(zui.Drawer, .{ .is_open = true, .edge = .right, .size = .{ .length = 14 }, .title = " Cart" }));
     const panel = drawer.place(s.area);
     try s.show(drawer, panel);
     _ = try s.on(drawer.bodyArea(panel), zui.Paragraph{ .content = " 2 Ramen\n 1 Tea" });
@@ -774,7 +788,7 @@ fn drawComboBox(s: *Stage) !void {
     const input = try s.once(@as(zui.TextInput, .init(s.arena)));
     if (s.first) try input.setText("pa");
     const field = s.at(0, 0, 24, 1);
-    const combo = try s.keep(@as(zui.ComboBox, .{ .input = input, .options = &.{ "Ramen", "Pasta", "Tacos", "Pad thai" }, .open = true, .highlight = 1, .focused = true }));
+    const combo = try s.keep(@as(zui.ComboBox, .{ .input = input, .options = &.{ "Ramen", "Pasta", "Tacos", "Pad thai" }, .is_open = true, .highlight = 1, .focused = true }));
     try s.show(combo, field);
     combo.renderPopup(combo.popupArea(field, s.area), s.buf);
 }
@@ -873,6 +887,7 @@ fn drawDataGrid(s: *Stage) !void {
             .selected_column = 1,
         },
         .input = input,
+        .focused = true,
         .context = input,
         .commit = Orders.commit,
         .isChanged = Orders.isChanged,
@@ -1114,7 +1129,7 @@ fn drawClock(s: *Stage) !void {
 fn drawPathInput(s: *Stage) !void {
     const input = try s.once(@as(zui.TextInput, .init(s.arena)));
     if (s.first) try input.setText("src/widget/ta");
-    const path = try s.keep(@as(zui.PathInput, .{ .input = input, .dir = std.Io.Dir.cwd(), .open = true, .highlight = 0, .focused = true }));
+    const path = try s.keep(@as(zui.PathInput, .{ .input = input, .dir = std.Io.Dir.cwd(), .is_open = true, .highlight = 0, .focused = true }));
     if (s.first) {
         @memcpy(path.names[0..20], "table.ziptabs.zigtag");
         path.names[8] = 'g';

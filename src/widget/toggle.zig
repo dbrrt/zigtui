@@ -96,9 +96,9 @@ pub const RadioGroup = struct {
     focused_style: Style = Style.default.withReverse(),
     selected_symbol: []const u8 = "(•) ",
     unselected_symbol: []const u8 = "( ) ",
-    direction: enum { vertical, horizontal } = .vertical,
+    direction: geometry.Direction = .vertical,
     /// Cells between options when horizontal.
-    spacing: u16 = 2,
+    gap: u16 = 2,
 
     pub fn selectNext(self: *RadioGroup) void {
         self.step(1);
@@ -158,7 +158,7 @@ pub const RadioGroup = struct {
                     const end = x +| self.slotWidth(i);
                     if (end > area.right() or event.col < x) return false;
                     if (event.col < end) break :blk i;
-                    x = end +| self.spacing;
+                    x = end +| self.gap;
                 }
                 return false;
             },
@@ -216,7 +216,7 @@ pub const RadioGroup = struct {
             var cx = buf.setString(x, area.y, symbol, area.right() -| x, st);
             _ = buf.setString(cx, area.y, option, area.right() -| cx, st);
             cx += text.width(option);
-            x = cx + self.spacing;
+            x = cx + self.gap;
         }
     }
 };
@@ -280,7 +280,7 @@ test "horizontal radio group lays options out in a row" {
 
     try testing.expectEqualStrings("•", buf.getCell(1, 0).bytes());
     try testing.expectEqualStrings("o", buf.getCell(4, 0).bytes());
-    // Second option starts after the first plus the spacing.
+    // Second option starts after the first plus the gap.
     try testing.expectEqualStrings("(", buf.getCell(8, 0).bytes());
 }
 
