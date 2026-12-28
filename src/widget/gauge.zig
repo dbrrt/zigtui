@@ -27,11 +27,13 @@ pub fn clamp(ratio: f32) f32 {
     return if (std.math.isNan(ratio)) 0 else std.math.clamp(ratio, 0, 1);
 }
 
-/// The cells covered at `step` by a block that moves to and fro.
-pub fn bounce(step: usize, length: u16) [2]u16 {
+/// The cells covered at `step` by a block that moves to and fro, or stays in
+/// the middle when it has to hold still.
+pub fn bounce(step: usize, length: u16, still: bool) [2]u16 {
     const size = @max(1, length / 4);
     const travel = length -| size;
     if (travel == 0) return .{ 0, length };
+    if (still) return .{ travel / 2, travel / 2 + size };
     const at = step % (@as(usize, travel) * 2);
     const start: u16 = @intCast(if (at > travel) @as(usize, travel) * 2 - at else at);
     return .{ start, start + size };
@@ -65,7 +67,7 @@ pub const Gauge = struct {
         const bar: Rect = if (horizontal) .init(area.x, area.y + area.height / 2, area.width, 1) else area;
         const length = if (horizontal) bar.width else bar.height;
         const fill_style = levelStyle(self.thresholds, self.ratio) orelse self.filled_style;
-        const range = self.filledRange(length);
+        const range = self.filledRange(length, buf.reduced_motion);
 
         for (0..length) |cell| {
             const i: u16 = @intCast(cell);
@@ -96,8 +98,8 @@ pub const Gauge = struct {
     }
 
     /// First and last filled cell, from the left or the bottom.
-    fn filledRange(self: Gauge, length: u16) [2]u16 {
-        if (self.indeterminate) |step| return bounce(step, length);
+    fn filledRange(self: Gauge, length: u16, still: bool) [2]u16 {
+        if (self.indeterminate) |step| return bounce(step, length, still);
         const ratio = clamp(self.ratio);
         if (self.segments > 0 and self.segmentLength(length) > 0) {
             const lit: u32 = @intFromFloat(@round(ratio * @as(f32, @floatFromInt(self.segments))));

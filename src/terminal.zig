@@ -57,6 +57,9 @@ pub const Terminal = struct {
     /// What is on screen right now (diff target).
     previous: Buffer,
     size_cache: Size,
+    /// Draw in this many rows of the normal screen instead of taking it all.
+    /// Set before calling `enter`.
+    inline_rows: ?u16 = null,
 
     pub fn init(allocator: std.mem.Allocator, io: Io) !Terminal {
         const write_buffer = try allocator.alloc(u8, 32 * 1024);
@@ -100,9 +103,19 @@ pub const Terminal = struct {
         self.input = try .enable(self.stdin, .stdout());
 
         const w = self.writer();
-        try w.writeAll("\x1b[?1049h"); // alternate screen
         try w.writeAll("\x1b[?25l"); // hide cursor
-        try w.writeAll("\x1b[2J"); // clear
+        if (self.inline_rows != null) {
+            self.renderer.relative = true;
+            const sz = self.size();
+            try self.current.resize(.init(0, 0, sz.width, sz.height));
+            try self.previous.resize(.init(0, 0, sz.width, sz.height));
+            try self.renderer.reserve(w, sz.height);
+        } else {
+            try w.writeAll("\x1b[?1049h"); // alternate screen
+            try w.writeAll("\x1b[2J"); // clear
+        }
+        // Right-to-left text is in order already (ECMA-48 BDSM, explicit).
+        try w.writeAll("\x1b[8l");
         try self.modes.write(w, true);
         try w.flush();
         // The screen is blank now, whatever was on it before.
@@ -115,18 +128,25 @@ pub const Terminal = struct {
         if (self.input) |*input| {
             const w = self.writer();
             try self.modes.write(w, false);
-            try w.writeAll("\x1b[0m"); // reset style
+            try w.writeAll("\x1b[8h");
+            if (self.inline_rows != null) {
+                try self.renderer.finish(w, &self.previous);
+            } else {
+                try w.writeAll("\x1b[0m"); // reset style
+                try w.writeAll("\x1b[?1049l"); // main screen
+            }
             try w.writeAll("\x1b[?25h"); // show cursor
-            try w.writeAll("\x1b[?1049l"); // main screen
             try w.flush();
             try input.restore();
             self.input = null;
         }
     }
 
-    /// The current terminal size (cached; refreshed by `checkResize`).
+    /// The size of a frame (cached; refreshed by `checkResize`): that of the
+    /// terminal, or less with `inline_rows`.
     pub fn size(self: *const Terminal) Size {
-        return self.size_cache;
+        const all = self.size_cache;
+        return .{ .width = all.width, .height = @min(self.inline_rows orelse all.height, all.height) };
     }
 
     /// Re-queries the terminal size. Returns the new size if it changed,
@@ -136,12 +156,17 @@ pub const Terminal = struct {
         if (sz.width == self.size_cache.width and sz.height == self.size_cache.height)
             return null;
         self.size_cache = sz;
-        const area = Rect.init(0, 0, sz.width, sz.height);
+        const shown = self.size();
+        const area = Rect.init(0, 0, shown.width, shown.height);
         try self.current.resize(area);
         try self.previous.resize(area);
         // Force a full redraw: previous no longer matches the screen.
-        try self.writer().writeAll("\x1b[2J");
-        return sz;
+        const w = self.writer();
+        if (self.inline_rows != null) {
+            try self.renderer.erase(w);
+            try self.renderer.reserve(w, shown.height);
+        } else try w.writeAll("\x1b[2J");
+        return shown;
     }
 
     /// Gives access to the frame buffer for the next draw.
@@ -173,6 +198,18 @@ pub const Terminal = struct {
         try self.exit();
         backend.stopProcess();
         try self.enter();
+    }
+
+    /// Puts text above the frame, where it stays in the scrollback. Only
+    /// with `inline_rows`: a full screen has no place for it.
+    pub fn print(self: *Terminal, text: []const u8) !void {
+        if (self.inline_rows == null or self.input == null) return;
+        const w = self.writer();
+        try self.renderer.printAbove(w, text, self.size().height);
+        self.previous.reset();
+        // The next frame places it again.
+        if (self.renderer.cursor != null) try w.writeAll("\x1b[?25l");
+        self.renderer.cursor = null;
     }
 
     /// Puts text on the clipboard through the terminal (OSC 52), which

@@ -18,6 +18,7 @@
 //! ```
 
 const std = @import("std");
+const bidi = @import("../bidi.zig");
 const buffer_mod = @import("../buffer.zig");
 const edit = @import("../edit.zig");
 const event_mod = @import("../event.zig");
@@ -218,7 +219,7 @@ pub const TextInput = struct {
     fn indexAt(self: *const TextInput, area: Rect, x: u16) usize {
         // Dragging past the left edge scrolls back one column at a time.
         if (x < area.x) return txt.prevBoundary(self.value.items, self.cursor);
-        const target = self.offset +| (x - area.x);
+        const target = self.offset +| self.orderedColumn(area.width, x - area.x, .stored);
         var col: u16 = 0;
         var it = txt.graphemes(self.value.items);
         while (it.next()) |g| {
@@ -257,14 +258,30 @@ pub const TextInput = struct {
     /// Returns null when unfocused. Pass this to `Frame.setCursor`.
     pub fn cursorPosition(self: *const TextInput, area: Rect) ?Position {
         if (!self.focused or area.isEmpty()) return null;
-        const col = self.cursorColumn() -| self.offset;
+        const col = self.orderedColumn(area.width, self.cursorColumn() -| self.offset, .shown);
         return .{
             .x = area.x + @min(col, area.width -| 1),
             .y = area.y,
         };
     }
 
+    /// Where a column of the text in the order it is stored in is shown, or
+    /// the other way round. The two differ in right-to-left text.
+    fn orderedColumn(self: *const TextInput, width: u16, col: u16, to: edit.Order) u16 {
+        if (self.mask != null or !bidi.hasRtl(self.value.items)) return col;
+        var storage: edit.RowStorage = undefined;
+        var row = edit.rowBuffer(&storage, width) orelse return col;
+        self.renderStored(row.area, &row);
+        return edit.orderedColumn(&row, bidi.directionOf(self.value.items), col, to);
+    }
+
     pub fn render(self: TextInput, area: Rect, buf: *Buffer) void {
+        self.renderStored(area, buf);
+        if (self.mask == null and bidi.hasRtl(self.value.items))
+            buf.orderLine(area.x, area.y, area.width, bidi.directionOf(self.value.items));
+    }
+
+    fn renderStored(self: *const TextInput, area: Rect, buf: *Buffer) void {
         if (area.isEmpty()) return;
 
         if (self.value.items.len == 0 and self.placeholder.len > 0) {
@@ -284,7 +301,7 @@ pub const TextInput = struct {
         }
 
         // Walk characters, skipping those scrolled off to the left.
-        const range = if (self.focused) edit.selection(&self) else null;
+        const range = if (self.focused) edit.selection(self) else null;
         var col: u16 = 0;
         var x = area.x;
         var it = txt.graphemes(self.value.items);
@@ -557,4 +574,34 @@ test "dragging selects, on wide characters too" {
     event.action = .release;
     try testing.expect(input.handleMouse(event, area));
     try testing.expect(!input.handleMouse(event, area));
+}
+
+test "the cursor goes through right-to-left text as it is shown" {
+    var input = TextInput.init(testing.allocator);
+    defer input.deinit();
+    // Shown as "ab ", bet, alef, " c".
+    try input.setText("ab \u{5d0}\u{5d1} c");
+    const area: Rect = .init(0, 0, 10, 1);
+    var buf = try Buffer.init(testing.allocator, area);
+    defer buf.deinit();
+    input.render(area, &buf);
+    try testing.expectEqualStrings("\u{5d1}", buf.getCell(3, 0).bytes());
+    try testing.expectEqual(7, input.cursorPosition(area).?.x);
+    for (0..7) |i| {
+        _ = try input.handleKey(.{ .code = .left });
+        try testing.expectEqual(6 - i, input.cursorPosition(area).?.x);
+    }
+    // A press lands on the letter that is there.
+    _ = input.handleMouse(.{ .col = 3, .row = 0, .button = .left, .action = .press }, area);
+    try testing.expectEqual(5, input.cursor);
+
+    // Text that starts right to left goes to the right edge.
+    try input.setText("\u{5d0}\u{5d1}");
+    buf.reset();
+    input.render(area, &buf);
+    try testing.expectEqualStrings("\u{5d0}", buf.getCell(9, 0).bytes());
+    try testing.expectEqual(7, input.cursorPosition(area).?.x);
+    _ = try input.handleKey(.{ .code = .right });
+    try testing.expectEqual(2, input.cursor);
+    try testing.expectEqual(8, input.cursorPosition(area).?.x);
 }

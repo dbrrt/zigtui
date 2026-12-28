@@ -35,7 +35,9 @@ pub const Timeline = struct {
     time_width: u16 = 0,
     /// Blank rows between events.
     gap: u16 = 0,
-    symbol: []const u8 = "●",
+    /// One sign for all events. Without it, those with a level have the sign
+    /// of the level.
+    symbol: ?[]const u8 = null,
     time_style: Style = Style.default.withDim(),
     title_style: Style = .{},
     detail_style: Style = Style.default.withDim(),
@@ -104,7 +106,7 @@ pub const Timeline = struct {
             const h = all.heightOf(i);
             (Content{ .text = event.time }).draw(.init(area.x, top, column -| 1, 1), buf, self.time_style, .right, "");
             if (i + 1 < self.events.len) buf.fill(.init(x, top, 1, @min(h, area.bottom() - top)), "│", self.border_style);
-            _ = buf.setCell(x, top, self.symbol, Style.default.withFg(event.level.color()));
+            _ = buf.setCell(x, top, self.symbol orelse if (event.level == .neutral) "●" else event.level.symbol(), Style.default.withFg(event.level.color()));
             const body: Rect = .init(@min(x + 2, area.right()), top, area.right() -| (x + 2), @min(h, area.bottom() - top));
             event.title.draw(.init(body.x, body.y, body.width, @min(1, body.height)), buf, self.title_style, .left, "…");
             if (event.detail) |detail| if (body.height > 1)
@@ -123,16 +125,16 @@ test "events with details of different heights" {
         .{ .title = .{ .text = "Closed" } },
     } };
     try expectRender(testing.allocator, 20, 6, line,
-        \\19:04 ● Order sent
+        \\19:04 i Order sent
         \\      │ 2 ramen and
         \\      │ one tea
-        \\ 9:30 ● Paid
+        \\ 9:30 ✓ Paid
         \\      ● Closed
     );
     try testing.expectEqual(5, line.height(20));
     const area: Rect = .init(0, 0, 20, 2);
     try testing.expect(line.handleKey(.{ .code = .end }, area));
-    try expectRender(testing.allocator, 20, 2, line, " 9:30 ● Paid\n      ● Closed");
+    try expectRender(testing.allocator, 20, 2, line, " 9:30 ✓ Paid\n      ● Closed");
     for (0..8) |w| for (0..4) |h| {
         var buf = try Buffer.init(testing.allocator, .init(0, 0, @intCast(w), @intCast(h)));
         defer buf.deinit();

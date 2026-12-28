@@ -5,6 +5,8 @@
 //! `cursor`, `anchor`, `history` and `clipboard`.
 
 const std = @import("std");
+const bidi = @import("bidi.zig");
+const buffer_mod = @import("buffer.zig");
 const event_mod = @import("event.zig");
 const txt = @import("text.zig");
 
@@ -185,6 +187,32 @@ fn blankBefore(items: []const u8, index: usize) usize {
     return i;
 }
 
+/// Room to draw one row aside, to see where the ordering of right-to-left
+/// text puts a column.
+pub const RowStorage = [bidi.max_units]buffer_mod.Cell;
+
+pub fn rowBuffer(storage: *RowStorage, width: u16) ?buffer_mod.Buffer {
+    if (width == 0 or width > storage.len) return null;
+    var row: buffer_mod.Buffer = .{ .area = .init(0, 0, width, 1), .cells = storage[0..width], .allocator = undefined };
+    row.reset();
+    return row;
+}
+
+/// `stored` asks for the column in the order of the text, given one on the
+/// screen, and `shown` for the opposite.
+pub const Order = enum { stored, shown };
+
+/// `row` has the text in the order it is stored in.
+pub fn orderedColumn(row: *buffer_mod.Buffer, direction: ?bidi.Direction, col: u16, to: Order) u16 {
+    if (col >= row.cells.len) return col;
+    // Each cell takes its number along.
+    for (row.cells, 0..) |*cell, i| cell.link = @intCast(i);
+    row.orderLine(0, 0, row.area.width, direction);
+    if (to == .stored) return @intCast(row.cells[col].link);
+    for (row.cells, 0..) |cell, i| if (cell.link == col) return @intCast(i);
+    return col;
+}
+
 /// The keys both widgets share. Returns whether the key was consumed.
 /// `secret` keeps the text out of the clipboard.
 pub fn handleKey(self: anytype, key: Key, secret: bool) !bool {
@@ -235,24 +263,23 @@ pub fn handleKey(self: anytype, key: Key, secret: bool) !bool {
             wordAfter(items, self.cursor)
         else
             txt.nextBoundary(items, self.cursor)),
-        .left => {
+        .left, .right => {
+            const right = key.code == .right;
+            const content = items[line.start..line.end];
+            const ordered = !secret and bidi.hasRtl(content);
+            // Where the text itself runs from right to left, it goes on to
+            // the left.
+            const forward = right != (ordered and bidi.directionOf(content) == .rtl);
             const range = selection(self);
             const to = if (by_word)
-                wordBefore(items, self.cursor)
+                (if (forward) wordAfter(items, self.cursor) else wordBefore(items, self.cursor))
             else if (range != null and !shift)
-                range.?.start
-            else
-                txt.prevBoundary(items, self.cursor);
-            moveTo(self, to, shift);
-        },
-        .right => {
-            const range = selection(self);
-            const to = if (by_word)
-                wordAfter(items, self.cursor)
-            else if (range != null and !shift)
-                range.?.end
-            else
-                txt.nextBoundary(items, self.cursor);
+                (if (forward) range.?.end else range.?.start)
+            else blk: {
+                if (ordered) if (bidi.step(content, self.cursor - line.start, right)) |at| break :blk line.start + at;
+                const from = if (!ordered) self.cursor else if (forward) line.end else line.start;
+                break :blk if (forward) txt.nextBoundary(items, from) else txt.prevBoundary(items, from);
+            };
             moveTo(self, to, shift);
         },
         .home => moveTo(self, if (key.mods.ctrl) 0 else line.start, shift),

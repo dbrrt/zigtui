@@ -5,6 +5,7 @@
 //! scrolls, and can wrap long lines and number them.
 
 const std = @import("std");
+const bidi = @import("../bidi.zig");
 const buffer_mod = @import("../buffer.zig");
 const edit = @import("../edit.zig");
 const event_mod = @import("../event.zig");
@@ -350,7 +351,7 @@ pub const TextArea = struct {
         var row = rows.next().?;
         for (0..wanted) |_| row = rows.next() orelse break;
         const extend = event.action == .drag or event.mods.shift;
-        edit.moveTo(self, self.indexInRow(row, self.scroll_x +| (event.col -| inside.x)), extend);
+        edit.moveTo(self, self.indexInRow(row, self.scroll_x +| self.orderedColumn(row, inside.width, event.col -| inside.x, .stored)), extend);
         return true;
     }
 
@@ -398,7 +399,7 @@ pub const TextArea = struct {
         if (at.index < self.scroll or at.col < self.scroll_x) return null;
         const y = at.index - self.scroll;
         if (y >= area.height) return null;
-        return .{ .x = inside.x + @min(at.col - self.scroll_x, inside.width - 1), .y = area.y + y };
+        return .{ .x = inside.x + @min(self.orderedColumn(at.row, inside.width, at.col - self.scroll_x, .shown), inside.width - 1), .y = area.y + y };
     }
 
     pub fn render(self: TextArea, area: Rect, buf: *Buffer) void {
@@ -433,7 +434,24 @@ pub const TextArea = struct {
         _ = buf.setString(x, area.y, number, area.right() -| x, self.gutter_style);
     }
 
+    /// See `TextInput.orderedColumn`.
+    fn orderedColumn(self: *const TextArea, row: Row, width: u16, col: u16, to: edit.Order) u16 {
+        if (!bidi.hasRtl(self.value.items[row.start..row.end])) return col;
+        var storage: edit.RowStorage = undefined;
+        var buf = edit.rowBuffer(&storage, width) orelse return col;
+        self.renderStored(row, buf.area, &buf);
+        return edit.orderedColumn(&buf, bidi.paragraphDirection(self.value.items, row.start), col, to);
+    }
+
     fn renderRow(self: *const TextArea, row: Row, area: Rect, buf: *Buffer) void {
+        self.renderStored(row, area, buf);
+        // Only rows with such text, so that the others of the paragraph stay
+        // where the cursor is worked out to be.
+        if (bidi.hasRtl(self.value.items[row.start..row.end]))
+            buf.orderLine(area.x, area.y, area.width, bidi.paragraphDirection(self.value.items, row.start));
+    }
+
+    fn renderStored(self: *const TextArea, row: Row, area: Rect, buf: *Buffer) void {
         const range = if (self.focused) edit.selection(self) else null;
         const highlighted = self.selection_style.over(self.style);
         var col: u16 = 0;
@@ -693,4 +711,21 @@ test "markers, sideways scrolling and the mouse" {
     try testing.expect(area.handleMouse(.{ .col = 0, .row = 9, .button = .left, .action = .drag }, at));
     try testing.expectEqual(14, area.cursor);
     try testing.expect(area.handleMouse(.{ .col = 0, .row = 9, .button = .left, .action = .release }, at));
+}
+
+test "right-to-left lines in a text area" {
+    var area = TextArea.init(testing.allocator);
+    defer area.deinit();
+    try area.setText("ab\n\u{5d0}\u{5d1}\ncd");
+    const at: Rect = .init(0, 0, 6, 3);
+    try expectRender(testing.allocator, 6, 3, area, "ab\n    \u{5d1}\u{5d0}\ncd");
+    // From "c" to the left ends up behind the letter on the left, the end.
+    area.cursor = 8;
+    _ = try area.handleKey(.{ .code = .left });
+    try testing.expectEqual(7, area.cursor);
+    try testing.expectEqual(3, area.cursorPosition(at).?.x);
+    _ = try area.handleKey(.{ .code = .left });
+    try testing.expectEqual(8, area.cursor);
+    _ = area.handleMouse(.{ .col = 5, .row = 1, .button = .left, .action = .press }, at);
+    try testing.expectEqual(3, area.cursor);
 }

@@ -131,6 +131,8 @@ pub fn Harness(comptime Model: type) type {
         tasks: std.ArrayList(if (has_messages) app.TaskOf(Msg) else void) = .empty,
         /// What the model last put on the clipboard.
         copied: std.ArrayList(u8) = .empty,
+        /// What the model printed above the frame, with a line break after each.
+        printed: std.ArrayList(u8) = .empty,
         /// How often the model asked to be paused.
         pauses: usize = 0,
         /// Set once any update returns `.quit`.
@@ -155,6 +157,7 @@ pub fn Harness(comptime Model: type) type {
             self.loop.deinit();
             self.tasks.deinit(self.allocator);
             self.copied.deinit(self.allocator);
+            self.printed.deinit(self.allocator);
             self.* = undefined;
         }
 
@@ -206,6 +209,11 @@ pub fn Harness(comptime Model: type) type {
         pub fn copy(self: *Self, text: []const u8) !void {
             self.copied.clearRetainingCapacity();
             try self.copied.appendSlice(self.allocator, text);
+        }
+
+        pub fn print(self: *Self, text: []const u8) !void {
+            try self.printed.appendSlice(self.allocator, text);
+            try self.printed.append(self.allocator, '\n');
         }
 
         /// Parses `input` as raw terminal bytes and dispatches every key
@@ -487,6 +495,7 @@ const Loader = struct {
                 't' => return .all(&.{ .later(50, .{ .expired = 'b' }), .later(20, .{ .expired = 'a' }), .later(50, .{ .expired = 'c' }) }),
                 'm' => return .{ .message = .{ .expired = 'm' } },
                 'c' => return .{ .copy = "copied text" },
+                'P' => return .{ .print = "a line" },
                 'z' => return .pause,
                 'q' => return .all(&.{ .none, .all(&.{.quit}) }),
                 else => {},
@@ -534,6 +543,8 @@ test "tasks, timers and messages reach the model" {
 
     try h.send("cz\x1b[200~four\x1b[201~");
     try testing.expectEqualStrings("copied text", h.copied.items);
+    try h.send("PP");
+    try testing.expectEqualStrings("a line\na line\n", h.printed.items);
     try testing.expectEqual(1, h.pauses);
     try testing.expectEqual(4, model.value);
 

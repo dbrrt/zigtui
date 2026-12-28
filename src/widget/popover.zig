@@ -27,7 +27,12 @@ pub const Side = enum { above, below, left, right };
 /// The area for something of `size` next to `anchor`: on `side`, or on the
 /// opposite one if there is more room. It is moved and cut to stay on
 /// `screen`.
-pub fn placeBeside(anchor: Rect, screen: Rect, size: geometry.Size, side: Side, alignment: rich.Alignment) Rect {
+pub fn placeBeside(wanted_anchor: Rect, screen: Rect, size: geometry.Size, side: Side, alignment: rich.Alignment) Rect {
+    if (screen.isEmpty()) return .{};
+    // An anchor can be off the screen, after a resize for example.
+    const x0 = std.math.clamp(wanted_anchor.x, screen.x, screen.right());
+    const y0 = std.math.clamp(wanted_anchor.y, screen.y, screen.bottom());
+    const anchor: Rect = .init(x0, y0, @min(wanted_anchor.width, screen.right() - x0), @min(wanted_anchor.height, screen.bottom() - y0));
     const above = anchor.y -| screen.y;
     const below = screen.bottom() -| anchor.bottom();
     const left = anchor.x -| screen.x;

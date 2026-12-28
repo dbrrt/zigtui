@@ -21,7 +21,7 @@ fn classOf(cp: u21) unicode.Class {
     return lookup(&unicode.classes, cp) orelse .other;
 }
 
-fn lookup(ranges: anytype, cp: u21) ?@TypeOf(ranges[0].value) {
+pub fn lookup(ranges: anytype, cp: u21) ?@TypeOf(ranges[0].value) {
     var low: usize = 0;
     var high: usize = ranges.len;
     while (low < high) {

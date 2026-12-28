@@ -46,7 +46,7 @@ pub const Slider = struct {
 
     /// Moves the active thumb. The two never pass each other.
     pub fn set(self: *Slider, value: i64) void {
-        const to = std.math.clamp(value, self.min, self.max);
+        const to = @max(self.min, @min(value, self.max));
         if (self.high) |high| {
             if (self.active == .high) {
                 self.high = @max(to, self.value);
@@ -66,7 +66,7 @@ pub const Slider = struct {
     fn ratioOf(self: Slider, value: i64) f32 {
         const span = @as(i128, self.max) - self.min;
         if (span <= 0) return 0;
-        const offset: f32 = @floatFromInt(@as(i128, std.math.clamp(value, self.min, self.max)) - self.min);
+        const offset: f32 = @floatFromInt(@as(i128, @max(self.min, @min(value, self.max))) - self.min);
         return offset / @as(f32, @floatFromInt(span));
     }
 

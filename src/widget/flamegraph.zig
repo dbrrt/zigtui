@@ -198,7 +198,7 @@ pub const Flamegraph = struct {
     }
 
     fn reveal(self: *Flamegraph, area: Rect) void {
-        const frame = self.frames[self.selected];
+        const frame = self.frames[@min(self.selected, self.frames.len - 1)];
         self.offset = (Viewport{ .total = self.maxDepth(), .height = body(area).height, .offset = self.offset }).reveal(frame.depth);
         // Out of the zoomed part, so show all again.
         const view = self.window();

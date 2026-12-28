@@ -11,6 +11,16 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     });
 
+    // One sample per widget, for the gallery, the tests and the docs.
+    const samples = b.createModule(.{
+        .root_source_file = b.path("samples/samples.zig"),
+        .target = target,
+        .optimize = optimize,
+        .imports = &.{
+            .{ .name = "zui", .module = mod },
+        },
+    });
+
     // The demo app in src/main.zig, so the library can be exercised
     // end to end with `zig build run`.
     const exe = b.addExecutable(.{
@@ -60,6 +70,20 @@ pub fn build(b: *std.Build) void {
     run_coverage.has_side_effects = true;
     test_step.dependOn(&run_coverage.step);
 
+    // Any size and any input, for every widget.
+    const fuzz_test = b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tools/fuzz_test.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{
+                .{ .name = "zui", .module = mod },
+                .{ .name = "samples", .module = samples },
+            },
+        }),
+    });
+    test_step.dependOn(&b.addRunArtifact(fuzz_test).step);
+
     const unicode_test = b.addTest(.{
         .root_module = b.createModule(.{
             .root_source_file = b.path("tools/unicode_test.zig"),
@@ -72,6 +96,39 @@ pub fn build(b: *std.Build) void {
     });
     test_step.dependOn(&b.addRunArtifact(unicode_test).step);
 
+    const bidi_test = b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tools/bidi_test.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{
+                .{ .name = "zui", .module = mod },
+            },
+        }),
+    });
+    test_step.dependOn(&b.addRunArtifact(bidi_test).step);
+
+    // `zig build example-install` runs examples/install.zig.
+    const examples = [_][]const u8{"install"};
+    for (examples) |name| {
+        const example = b.addExecutable(.{
+            .name = name,
+            .root_module = b.createModule(.{
+                .root_source_file = b.path(b.fmt("examples/{s}.zig", .{name})),
+                .target = target,
+                .optimize = optimize,
+                .imports = &.{
+                    .{ .name = "zui", .module = mod },
+                },
+            }),
+        });
+        const run_example = b.addRunArtifact(example);
+        if (b.args) |args| run_example.addArgs(args);
+        b.step(b.fmt("example-{s}", .{name}), b.fmt("Run examples/{s}.zig", .{name})).dependOn(&run_example.step);
+        test_step.dependOn(&b.addRunArtifact(b.addTest(.{ .root_module = example.root_module })).step);
+        b.getInstallStep().dependOn(&example.step);
+    }
+
     // Headless widget frames for the screenshots in the docs.
     const shots = b.addExecutable(.{
         .name = "widget-shots",
@@ -81,10 +138,34 @@ pub fn build(b: *std.Build) void {
             .optimize = optimize,
             .imports = &.{
                 .{ .name = "zui", .module = mod },
+                .{ .name = "samples", .module = samples },
             },
         }),
     });
     const shots_cmd = b.addRunArtifact(shots);
     const shots_step = b.step("screenshots", "Dump widget frames as JSON");
     shots_step.dependOn(&shots_cmd.step);
+
+    // Optimized whatever the build is, or the times say little. The fast
+    // mode takes a minute to compile, and gives nearly the same times.
+    const fast = b.createModule(.{ .root_source_file = b.path("src/root.zig"), .target = target, .optimize = .ReleaseSmall });
+    const bench = b.addExecutable(.{
+        .name = "bench",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tools/bench.zig"),
+            .target = target,
+            .optimize = .ReleaseSmall,
+            .imports = &.{
+                .{ .name = "zui", .module = fast },
+                .{ .name = "samples", .module = b.createModule(.{
+                    .root_source_file = b.path("samples/samples.zig"),
+                    .target = target,
+                    .optimize = .ReleaseSmall,
+                    .imports = &.{.{ .name = "zui", .module = fast }},
+                }) },
+            },
+        }),
+    });
+    const bench_step = b.step("bench", "Bytes and time per frame, for every widget");
+    bench_step.dependOn(&b.addRunArtifact(bench).step);
 }

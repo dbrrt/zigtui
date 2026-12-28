@@ -40,7 +40,7 @@ pub const NumberInput = struct {
 
     /// Assigns a value, clamped into range.
     pub fn set(self: *NumberInput, value: i64) void {
-        self.value = std.math.clamp(value, self.min, self.max);
+        self.value = @max(self.min, @min(value, self.max));
     }
 
     pub fn increment(self: *NumberInput) void {

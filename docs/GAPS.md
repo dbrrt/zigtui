@@ -7,13 +7,16 @@ Worth knowing before you build on this. A change that closes a gap removes it he
 - A cell holds 28 bytes. A longer cluster loses its last parts.
 - Terminals disagree on the width of joined emoji. The cells after one are always placed right, but the emoji itself may look cut or leave a blank.
 - Hyphenation cuts long words anywhere, or at soft hyphens. There is no dictionary.
-- Text runs left to right. There is no bidirectional ordering.
+- Right-to-left text is put in order, but Arabic letters are not joined, and the invisible marks that set a direction are ignored. A line longer than 1024 cells stays as it is stored.
+- Right-to-left text starts at the left edge unless you align it, except in `TextInput` and `TextArea`. Highlights that a widget puts on part of a text may be off in it.
 
 ## Runtime
 
 - Quitting waits for background tasks. One that blocks outside `std.Io` holds it up.
 - Mouse reports must be in SGR form.
 - `Cmd.pause` does nothing on Windows.
+- Inline mode has no mouse events. Making the window narrower can leave a wrapped row of the last frame behind.
+- With `Symbols.ascii`, `QrCode` and `Image` cannot be recognized, and the braille spinner does not seem to turn. Use `Frames.line`.
 - `Cmd.copy` depends on the terminal. Some ignore it or ask first.
 
 ## Widgets
@@ -56,7 +59,6 @@ Worth knowing before you build on this. A change that closes a gap removes it he
 - `TerminalPane` has no selection of its own to copy from.
 - `GraphView` lays out 64 nodes and 128 edges, again on every frame. Lines may cross where a graph is dense.
 - `GitGraph` draws 32 lanes, and follows them from the first commit on every frame.
-- `StatusGrid` tells states apart by color. Only the selected item has text.
 - `MergeView` takes whole conflicts. It does not edit their text.
 - Menus go six deep. `MenuBar` does not fold menus that do not fit in its row.
 - `CommandPalette` looks at 256 commands, and at the first 256 bytes of a name. Its letters match without case in ASCII only.

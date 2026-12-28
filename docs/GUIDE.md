@@ -113,6 +113,29 @@ The storage must live as long as the widget uses it. `MenuBar` and `ContextMenu`
 
 `ViewStackOf` keeps the screens that are open and what had the focus on each. `Wizard` calls a function of yours before each step. `DockLayout.save` writes the arrangement of its panes as text, and `load` takes it back.
 
+## Inline mode
+
+Set `RunOptions.inline_rows` to draw in a few rows of the normal screen instead of taking all of it. Return `.{ .print = line }` to put text above the frame, where it stays in the scrollback. The last frame stays behind too. `zig build example-install` shows it.
+
+## Accessible output
+
+```zig
+try zui.run(Model, &model, .{
+    .allocator = gpa,
+    .io = io,
+    .colors = .detect(init.environ_map),
+    .symbols = .detect(init.environ_map),
+    .reduced_motion = settings.reduced_motion,
+});
+```
+
+- `ColorLevel.detect` turns colors off for `NO_COLOR`. No widget shows a state by color alone.
+- `Symbols.ascii` draws lines, blocks and signs with ASCII.
+- `reduced_motion` holds spinners and other animations still.
+- `Theme.high_contrast` has a contrast of at least 7 to 1 on black.
+
+Hebrew and Arabic text is drawn from right to left, and the cursor in `TextInput` and `TextArea` moves as it is shown. When you draw a line in several pieces, use `Buffer.setStored` and then `Buffer.orderLine`.
+
 ## Popups and charts
 
 `Popover` and `Tooltip` place themselves next to an area and stay on screen. `Toast` needs `advance` on each tick for its messages to go away.
@@ -125,6 +148,8 @@ The storage must live as long as the widget uses it. `MenuBar` and `ContextMenu`
 
 `testing.Harness` sends terminal bytes and checks the screen. `expectRender` compares one widget to text art.
 
+The tests also draw every widget at 108 sizes and send it random input. Nothing may panic or draw outside its area. `samples/` has one sample per widget for this, and a new widget needs one.
+
 ## Build from source
 
 Clone the repository. Tasks go through `build.zig`, which wires the `zui` module.
@@ -134,5 +159,7 @@ Clone the repository. Tasks go through `build.zig`, which wires the `zui` module
 | `zig build` | Install the demo to `zig-out/bin` |
 | `zig build run` | Run the demo. Needs a terminal. A pipe exits with `error.NotATerminal` |
 | `zig build test` | Run the tests |
+| `zig build bench` | Bytes and time per frame, for every widget |
+| `zig build example-install` | Run `examples/install.zig` |
 | `zig build -Doptimize=ReleaseFast` | Build the demo in release mode |
 | `./zig-out/bin/zui --screenshot order` | Render one demo frame as text. Needs no terminal |

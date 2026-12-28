@@ -41,6 +41,7 @@ pub const viewport = @import("viewport.zig");
 pub const Viewport = viewport.Viewport;
 
 // Text measurement and wrapping
+pub const bidi = @import("bidi.zig");
 pub const text = @import("text.zig");
 
 // Styled text
@@ -75,6 +76,7 @@ pub const Keymap = keymap.Keymap;
 // Terminal backend
 pub const terminal = @import("terminal.zig");
 pub const Terminal = terminal.Terminal;
+pub const Symbols = @import("symbols.zig").Symbols;
 pub const Renderer = @import("renderer.zig").Renderer;
 
 // Widgets

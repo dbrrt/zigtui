@@ -1,6 +1,6 @@
 # Widgets
 
-Every built-in widget. The pictures are made from the widgets by `tools/widget_shots.zig`.
+Every built-in widget. The pictures are made by `tools/widget_shots.zig` from the code in [`samples/samples.zig`](../samples/samples.zig).
 
 | | | | |
 | --- | --- | --- | --- |
