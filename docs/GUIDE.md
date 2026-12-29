@@ -30,6 +30,8 @@ Set `.mouse = true` in the `run` options to receive `.mouse` events: clicks, dra
 
 `List`, `Table`, `Tree`, `Tabs`, `Scrollbar`, `Dialog`, and every input have a `handleMouse`. Pass it the event and the `Rect` the widget was drawn in. The method returns whether the widget consumed the event.
 
+`MouseEvent.clicks` is 2 for a double click. In `TextInput` and `TextArea` that selects a word. In tests, `Harness.doubleClick` sends one.
+
 `frame.setCursor` places the terminal cursor. `TextInput.cursorPosition` supplies the point.
 
 The `run` options turn on `.paste` and `.focus` events, mouse movement, and the kitty keyboard protocol. `.colors = .detect(init.environ_map)` follows what the terminal supports, and `NO_COLOR`.
@@ -44,11 +46,11 @@ Declare a `Msg` type on the model to get messages. `update` then takes `EventOf(
 
 `Tree` loads children when a node first opens. `takeRequest` returns that node.
 
-`DataGrid` never changes your data: it hands the new text to a function of yours, which stores it or says what is wrong. `FilterBar` takes a line such as `status:open price>10 -late` apart into terms that you match against your rows.
+`DataGrid` never changes your data: it hands the new text to a function of yours, which stores it or says what is wrong. Give it memory in `history` and Ctrl+Z takes back saved cells, through the same function. Call `forgetChanges` when rows are added, removed or moved. `FilterBar` takes a line such as `status:open price>10 -late` apart into terms that you match against your rows.
 
 ## Forms and text
 
-`FormOf` puts labels, focus, rules and submitting around your own inputs. Rules see the whole model, so they can compare fields. `ComboBox` and `TagInput` edit a `TextInput` that you own.
+`FormOf` puts labels, focus, rules and submitting around your own inputs. Rules see the whole model, so they can compare fields. A rule with a `value` is checked by a task of yours: `takeCheck` says when, `finishCheck` takes the answer, and `waiting` tells that a submit is held up by it. `ComboBox` and `TagInput` edit a `TextInput` that you own.
 
 `TextInput` and `TextArea` have selection, undo, and a clipboard. Pass `.paste` events to `paste`. After a key, return `.{ .copy = text }` with the text from `takeCopied` to fill the terminal's clipboard. `TextInput.entries` gives Up and Down a history.
 
@@ -65,6 +67,26 @@ Declare a `Msg` type on the model to get messages. `update` then takes `EventOf(
 `Date` is a day without a time. `Date.fromTimestamp` makes one from the seconds since 1970, in UTC, so add the offset of your zone first. `DatePicker` draws in two parts, as `Select` does.
 
 `FileBrowser` works in memory that you give it. After a key, `takePicked` returns the file that was chosen. `PathInput` completes with Tab, and leaves the key alone when there is nothing to complete.
+
+Both read a folder while they handle the key. To keep a slow drive from holding up the app, give them a `reader`:
+
+```zig
+pub fn update(self: *Model, event: zui.EventOf(Msg)) zui.CmdOf(Msg) {
+    switch (event) {
+        .key => |key| _ = self.browser.handleKey(key, self.io, self.area),
+        .message => self.browser.finishRead(),
+        else => {},
+    }
+    return if (self.browser.takeRead()) |reader| .start(reader, readFolder) else .none;
+}
+
+fn readFolder(reader: *zui.FolderReader, io: std.Io) Msg {
+    reader.read(io);
+    return .folder_read;
+}
+```
+
+Set `home` for paths that start with `~`. `PathInput` keeps the `~` in its text, and `expanded` gives the whole path.
 
 `Clock.advance` takes the time since the last tick. `QrCode.init` works out the code, so keep the result instead of making it on every frame.
 

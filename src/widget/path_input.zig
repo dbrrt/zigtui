@@ -2,7 +2,8 @@
 //!
 //! It edits a `TextInput` from your model, and reads the folder when the
 //! text changes. The folder is read right away, so on a slow network drive a
-//! key can take as long as that.
+//! key can take as long as that. Give it a `reader` to read in the background,
+//! see `FolderReader`.
 
 const Block = @import("block.zig").Block;
 const BorderSet = @import("block.zig").BorderSet;
@@ -12,6 +13,7 @@ const Viewport = @import("../viewport.zig").Viewport;
 const std = @import("std");
 const buffer_mod = @import("../buffer.zig");
 const event_mod = @import("../event.zig");
+const folder_mod = @import("../folder.zig");
 const geometry = @import("../geometry.zig");
 const rich = @import("../rich.zig");
 const style_mod = @import("../style.zig");
@@ -25,6 +27,8 @@ const Rect = geometry.Rect;
 const Style = style_mod.Style;
 
 const Dir = std.Io.Dir;
+const FileEntry = folder_mod.FileEntry;
+const FolderReader = folder_mod.FolderReader;
 
 pub const PathInput = struct {
     input: *TextInput,
@@ -32,8 +36,19 @@ pub const PathInput = struct {
     dir: Dir,
     /// Offer only folders.
     only_folders: bool = false,
+    /// The home folder, for paths that start with `~`. Get it from `HOME`, or
+    /// `USERPROFILE` on Windows, in `init.environ_map`. The text keeps the
+    /// `~`, so read the path with `expanded`.
+    home: ?[]const u8 = null,
+    /// Reads folders in the background.
+    reader: ?*FolderReader = null,
+    /// Tab was pressed before the names were there.
+    tab_waits: bool = false,
+    /// The text and the folder that were last asked for from `reader`.
+    asked_hash: ?u64 = null,
+    folder_hash: ?u64 = null,
     names: [max_bytes]u8 = undefined,
-    ranges: [max_names]Range = undefined,
+    ranges: [max_names]FileEntry = undefined,
     len: usize = 0,
     /// There were more names than fit.
     truncated: bool = false,
@@ -50,7 +65,7 @@ pub const PathInput = struct {
     /// Names kept at a time.
     pub const max_names = 128;
     pub const max_bytes = 8192;
-    const Range = struct { start: u16, len: u16, folder: bool };
+    pub const max_path = folder_mod.max_path;
 
     fn nameAt(self: *const PathInput, i: usize) []const u8 {
         return self.names[self.ranges[i].start..][0..self.ranges[i].len];
@@ -66,44 +81,86 @@ pub const PathInput = struct {
     /// Reads the names that the last part of the text can be completed to.
     /// The keys do this by themselves.
     pub fn refresh(self: *PathInput, io: std.Io) void {
-        self.len = 0;
-        self.truncated = false;
         self.highlight = null;
         self.offset = 0;
-        const path = self.input.text();
-        const split = lastPart(path);
-        const prefix = path[split..];
-        const folder = if (split == 0) "." else path[0..split];
-        var dir = (if (std.fs.path.isAbsolute(folder))
-            Dir.openDirAbsolute(io, folder, .{ .iterate = true })
-        else
-            self.dir.openDir(io, folder, .{ .iterate = true })) catch return;
-        defer dir.close(io);
-        var used: usize = 0;
-        var it = dir.iterate();
-        while (it.next(io) catch null) |entry| {
-            if (!std.mem.startsWith(u8, entry.name, prefix)) continue;
+        self.tab_waits = false;
+        const typed = self.input.text();
+        const split = lastPart(typed);
+        const options: folder_mod.Options = .{
+            .prefix = typed[split..],
+            .only_folders = self.only_folders,
             // Hidden names only when asked for.
-            if (entry.name[0] == '.' and prefix.len == 0) continue;
-            var is_folder = entry.kind == .directory;
-            if (entry.kind == .sym_link) {
-                if (dir.statFile(io, entry.name, .{})) |stat| is_folder = stat.kind == .directory else |_| {}
-            }
-            if (self.only_folders and !is_folder) continue;
-            if (self.len == max_names or used + entry.name.len > max_bytes) {
+            .skip_hidden = split == typed.len,
+        };
+        var full: [max_path]u8 = undefined;
+        const folder = if (split == 0) "." else folder_mod.expandHome(typed[0..split], self.home, &full) orelse {
+            self.len = 0;
+            return;
+        };
+        if (self.reader) |reader| {
+            // The names stay until there are new ones, unless they are from
+            // another folder.
+            const hash = std.hash.Wyhash.hash(0, folder);
+            if (hash != self.folder_hash) self.len = 0;
+            self.folder_hash = hash;
+            self.asked_hash = std.hash.Wyhash.hash(0, typed);
+            reader.ask(self.dir, folder, options) catch {
+                self.len = 0;
+            };
+            return;
+        }
+        self.len = 0;
+        self.truncated = false;
+        var dir = folder_mod.open(io, self.dir, folder) catch return;
+        defer dir.close(io);
+        const found = folder_mod.list(io, dir, options, &self.names, &self.ranges);
+        self.len = found.len;
+        self.truncated = found.truncated;
+    }
+
+    /// The reader, when there is a folder to read. Start a task that calls
+    /// `read` on it, and then `finishRead`. Call this after every event.
+    pub fn takeRead(self: *PathInput) ?*FolderReader {
+        const reader = self.reader orelse return null;
+        return if (reader.take()) reader else null;
+    }
+
+    /// Shows the names that a task read, and carries out a Tab that waited
+    /// for them.
+    pub fn finishRead(self: *PathInput, io: std.Io) !void {
+        const reader = self.reader orelse return;
+        if (!reader.finish()) return;
+        self.len = 0;
+        self.truncated = reader.result.truncated;
+        self.highlight = null;
+        self.offset = 0;
+        var used: usize = 0;
+        for (reader.entries[0..reader.result.len]) |entry| {
+            if (self.len == max_names or used + entry.len > max_bytes) {
                 self.truncated = true;
                 break;
             }
-            @memcpy(self.names[used..][0..entry.name.len], entry.name);
-            self.ranges[self.len] = .{ .start = @intCast(used), .len = @intCast(entry.name.len), .folder = is_folder };
-            used += entry.name.len;
+            @memcpy(self.names[used..][0..entry.len], reader.names[entry.start..][0..entry.len]);
+            self.ranges[self.len] = .{ .start = @intCast(used), .len = entry.len, .folder = entry.folder };
+            used += entry.len;
             self.len += 1;
         }
-        std.mem.sort(Range, self.ranges[0..self.len], self, struct {
-            fn lessThan(owner: *PathInput, a: Range, b: Range) bool {
-                return std.mem.lessThan(u8, owner.names[a.start..][0..a.len], owner.names[b.start..][0..b.len]);
-            }
-        }.lessThan);
+        self.is_open = self.is_open and self.len > 0;
+        if (self.tab_waits) {
+            self.tab_waits = false;
+            if (self.focused) _ = try self.complete(io);
+        }
+    }
+
+    /// Whether the names are still being read.
+    pub fn isReading(self: *const PathInput) bool {
+        return if (self.reader) |reader| reader.isBusy() else false;
+    }
+
+    /// The path that was typed, with `home` in place of `~`. Null when it does
+    /// not fit in `out`, which needs `max_path` bytes.
+    pub fn expanded(self: *const PathInput, out: []u8) ?[]const u8 {
+        return folder_mod.expandHome(self.input.text(), self.home, out);
     }
 
     fn put(self: *PathInput, name: []const u8, folder: bool) !void {
@@ -120,7 +177,7 @@ pub const PathInput = struct {
         try self.put(self.nameAt(i), folder);
         self.refresh(io);
         // A folder can be gone into further.
-        self.is_open = folder and self.len > 0;
+        self.is_open = folder and (self.len > 0 or self.isReading());
     }
 
     /// What all names start with.
@@ -135,34 +192,49 @@ pub const PathInput = struct {
         return a[0..n];
     }
 
+    fn complete(self: *PathInput, io: std.Io) !bool {
+        if (self.len == 0) return false;
+        const typed = self.input.text().len - lastPart(self.input.text());
+        if (self.len == 1) {
+            if (typed == self.nameAt(0).len and !self.ranges[0].folder) return false;
+            try self.take(io, 0);
+            return true;
+        }
+        if (self.common().len > typed) {
+            try self.put(self.common(), false);
+            self.refresh(io);
+        }
+        self.is_open = true;
+        return true;
+    }
+
     /// Tab completes as far as there is no choice, and then opens the list.
     /// There, arrows and Tab move, Enter takes a name and Escape closes.
     /// Returns whether the key was consumed. Tab is not when there is nothing
-    /// to complete, so it can go to the next field.
+    /// to complete, so it can go to the next field. With a `reader`, a Tab
+    /// that comes before the names is consumed, and completes in `finishRead`.
     pub fn handleKey(self: *PathInput, key: Key, io: std.Io) !bool {
         if (!self.focused) return false;
         const tab = key.is(.tab) and !key.mods.shift;
         if (tab and !self.is_open) {
-            self.refresh(io);
-            if (self.len == 0) return false;
-            const typed = self.input.text().len - lastPart(self.input.text());
-            if (self.len == 1) {
-                if (typed == self.nameAt(0).len and !self.ranges[0].folder) return false;
-                try self.take(io, 0);
-                return true;
-            }
-            if (self.common().len > typed) {
-                try self.put(self.common(), false);
-                self.refresh(io);
-            }
-            self.is_open = true;
-            return true;
+            const at_home = self.home != null and std.mem.eql(u8, self.input.text(), "~");
+            if (at_home) try self.input.setText("~" ++ std.fs.path.sep_str);
+            if (self.reader) |reader| {
+                if (self.asked_hash != std.hash.Wyhash.hash(0, self.input.text())) self.refresh(io);
+                if (reader.isBusy()) {
+                    self.tab_waits = true;
+                    return true;
+                }
+            } else self.refresh(io);
+            return try self.complete(io) or at_home;
         }
         if (self.is_open) {
             if (key.is(.escape)) {
                 self.is_open = false;
                 return true;
             }
+            // These names are about to go.
+            if (self.isReading() and (key.is(.down) or key.is(.up) or tab)) return true;
             if (self.len > 0 and (key.is(.down) or key.is(.up) or tab)) {
                 self.highlight = if (key.is(.up))
                     (if (self.highlight) |i| (if (i > 0) @min(i, self.len) - 1 else self.len - 1) else self.len - 1)
@@ -180,7 +252,7 @@ pub const PathInput = struct {
         const consumed = try self.input.handleKey(key);
         if (std.hash.Wyhash.hash(0, self.input.text()) != before) {
             self.refresh(io);
-            self.is_open = self.is_open and self.len > 0;
+            self.is_open = self.is_open and (self.len > 0 or self.isReading());
         }
         return consumed;
     }
@@ -199,7 +271,7 @@ pub const PathInput = struct {
             if (event.scrolled(self.offset, window.maxOffset())) |offset| {
                 self.offset = offset;
             } else if (event.isLeft(.press)) {
-                if (window.rowAt(inner, event.position())) |row| try self.take(io, row);
+                if (!self.isReading()) if (window.rowAt(inner, event.position())) |row| try self.take(io, row);
             }
             return true;
         }
@@ -292,4 +364,60 @@ test "a path completes step by step" {
     try input.setText("");
     path.refresh(io);
     try testing.expectEqual(1, path.len);
+}
+
+test "names are read in the background, from the home folder too" {
+    const testing = std.testing;
+    const io = testing.io;
+    var tmp = testing.tmpDir(.{ .iterate = true });
+    defer tmp.cleanup();
+    try tmp.dir.createDirPath(io, "recipes/soups");
+    for ([_][]const u8{ "recipes/ramen.txt", "recipes/ramen-spicy.txt" }) |name| try tmp.dir.writeFile(io, .{ .sub_path = name, .data = "" });
+    var home: [PathInput.max_path]u8 = undefined;
+    var names: [256]u8 = undefined;
+    var entries: [8]FileEntry = undefined;
+    var reader: FolderReader = .{ .names = &names, .entries = &entries };
+    var input: TextInput = .init(testing.allocator);
+    defer input.deinit();
+    var path: PathInput = .{
+        .input = &input,
+        .dir = tmp.dir,
+        .focused = true,
+        .home = home[0..try tmp.dir.realPath(io, &home)],
+        .reader = &reader,
+    };
+    const tab: Key = .{ .code = .tab };
+    const sep = std.fs.path.sep_str;
+
+    // Tab waits for the names.
+    try input.setText("~");
+    try testing.expect(try path.handleKey(tab, io));
+    try testing.expectEqualStrings("~" ++ sep, input.text());
+    path.takeRead().?.read(io);
+    try testing.expectEqual(null, path.takeRead());
+    try path.finishRead(io);
+    try testing.expectEqualStrings("~" ++ sep ++ "recipes" ++ sep, input.text());
+    try testing.expect(path.is_open);
+    const field: Rect = .init(0, 0, 24, 1);
+    try testing.expect(path.popupArea(field, .init(0, 0, 24, 9)).isEmpty());
+    path.takeRead().?.read(io);
+    // Typing meanwhile makes that out of date.
+    _ = try path.handleKey(.{ .code = .{ .char = 's' } }, io);
+    try path.finishRead(io);
+    try testing.expectEqual(0, path.len);
+    path.takeRead().?.read(io);
+    try path.finishRead(io);
+    try testing.expectEqualStrings("soups", path.nameAt(0));
+    try testing.expect(!path.isReading());
+
+    // Names that are there already are used at once.
+    path.is_open = false;
+    try testing.expect(try path.handleKey(tab, io));
+    try testing.expectEqualStrings("~" ++ sep ++ "recipes" ++ sep ++ "soups" ++ sep, input.text());
+    path.takeRead().?.read(io);
+    try path.finishRead(io);
+    try testing.expect(!path.is_open);
+    try testing.expect(!try path.handleKey(tab, io));
+    var out: [PathInput.max_path]u8 = undefined;
+    try testing.expect(std.mem.startsWith(u8, path.expanded(&out).?, path.home.?));
 }

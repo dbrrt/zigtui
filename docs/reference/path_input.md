@@ -4,7 +4,8 @@
 
 It edits a `TextInput` from your model, and reads the folder when the
 text changes. The folder is read right away, so on a slow network drive a
-key can take as long as that.
+key can take as long as that. Give it a `reader` to read in the background,
+see `FolderReader`.
 
 ![PathInput](../screenshots/path_input.png)
 
@@ -42,8 +43,19 @@ pub const PathInput = struct {
     dir: Dir,
     /// Offer only folders.
     only_folders: bool = false,
+    /// The home folder, for paths that start with `~`. Get it from `HOME`, or
+    /// `USERPROFILE` on Windows, in `init.environ_map`. The text keeps the
+    /// `~`, so read the path with `expanded`.
+    home: ?[]const u8 = null,
+    /// Reads folders in the background.
+    reader: ?*FolderReader = null,
+    /// Tab was pressed before the names were there.
+    tab_waits: bool = false,
+    /// The text and the folder that were last asked for from `reader`.
+    asked_hash: ?u64 = null,
+    folder_hash: ?u64 = null,
     names: [max_bytes]u8 = undefined,
-    ranges: [max_names]Range = undefined,
+    ranges: [max_names]FileEntry = undefined,
     len: usize = 0,
     /// There were more names than fit.
     truncated: bool = false,
@@ -62,14 +74,32 @@ pub const PathInput = struct {
 
     pub const max_bytes = 8192;
 
+    pub const max_path = folder_mod.max_path;
+
     /// Reads the names that the last part of the text can be completed to.
     /// The keys do this by themselves.
     pub fn refresh(self: *PathInput, io: std.Io) void;
 
+    /// The reader, when there is a folder to read. Start a task that calls
+    /// `read` on it, and then `finishRead`. Call this after every event.
+    pub fn takeRead(self: *PathInput) ?*FolderReader;
+
+    /// Shows the names that a task read, and carries out a Tab that waited
+    /// for them.
+    pub fn finishRead(self: *PathInput, io: std.Io) !void;
+
+    /// Whether the names are still being read.
+    pub fn isReading(self: *const PathInput) bool;
+
+    /// The path that was typed, with `home` in place of `~`. Null when it does
+    /// not fit in `out`, which needs `max_path` bytes.
+    pub fn expanded(self: *const PathInput, out: []u8) ?[]const u8;
+
     /// Tab completes as far as there is no choice, and then opens the list.
     /// There, arrows and Tab move, Enter takes a name and Escape closes.
     /// Returns whether the key was consumed. Tab is not when there is nothing
-    /// to complete, so it can go to the next field.
+    /// to complete, so it can go to the next field. With a `reader`, a Tab
+    /// that comes before the names is consumed, and completes in `finishRead`.
     pub fn handleKey(self: *PathInput, key: Key, io: std.Io) !bool;
 
     /// A press on a name takes it, and one elsewhere closes the list.

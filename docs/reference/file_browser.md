@@ -12,7 +12,8 @@ try browser.open(io, ".");
 if (browser.handleKey(key, io, area)) if (browser.takePicked()) |path| ...;
 ```
 
-Folders are read right away, as in `PathInput`.
+Folders are read right away, as in `PathInput`. Give it a `reader` to read
+them in the background, see `FolderReader`.
 
 ![FileBrowser](../screenshots/file_browser.png)
 
@@ -50,6 +51,14 @@ pub const FileBrowser = struct {
     len: usize = 0,
     /// The folder held more than there was memory for.
     truncated: bool = false,
+    /// The home folder, for paths that start with `~`. Get it from `HOME`, or
+    /// `USERPROFILE` on Windows, in `init.environ_map`.
+    home: ?[]const u8 = null,
+    /// Reads folders in the background. Until one is there, the browser shows
+    /// the last one.
+    reader: ?*FolderReader = null,
+    /// The folder asked for is the one above.
+    goes_up: bool = false,
     path_bytes: [max_path]u8 = undefined,
     path_len: usize = 0,
     /// Typing narrows down the names.
@@ -73,13 +82,26 @@ pub const FileBrowser = struct {
     filter_style: Style = Style.default.withDim(),
     error_style: Style = Style.default.withFg(.red),
 
-    pub const max_path = 4096;
+    pub const max_path = folder_mod.max_path;
 
     pub fn path(self: *const FileBrowser) []const u8;
 
     /// Goes to a folder. A relative path counts from the current directory of
     /// the program. When it cannot be read, the browser stays where it was.
+    /// With a `reader` this only asks for the folder, and what goes wrong
+    /// with it is in `error_message` later.
     pub fn open(self: *FileBrowser, io: std.Io, folder: []const u8) !void;
+
+    /// The reader, when there is a folder to read. Start a task that calls
+    /// `read` on it, and then `finishRead`. Call this after every event.
+    pub fn takeRead(self: *FileBrowser) ?*FolderReader;
+
+    /// Goes to the folder that a task read. The browser and the reader swap
+    /// their memory for that.
+    pub fn finishRead(self: *FileBrowser) void;
+
+    /// Whether a folder is still being read. The header says so too.
+    pub fn isReading(self: *const FileBrowser) bool;
 
     pub fn count(self: *const FileBrowser) usize;
 
@@ -110,5 +132,5 @@ pub const FileBrowser = struct {
     pub fn render(self: FileBrowser, area: Rect, buf: *Buffer) void;
 };
 
-pub const FileEntry = struct { start: u32, len: u16, folder: bool };
+pub const FileEntry = folder_mod.FileEntry;
 ```

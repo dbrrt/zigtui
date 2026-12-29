@@ -264,6 +264,9 @@ pub const DockLayout = widget.DockLayout;
 // Focus management for forms
 pub const focus = @import("focus.zig");
 pub const filter = @import("filter.zig");
+pub const folder = @import("folder.zig");
+pub const FolderReader = folder.FolderReader;
+pub const expandHome = folder.expandHome;
 pub const format = @import("format.zig");
 pub const emulator = @import("emulator.zig");
 pub const Emulator = emulator.Emulator;

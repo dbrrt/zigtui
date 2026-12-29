@@ -13,6 +13,9 @@ fn commit(context: *anyopaque, row: usize, column: usize, text: []const u8) ?[]c
 }
 ```
 
+With memory for it in `history`, Ctrl+Z takes back saved cells. That goes
+through `commit` too, with the text the cell showed before.
+
 ![DataGrid](../screenshots/data_grid.png)
 
 ## Example
@@ -71,10 +74,28 @@ pub const DataGrid = struct {
     editing: bool = false,
     /// What was wrong with the last text.
     error_message: ?[]const u8 = null,
+    /// Memory for undo, one entry for each saved cell. When it is full, the
+    /// oldest is forgotten. Empty for no undo.
+    history: []Change = &.{},
+    /// Changes in `history` that can be undone. Those after it can be redone.
+    done: usize = 0,
+    /// Changes in `history`.
+    recorded: usize = 0,
     focused: bool = false,
     input_style: Style = Style.default.withUnderline(),
     changed_style: Style = Style.default.withFg(.yellow),
     error_style: Style = Style.default.withFg(.red),
+
+    /// Bytes of a cell that can be edited.
+    pub const max_text = 512;
+
+    /// A saved cell, with the text that undo or redo puts back.
+    pub const Change = struct {
+        row: usize = 0,
+        column: usize = 0,
+        len: usize = 0,
+        bytes: [max_text]u8 = undefined,
+    };
 
     /// Starts editing the selected cell, with the text it shows.
     pub fn edit(self: *DataGrid) !void;
@@ -82,12 +103,24 @@ pub const DataGrid = struct {
     /// Hands the text over. Returns whether it was taken.
     pub fn save(self: *DataGrid) bool;
 
+    /// Forgets what could be undone. Call it when rows were added, removed or
+    /// moved in the data, because changes are kept by row.
+    pub fn forgetChanges(self: *DataGrid) void;
+
+    /// Puts back the text of the last saved cell, and selects that cell.
+    /// Returns whether it did. `commit` can refuse, and then its message shows.
+    pub fn undo(self: *DataGrid) bool;
+
+    /// Saves again what was undone last. Returns whether it did.
+    pub fn redo(self: *DataGrid) bool;
+
     pub fn cancel(self: *DataGrid) void;
 
     /// Arrows move between cells. Enter or F2 edits, and typing replaces the
     /// text of the cell. While editing, Enter saves and goes down, Tab saves
-    /// and goes right, and Escape cancels. Returns whether the key was
-    /// consumed. `area` is the one passed to `render`.
+    /// and goes right, and Escape cancels. With a `history`, Ctrl+Z undoes a
+    /// saved cell and Ctrl+Y redoes it. Returns whether the key was consumed.
+    /// `area` is the one passed to `render`.
     pub fn handleKey(self: *DataGrid, key: Key, area: Rect) !bool;
 
     /// A press selects a cell, and a second one edits it. One elsewhere

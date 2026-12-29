@@ -1,8 +1,8 @@
 # Roadmap
 
-150 waves in 15 phases. A wave is one commit, and related waves share a pull request. 88 waves add a widget, 30 extend the widgets that exist, and 32 work on the library underneath.
+156 waves in 16 phases. A wave is one commit, and related waves share a pull request. 88 waves add a widget, 36 extend the widgets that exist, and 32 work on the library underneath.
 
-All of it is done, and 1.0 is the result. [WIDGETS.md](WIDGETS.md) shows the widgets.
+All of it is done. 1.0 is the result of the first 150, and phase 16 came after it. [WIDGETS.md](WIDGETS.md) shows the widgets.
 
 | Phase | Waves |
 | --- | --- |
@@ -21,6 +21,7 @@ All of it is done, and 1.0 is the result. [WIDGETS.md](WIDGETS.md) shows the wid
 | 13. Developer and operations tools (done) | 121-130 |
 | 14. App shells (done) | 131-140 |
 | 15. Toward 1.0 (done) | 141-150 |
+| 16. Closing gaps (done) | 151-156 |
 
 ## How to read it
 
@@ -292,6 +293,19 @@ Prove it, document it, and freeze the API.
 | 148 | core | API reference | Generated docs with one example per widget, compiled by the tests. | 5 |
 | 149 | core | API review | One pass over names, defaults and method shapes across all widgets, with a migration guide. | 146, 147, 148 |
 | 150 | core | 1.0 release | Tag 1.0, state the compatibility promise, and refresh the gaps list. | 141, 142, 144, 149 |
+
+## 16. Closing gaps (done)
+
+Take the gaps that get in the way most off the list, without breaking the 1.0 API.
+
+| Wave | Kind | What | Scope | After |
+| --- | --- | --- | --- | --- |
+| 151 | extend | Double click | It selects a word in `TextInput` and `TextArea`. Mouse events count clicks. | 1 |
+| 152 | extend | Large texts | `TextArea` keeps marks in its text, so that a key and a frame do not walk all of it. | 33 |
+| 153 | extend | Undo in `DataGrid` | Saved cells go back through `commit`, in memory the caller gives. | 93 |
+| 154 | extend | Folders in the background | `PathInput` and `FileBrowser` read in a task when they have a `FolderReader`. | 16, 117, 118 |
+| 155 | extend | Home folder | `~` at the start of a path in `PathInput` and `FileBrowser`. | 117, 118 |
+| 156 | extend | Rules that take time | `FormOf` runs a check in a task, for the value as it was, and submits once it is settled. | 16, 90 |
 
 ## Decisions to make on the way
 

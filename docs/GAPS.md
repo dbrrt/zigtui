@@ -27,7 +27,7 @@ Worth knowing before you build on this. A change that closes a gap removes it he
 - Where two `Chart` series cross within a cell, the cell takes the color of the later one.
 - `Block.join` connects borders of the same weight only.
 - A frame can hold 128 different links.
-- `TextArea` walks its text from the start to place the cursor. It suits notes, not files of many megabytes.
+- `TextArea` goes through its whole text once after `setText`, and moves all that follows the cursor on every edit. It suits files of a few megabytes.
 - Undo keeps the last 500 steps.
 - `Toast` holds five messages of 200 bytes each.
 - `BigText` has the letters, digits and marks of ASCII only.
@@ -40,18 +40,18 @@ Worth knowing before you build on this. A change that closes a gap removes it he
 - `syntax` has lexers for Zig, JSON and shell. You can add others.
 - `Accordion` shows at most 64 sections, and `StatusBar` 32 segments per side.
 - `ScrollView` draws from a `Buffer` you own and fill. Content that is costly to draw is drawn in full.
-- Double click does not select a word.
+- A triple click does not select a line, and dragging after a double click does not go on by words.
 - A `Select` or `MultiSelect` search holds 64 bytes.
 - `Button` reacts to the press of the mouse, not the release.
-- `FormOf` runs its rules at once. For a check that takes time, start a task and set `Field.error_message` yourself.
+- `FormOf` has one rule per field that takes time, and shows the same message whatever its check found.
 - `TagInput` holds 32 tags and 1024 bytes, `MaskedInput` 64 characters and `PinInput` 12, all but the tags in ASCII.
 - `PivotTable` shows 100 columns and `Kanban` 16. `PivotTable` adds up its sums on every frame, so give it figures that are already grouped.
-- `DataGrid` edits the text of a cell, up to 512 bytes. It has no undo of saved cells.
+- `DataGrid` edits the text of a cell, up to 512 bytes. Its undo knows cells by row, so it has to be forgotten when rows are added, removed or moved. A cell with a longer text ends it.
 - A cell has room for two colors, so where three areas of an `AreaChart` meet in one, the lowest edge is left out. Braille lines of different series that share a cell take the color of the last.
 - Charts are not interactive, except that `Treemap` has a selection. `CandlestickChart` looks back with `skip`.
 - `Date` has no time zones, and `DatePicker` types dates as year, month and day only.
 - `Agenda` shows 128 entries, and an entry ends at midnight.
-- `PathInput` and `FileBrowser` read a folder while handling the key. On a slow drive that holds up the app. `~` is not expanded. `PathInput` offers up to 128 names.
+- `PathInput` and `FileBrowser` read a folder while handling the key, unless they have a `reader`. A reader has one read at a time, so a drive that does not answer holds up the next folder. `~name` is not expanded, only `~`. `PathInput` offers up to 128 names.
 - `Image` takes pixels, not image files, and draws two of them per cell. There is no kitty or sixel output.
 - `QrCode` makes versions 1 to 10, for up to 271 bytes.
 - `Pty` runs programs on Linux and macOS. On Windows it returns `error.Unsupported`, for lack of ConPTY.

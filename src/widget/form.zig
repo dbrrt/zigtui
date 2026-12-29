@@ -19,6 +19,24 @@
 //! of `form.focus.current`, then `check`. `submit` says whether all is well,
 //! and else goes to the first field that is not. In `view`, call `place` and
 //! `render`, and draw each input in `inputArea`.
+//!
+//! A rule can take time, such as asking a server whether a name is taken.
+//! Give it a `value` in place of `ok`, and run the check in a task:
+//!
+//! ```zig
+//! .{ .field = .name, .message = "That name is taken", .value = nameText },
+//! ...
+//! _ = self.form.check(self, &rules);
+//! if (self.form.takeCheck()) |_| {
+//!     self.asked.set(self.name.text()); // a copy, because the user types on
+//!     return .start(&self.asked, askServer);
+//! }
+//! ...
+//! .message => |is_free| {
+//!     self.form.finishCheck(.name, is_free);
+//!     if (self.form.waiting and self.form.submit(self, &rules)) self.send();
+//! },
+//! ```
 
 const Field = @import("field.zig").Field;
 const FocusOf = @import("../focus.zig").FocusOf;
@@ -52,36 +70,113 @@ pub fn FormOf(comptime Name: type) type {
         /// Fields that were left, and so may show that something is wrong.
         touched: std.EnumSet(Name) = .initEmpty(),
         invalid: std.EnumSet(Name) = .initEmpty(),
+        /// Fields whose value still has to go through a check that takes time.
+        unsettled: std.EnumSet(Name) = .initEmpty(),
+        slow: std.EnumArray(Name, Slow) = .initFill(.{}),
+        /// The form was submitted, and only such checks are left. Submit it
+        /// again after `finishCheck`. Changing a value they are for ends it.
+        waiting: bool = false,
+        /// Shown in place of the help while a check runs.
+        checking_text: []const u8 = "Checking…",
+
+        const Slow = struct {
+            /// Of the value that `state` is about.
+            hash: ?u64 = null,
+            state: enum { unknown, holds, fails } = .unknown,
+            running: bool = false,
+            running_hash: u64 = 0,
+        };
 
         /// Something that must hold. `ok` gets the whole model, so it can
         /// compare fields.
+        ///
+        /// With a `value`, the rule holds once a check of that value says so,
+        /// see `takeCheck`. An empty value is not checked. A field can have
+        /// one such rule. Put it after the others of the field, so that only
+        /// values that pass those are checked.
         pub fn Rule(comptime Model: type) type {
             return struct {
                 field: Name,
                 message: []const u8,
-                ok: *const fn (*const Model) bool,
+                ok: *const fn (*const Model) bool = always,
+                value: ?*const fn (*const Model) []const u8 = null,
+
+                fn always(_: *const Model) bool {
+                    return true;
+                }
             };
         }
 
         /// Runs the rules. The first one of a field that fails gives its
         /// message, once the field was left or the form submitted. Returns
-        /// whether all hold.
+        /// whether all hold, which is not so while a value is unchecked.
         pub fn check(self: *Self, model: anytype, rules: anytype) bool {
             self.invalid = .initEmpty();
+            self.unsettled = .initEmpty();
             for (names) |name| self.fields.getPtr(name).error_message = null;
             for (rules) |rule| {
-                if (self.invalid.contains(rule.field) or rule.ok(model)) continue;
+                if (self.invalid.contains(rule.field)) continue;
+                if (rule.ok(model)) {
+                    const valueOf = rule.value orelse continue;
+                    const state = self.stateOf(rule.field, valueOf(model));
+                    if (state == .unknown) self.unsettled.insert(rule.field);
+                    if (state != .fails) continue;
+                }
                 self.invalid.insert(rule.field);
                 if (self.touched.contains(rule.field)) self.fields.getPtr(rule.field).error_message = rule.message;
             }
-            return self.invalid.count() == 0;
+            return self.invalid.count() == 0 and self.unsettled.count() == 0;
+        }
+
+        /// What is known about a value. A new one starts over.
+        fn stateOf(self: *Self, name: Name, value: []const u8) @FieldType(Slow, "state") {
+            const slow = self.slow.getPtr(name);
+            const hash = std.hash.Wyhash.hash(0, value);
+            if (slow.hash != hash) {
+                slow.hash = hash;
+                slow.state = .unknown;
+                self.waiting = false;
+            }
+            return if (value.len == 0) .holds else slow.state;
+        }
+
+        /// A field whose value should be checked now, with a task. That is
+        /// once the user has left it or submitted, and never twice at a time
+        /// for the same field. Call it after `check`, until it returns null.
+        pub fn takeCheck(self: *Self) ?Name {
+            for (names) |name| {
+                const slow = self.slow.getPtr(name);
+                if (!self.unsettled.contains(name) or !self.touched.contains(name) or slow.running) continue;
+                if (name == self.focus.current and !self.waiting) continue;
+                slow.running = true;
+                slow.running_hash = slow.hash.?;
+                return name;
+            }
+            return null;
+        }
+
+        /// Takes in the result of a check. It is dropped when the value has
+        /// changed meanwhile, and `takeCheck` then asks for the new one. Call
+        /// `check` or `submit` after it.
+        pub fn finishCheck(self: *Self, name: Name, holds: bool) void {
+            const slow = self.slow.getPtr(name);
+            if (!slow.running) return;
+            slow.running = false;
+            if (slow.hash == slow.running_hash) slow.state = if (holds) .holds else .fails;
+        }
+
+        pub fn isChecking(self: *const Self, name: Name) bool {
+            return self.slow.get(name).running;
         }
 
         /// Checks everything, shows every message, and goes to the first
-        /// field with one. Returns whether the form is valid.
+        /// field with one. Returns whether the form is valid. When it is not
+        /// known yet, that is false and `waiting` is set.
         pub fn submit(self: *Self, model: anytype, rules: anytype) bool {
             self.touched = .initFull();
-            if (self.check(model, rules)) return true;
+            const valid = self.check(model, rules);
+            self.waiting = !valid and self.invalid.count() == 0;
+            if (valid) return true;
             for (names) |name| {
                 if (!self.invalid.contains(name)) continue;
                 self.focus.set(name);
@@ -94,6 +189,10 @@ pub fn FormOf(comptime Name: type) type {
         pub fn reset(self: *Self) void {
             self.touched = .initEmpty();
             self.invalid = .initEmpty();
+            self.unsettled = .initEmpty();
+            self.waiting = false;
+            // A check that runs still has to finish.
+            for (names) |name| self.slow.getPtr(name).hash = null;
             self.focus.set(names[0]);
             self.scroll = 0;
             for (names) |name| self.fields.getPtr(name).error_message = null;
@@ -174,7 +273,10 @@ pub fn FormOf(comptime Name: type) type {
         pub fn render(self: Self, area: Rect, buf: *Buffer) void {
             for (names) |name| {
                 const own = self.fieldArea(name, area);
-                if (!own.isEmpty()) self.fields.get(name).render(own, buf);
+                if (own.isEmpty()) continue;
+                var field = self.fields.get(name);
+                if (self.isChecking(name)) field.help = self.checking_text;
+                field.render(own, buf);
             }
         }
     };
@@ -233,6 +335,75 @@ test "messages appear after leaving a field, and submit goes to the first proble
     try testing.expect(form.submit(&model, &Sample.rules));
     form.reset();
     try testing.expectEqual(.name, form.focus.current);
+}
+
+const Signup = struct {
+    name: []const u8 = "",
+    from: u8 = 0,
+
+    const Form = FormOf(enum { name, send });
+    const rules = [_]Form.Rule(Signup){
+        .{ .field = .name, .message = "Too short", .ok = isLong },
+        .{ .field = .name, .message = "That name is taken", .value = nameText },
+    };
+    fn isLong(self: *const Signup) bool {
+        return self.name.len != 1;
+    }
+    fn nameText(self: *const Signup) []const u8 {
+        return self.name;
+    }
+};
+
+test "a rule that takes time runs outside, for the value it was about" {
+    const expectRender = @import("../testing.zig").expectRender;
+    var model: Signup = .{ .name = "kim" };
+    var form: Signup.Form = .{ .fields = .init(.{ .name = .{ .label = "Name", .help = "for others" }, .send = .{} }) };
+    // Not while the user is still typing.
+    try testing.expect(!form.check(&model, &Signup.rules));
+    try testing.expectEqual(null, form.takeCheck());
+    _ = form.handleKey(.{ .code = .tab });
+    _ = form.check(&model, &Signup.rules);
+    try testing.expectEqual(.name, form.takeCheck());
+    try testing.expectEqual(null, form.takeCheck());
+    try expectRender(testing.allocator, 20, 4, form, "Name\n\nChecking…");
+
+    // The answer for a value that is gone does not count.
+    model.name = "lee";
+    _ = form.check(&model, &Signup.rules);
+    try testing.expectEqual(null, form.takeCheck());
+    form.finishCheck(.name, true);
+    try testing.expect(!form.check(&model, &Signup.rules));
+    try testing.expectEqual(.name, form.takeCheck());
+    form.finishCheck(.name, false);
+    try testing.expect(!form.check(&model, &Signup.rules));
+    try expectRender(testing.allocator, 20, 4, form, "Name\n\nThat name is taken");
+    try testing.expectEqual(null, form.takeCheck());
+
+    // Values that fail at once are not checked, and empty ones hold.
+    model.name = "x";
+    try testing.expect(!form.submit(&model, &Signup.rules));
+    try testing.expect(!form.waiting);
+    try testing.expectEqual(null, form.takeCheck());
+    model.name = "";
+    try testing.expect(form.submit(&model, &Signup.rules));
+
+    // Submitting waits for the answer, also from within the field.
+    model.name = "ana";
+    form.focus.set(.name);
+    try testing.expect(!form.submit(&model, &Signup.rules));
+    try testing.expect(form.waiting);
+    try testing.expectEqual(.name, form.takeCheck());
+    form.finishCheck(.name, true);
+    try testing.expect(form.waiting and form.submit(&model, &Signup.rules));
+    try testing.expect(!form.waiting);
+
+    model.name = "bo";
+    _ = form.submit(&model, &Signup.rules);
+    _ = form.takeCheck();
+    form.reset();
+    form.finishCheck(.name, false);
+    try testing.expect(!form.check(&model, &Signup.rules));
+    try testing.expectEqual(0, form.invalid.count());
 }
 
 test "a form scrolls to its current field" {

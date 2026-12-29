@@ -55,6 +55,9 @@ pub const MouseEvent = struct {
     button: Button,
     action: Action,
     mods: Key.Mods = .{},
+    /// For a press, how many came quickly one after the other on this cell:
+    /// 2 for a double click. `run` counts them.
+    clicks: u8 = 1,
 
     pub const Button = enum { left, middle, right, none };
     pub const Action = enum {
@@ -90,6 +93,44 @@ pub const MouseEvent = struct {
     /// Rows per wheel event.
     pub const scroll_step = 3;
 };
+
+/// Fills in `MouseEvent.clicks`, which terminals do not report.
+pub const ClickCounter = struct {
+    last: ?MouseEvent = null,
+    /// When that was, in milliseconds.
+    at: i64 = 0,
+
+    /// The longest time between two presses of a double click.
+    pub const patience_ms = 400;
+
+    pub fn count(self: *ClickCounter, event: *MouseEvent, now: i64) void {
+        if (event.action != .press) return;
+        if (self.last) |last| {
+            const same = last.col == event.col and last.row == event.row and last.button == event.button;
+            if (same and now - self.at <= patience_ms) event.clicks = last.clicks +| 1;
+        }
+        self.last = event.*;
+        self.at = now;
+    }
+};
+
+test "presses count as one double click when quick and in one place" {
+    var counter: ClickCounter = .{};
+    const cases = [_]struct { i64, u16, MouseEvent.Action, u8 }{
+        .{ 0, 5, .press, 1 },
+        .{ 50, 5, .release, 1 },
+        .{ 200, 5, .press, 2 },
+        .{ 500, 5, .press, 3 },
+        .{ 1000, 5, .press, 1 },
+        .{ 1100, 6, .press, 1 },
+    };
+    for (cases) |case| {
+        const now, const col, const action, const expected = case;
+        var event: MouseEvent = .{ .col = col, .row = 0, .button = .left, .action = action };
+        counter.count(&event, now);
+        try std.testing.expectEqual(expected, event.clicks);
+    }
+}
 
 pub const Key = struct {
     code: Code,

@@ -70,6 +70,10 @@ pub const TextArea = struct {
     /// Size of the text on screen, set by `fit`.
     columns: u16 = 0,
     page: u16 = 10,
+    /// Where some of the rows start, to find the others from there. `fit`
+    /// fills this in. After changing bytes of `value` yourself, without
+    /// changing how many there are, call `textChanges(0, value.items.len)`.
+    marks: Marks = .{},
 
     pub const Marker = struct {
         /// Counted from zero.
@@ -107,12 +111,16 @@ pub const TextArea = struct {
     /// column is measured in display columns, not bytes.
     pub fn cursorRowCol(self: *const TextArea) struct { row: u16, col: u16 };
 
+    /// Call it before changing `value` from the byte `at` on. The functions
+    /// of this widget do so themselves.
+    pub fn textChanges(self: *TextArea, at: usize, new_len: usize) void;
+
     /// Handles one key, returning whether it was consumed.
     pub fn handleKey(self: *TextArea, key: Key) !bool;
 
-    /// A left press moves the cursor, a drag selects, and the wheel scrolls.
-    /// Returns whether the event was consumed. `area` is the one passed to
-    /// `render`.
+    /// A left press moves the cursor, a drag selects, a double click selects
+    /// a word, and the wheel scrolls. Returns whether the event was consumed.
+    /// `area` is the one passed to `render`.
     ///
     /// The wheel moves `scroll` and leaves the cursor alone, so call `fit`
     /// when a key was handled, not every frame.

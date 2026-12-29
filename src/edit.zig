@@ -100,9 +100,16 @@ pub fn replace(self: anytype, start: usize, end: usize, new: []const u8) !void {
     if (start == end and new.len == 0) return;
     try self.value.ensureUnusedCapacity(self.allocator, new.len);
     try self.history.record(self.allocator, start, self.value.items[start..end], new, self.cursor);
+    announce(self, start, self.value.items.len - (end - start) + new.len);
     self.value.replaceRangeAssumeCapacity(start, end - start, new);
     self.cursor = start + new.len;
     self.anchor = null;
+}
+
+/// Tells a widget that keeps something about its text that this is about to
+/// change from `at` on.
+fn announce(self: anytype, at: usize, new_len: usize) void {
+    if (@hasDecl(std.meta.Child(@TypeOf(self)), "textChanges")) self.textChanges(at, new_len);
 }
 
 /// Types over the selection, or at the cursor.
@@ -122,6 +129,7 @@ pub fn undo(self: anytype) !bool {
     const history: *History = &self.history;
     try history.undone.ensureUnusedCapacity(self.allocator, 1);
     const change = history.done.getLastOrNull() orelse return false;
+    announce(self, change.at, self.value.items.len - change.after().len + change.before().len);
     try self.value.replaceRange(self.allocator, change.at, change.after().len, change.before());
     history.undone.appendAssumeCapacity(history.done.pop().?);
     history.sealed = true;
@@ -134,6 +142,7 @@ pub fn redo(self: anytype) !bool {
     const history: *History = &self.history;
     try history.done.ensureUnusedCapacity(self.allocator, 1);
     const change = history.undone.getLastOrNull() orelse return false;
+    announce(self, change.at, self.value.items.len - change.before().len + change.after().len);
     try self.value.replaceRange(self.allocator, change.at, change.before().len, change.after());
     history.done.appendAssumeCapacity(history.undone.pop().?);
     history.sealed = true;
@@ -176,6 +185,26 @@ pub fn wordAfter(items: []const u8, index: usize) usize {
     while (i < items.len and !isWord(items[i])) i += 1;
     while (i < items.len and isWord(items[i])) i += 1;
     return i;
+}
+
+/// Selects the word at `index`, or the one character there when it is not
+/// part of a word. Behind the end of a line that is the last one of it.
+pub fn selectWord(self: anytype, index: usize) void {
+    const items: []const u8 = self.value.items;
+    const at = if (index < items.len and items[index] != '\n')
+        index
+    else if (index > 0 and items[index - 1] != '\n')
+        txt.prevBoundary(items, index)
+    else
+        return moveTo(self, index, false);
+    var start = at;
+    var end = txt.nextBoundary(items, at);
+    if (isWord(items[at])) {
+        while (start > 0 and isWord(items[start - 1])) start -= 1;
+        while (end < items.len and isWord(items[end])) end += 1;
+    }
+    moveTo(self, start, false);
+    moveTo(self, end, true);
 }
 
 /// Back over blanks and then to the next blank, as Ctrl-W does in a shell.

@@ -22,6 +22,24 @@ of `form.focus.current`, then `check`. `submit` says whether all is well,
 and else goes to the first field that is not. In `view`, call `place` and
 `render`, and draw each input in `inputArea`.
 
+A rule can take time, such as asking a server whether a name is taken.
+Give it a `value` in place of `ok`, and run the check in a task:
+
+```zig
+.{ .field = .name, .message = "That name is taken", .value = nameText },
+...
+_ = self.form.check(self, &rules);
+if (self.form.takeCheck()) |_| {
+    self.asked.set(self.name.text()); // a copy, because the user types on
+    return .start(&self.asked, askServer);
+}
+...
+.message => |is_free| {
+    self.form.finishCheck(.name, is_free);
+    if (self.form.waiting and self.form.submit(self, &rules)) self.send();
+},
+```
+
 ![Form](../screenshots/form.png)
 
 ## Example
@@ -68,24 +86,51 @@ pub fn FormOf(comptime Name: type) type {
         /// Fields that were left, and so may show that something is wrong.
         touched: std.EnumSet(Name) = .initEmpty(),
         invalid: std.EnumSet(Name) = .initEmpty(),
+        /// Fields whose value still has to go through a check that takes time.
+        unsettled: std.EnumSet(Name) = .initEmpty(),
+        slow: std.EnumArray(Name, Slow) = .initFill(.{}),
+        /// The form was submitted, and only such checks are left. Submit it
+        /// again after `finishCheck`. Changing a value they are for ends it.
+        waiting: bool = false,
+        /// Shown in place of the help while a check runs.
+        checking_text: []const u8 = "Checking…",
 
         /// Something that must hold. `ok` gets the whole model, so it can
         /// compare fields.
+        ///
+        /// With a `value`, the rule holds once a check of that value says so,
+        /// see `takeCheck`. An empty value is not checked. A field can have
+        /// one such rule. Put it after the others of the field, so that only
+        /// values that pass those are checked.
         pub fn Rule(comptime Model: type) type {
             return struct {
                 field: Name,
                 message: []const u8,
-                ok: *const fn (*const Model) bool,
+                ok: *const fn (*const Model) bool = always,
+                value: ?*const fn (*const Model) []const u8 = null,
             };
         }
 
         /// Runs the rules. The first one of a field that fails gives its
         /// message, once the field was left or the form submitted. Returns
-        /// whether all hold.
+        /// whether all hold, which is not so while a value is unchecked.
         pub fn check(self: *Self, model: anytype, rules: anytype) bool;
 
+        /// A field whose value should be checked now, with a task. That is
+        /// once the user has left it or submitted, and never twice at a time
+        /// for the same field. Call it after `check`, until it returns null.
+        pub fn takeCheck(self: *Self) ?Name;
+
+        /// Takes in the result of a check. It is dropped when the value has
+        /// changed meanwhile, and `takeCheck` then asks for the new one. Call
+        /// `check` or `submit` after it.
+        pub fn finishCheck(self: *Self, name: Name, holds: bool) void;
+
+        pub fn isChecking(self: *const Self, name: Name) bool;
+
         /// Checks everything, shows every message, and goes to the first
-        /// field with one. Returns whether the form is valid.
+        /// field with one. Returns whether the form is valid. When it is not
+        /// known yet, that is false and `waiting` is set.
         pub fn submit(self: *Self, model: anytype, rules: anytype) bool;
 
         /// Forgets what was touched, for an empty form.

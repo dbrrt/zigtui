@@ -362,6 +362,7 @@ pub fn run(comptime Model: type, model: *Model, options: RunOptions) !void {
     defer loop.deinit();
     var decoder: event_mod.Decoder = .init(options.allocator);
     defer decoder.deinit();
+    var clicks: event_mod.ClickCounter = .{};
 
     var next_tick = loop.now + options.tick_ms;
     while (!loop.quit) {
@@ -382,7 +383,8 @@ pub fn run(comptime Model: type, model: *Model, options: RunOptions) !void {
             _ = try loop.dispatch(&host, .{ .resize = new_size });
         }
         while (!loop.quit) {
-            const event = try decoder.next() orelse break;
+            var event = try decoder.next() orelse break;
+            if (event == .mouse) clicks.count(&event.mouse, loop.now);
             _ = try loop.dispatch(&host, .from(event));
         }
         if (n > 0) {

@@ -271,6 +271,14 @@ pub fn Harness(comptime Model: type) type {
             return self.sendMouse(.{ .col = col, .row = row, .button = .left, .action = .release });
         }
 
+        /// Clicks twice on a cell, quickly enough for a double click.
+        pub fn doubleClick(self: *Self, col: u16, row: u16) Command {
+            if (self.click(col, row) == .quit) return .quit;
+            if (self.sendMouse(.{ .col = col, .row = row, .button = .left, .action = .press, .clicks = 2 }) == .quit)
+                return .quit;
+            return self.sendMouse(.{ .col = col, .row = row, .button = .left, .action = .release });
+        }
+
         pub fn tick(self: *Self) Command {
             return self.dispatch(.tick);
         }

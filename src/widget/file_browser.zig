@@ -10,13 +10,15 @@
 //! if (browser.handleKey(key, io, area)) if (browser.takePicked()) |path| ...;
 //! ```
 //!
-//! Folders are read right away, as in `PathInput`.
+//! Folders are read right away, as in `PathInput`. Give it a `reader` to read
+//! them in the background, see `FolderReader`.
 
 const Filter = @import("../filter.zig").Filter;
 const Viewport = @import("../viewport.zig").Viewport;
 const std = @import("std");
 const buffer_mod = @import("../buffer.zig");
 const event_mod = @import("../event.zig");
+const folder_mod = @import("../folder.zig");
 const geometry = @import("../geometry.zig");
 const rich = @import("../rich.zig");
 const style_mod = @import("../style.zig");
@@ -31,7 +33,8 @@ const Style = style_mod.Style;
 
 const Dir = std.Io.Dir;
 
-pub const FileEntry = struct { start: u32, len: u16, folder: bool };
+pub const FileEntry = folder_mod.FileEntry;
+const FolderReader = folder_mod.FolderReader;
 
 pub const FileBrowser = struct {
     /// Memory for the names in a folder, and one entry for each.
@@ -40,6 +43,14 @@ pub const FileBrowser = struct {
     len: usize = 0,
     /// The folder held more than there was memory for.
     truncated: bool = false,
+    /// The home folder, for paths that start with `~`. Get it from `HOME`, or
+    /// `USERPROFILE` on Windows, in `init.environ_map`.
+    home: ?[]const u8 = null,
+    /// Reads folders in the background. Until one is there, the browser shows
+    /// the last one.
+    reader: ?*FolderReader = null,
+    /// The folder asked for is the one above.
+    goes_up: bool = false,
     path_bytes: [max_path]u8 = undefined,
     path_len: usize = 0,
     /// Typing narrows down the names.
@@ -63,7 +74,7 @@ pub const FileBrowser = struct {
     filter_style: Style = Style.default.withDim(),
     error_style: Style = Style.default.withFg(.red),
 
-    pub const max_path = 4096;
+    pub const max_path = folder_mod.max_path;
 
     pub fn path(self: *const FileBrowser) []const u8 {
         return self.path_bytes[0..self.path_len];
@@ -75,45 +86,70 @@ pub const FileBrowser = struct {
 
     /// Goes to a folder. A relative path counts from the current directory of
     /// the program. When it cannot be read, the browser stays where it was.
+    /// With a `reader` this only asks for the folder, and what goes wrong
+    /// with it is in `error_message` later.
     pub fn open(self: *FileBrowser, io: std.Io, folder: []const u8) !void {
-        var dir = if (std.fs.path.isAbsolute(folder))
-            try Dir.openDirAbsolute(io, folder, .{ .iterate = true })
-        else
-            try Dir.cwd().openDir(io, folder, .{ .iterate = true });
+        self.goes_up = false;
+        try self.goTo(io, folder);
+    }
+
+    fn goTo(self: *FileBrowser, io: std.Io, folder: []const u8) !void {
+        var full: [max_path]u8 = undefined;
+        const target = folder_mod.expandHome(folder, self.home, &full) orelse return error.NameTooLong;
+        if (self.reader) |reader| return reader.ask(Dir.cwd(), target, .{ .folders_first = true });
+        var dir = try folder_mod.open(io, Dir.cwd(), target);
         defer dir.close(io);
-        // `folder` may be part of `path_bytes`.
         var real: [max_path]u8 = undefined;
         const n = try dir.realPath(io, &real);
-        @memcpy(self.path_bytes[0..n], real[0..n]);
-        self.path_len = n;
-        self.len = 0;
-        self.truncated = false;
+        const found = folder_mod.list(io, dir, .{ .folders_first = true }, self.names, self.entries);
+        self.arrive(real[0..n], found);
+    }
+
+    /// Shows a folder whose names are in `names` and `entries`.
+    fn arrive(self: *FileBrowser, real: []const u8, found: folder_mod.Listing) void {
+        var old: [max_path]u8 = undefined;
+        const name = std.fs.path.basename(self.path());
+        @memcpy(old[0..name.len], name);
+        @memcpy(self.path_bytes[0..real.len], real);
+        self.path_len = real.len;
+        self.len = found.len;
+        self.truncated = found.truncated;
         self.filter.clear();
         self.selected = 0;
         self.offset = 0;
         self.error_message = null;
-        var used: usize = 0;
-        var it = dir.iterate();
-        while (it.next(io) catch null) |entry| {
-            if (self.len == self.entries.len or used + entry.name.len > self.names.len) {
-                self.truncated = true;
-                break;
-            }
-            var folder_entry = entry.kind == .directory;
-            if (entry.kind == .sym_link) {
-                if (dir.statFile(io, entry.name, .{})) |stat| folder_entry = stat.kind == .directory else |_| {}
-            }
-            @memcpy(self.names[used..][0..entry.name.len], entry.name);
-            self.entries[self.len] = .{ .start = @intCast(used), .len = @intCast(entry.name.len), .folder = folder_entry };
-            used += entry.name.len;
-            self.len += 1;
+        if (!self.goes_up) return;
+        // Back on the folder it came from.
+        self.goes_up = false;
+        for (0..self.count()) |row| {
+            if (std.mem.eql(u8, self.nameOf(self.entryAt(row).?), old[0..name.len])) self.selected = row;
         }
-        std.mem.sort(FileEntry, self.entries[0..self.len], self, lessThan);
     }
 
-    fn lessThan(self: *FileBrowser, a: FileEntry, b: FileEntry) bool {
-        if (a.folder != b.folder) return a.folder;
-        return std.ascii.lessThanIgnoreCase(self.nameOf(a), self.nameOf(b));
+    /// The reader, when there is a folder to read. Start a task that calls
+    /// `read` on it, and then `finishRead`. Call this after every event.
+    pub fn takeRead(self: *FileBrowser) ?*FolderReader {
+        const reader = self.reader orelse return null;
+        return if (reader.take()) reader else null;
+    }
+
+    /// Goes to the folder that a task read. The browser and the reader swap
+    /// their memory for that.
+    pub fn finishRead(self: *FileBrowser) void {
+        const reader = self.reader orelse return;
+        if (!reader.finish()) return;
+        if (reader.failure) |err| {
+            self.error_message = @errorName(err);
+            return;
+        }
+        std.mem.swap([]u8, &self.names, &reader.names);
+        std.mem.swap([]FileEntry, &self.entries, &reader.entries);
+        self.arrive(reader.realPath(), reader.result);
+    }
+
+    /// Whether a folder is still being read. The header says so too.
+    pub fn isReading(self: *const FileBrowser) bool {
+        return if (self.reader) |reader| reader.isBusy() else false;
     }
 
     fn isShown(self: *const FileBrowser, entry: FileEntry) bool {
@@ -174,17 +210,10 @@ pub const FileBrowser = struct {
 
     fn leave(self: *FileBrowser, io: std.Io) void {
         const parent = std.fs.path.dirname(self.path()) orelse return;
-        var old: [max_path]u8 = undefined;
-        const name = std.fs.path.basename(self.path());
-        @memcpy(old[0..name.len], name);
-        self.open(io, parent) catch |err| {
+        self.goes_up = true;
+        self.goTo(io, parent) catch |err| {
             self.error_message = @errorName(err);
-            return;
         };
-        // Back on the folder it came from.
-        for (0..self.count()) |row| {
-            if (std.mem.eql(u8, self.nameOf(self.entryAt(row).?), old[0..name.len])) self.selected = row;
-        }
     }
 
     /// Up, Down and paging move, Enter or Right opens a folder, and Enter
@@ -264,7 +293,12 @@ pub const FileBrowser = struct {
     }
 
     fn renderHeader(self: FileBrowser, line: Rect, buf: *Buffer) void {
-        const note, const st = if (self.error_message) |message| .{ message, self.error_style } else .{ self.filter.text(), self.filter_style };
+        const mark, const note, const st = if (self.isReading())
+            .{ " … ", "Reading", self.filter_style }
+        else if (self.error_message) |message|
+            .{ " ! ", message, self.error_style }
+        else
+            .{ " / ", self.filter.text(), self.filter_style };
         const w = if (note.len == 0) 0 else @min(text.width(note) +| 3, line.width / 2);
         // The end of a path says more than its start.
         var shown = self.path();
@@ -277,7 +311,7 @@ pub const FileBrowser = struct {
         const x = buf.setString(line.x, line.y, if (cut) "…" else "", room, self.header_style);
         _ = buf.setString(x, line.y, shown, line.x + room - x, self.header_style);
         if (w < 4) return;
-        const at = buf.setString(line.x + room, line.y, if (self.error_message == null) " / " else " ! ", w, st);
+        const at = buf.setString(line.x + room, line.y, mark, w, st);
         _ = buf.setString(at, line.y, note, line.right() - at, st);
     }
 };
@@ -334,4 +368,77 @@ test "browsing, filtering and picking" {
         browser.error_message = if (w % 2 == 0) "AccessDenied" else null;
         browser.render(small.area, &small);
     };
+}
+
+test "an app reads folders in a task" {
+    const testing = std.testing;
+    const app = @import("../app.zig");
+    const io = testing.io;
+    var tmp = testing.tmpDir(.{ .iterate = true });
+    defer tmp.cleanup();
+    try tmp.dir.createDirPath(io, "menu/soups");
+    try tmp.dir.createDirPath(io, "bills");
+    try tmp.dir.writeFile(io, .{ .sub_path = "menu/ramen.txt", .data = "" });
+
+    const Model = struct {
+        browser: FileBrowser,
+        pub const Msg = enum { folder_read };
+
+        pub fn update(self: *@This(), event: event_mod.EventOf(Msg)) app.CmdOf(Msg) {
+            switch (event) {
+                .key => |key| _ = self.browser.handleKey(key, testing.io, .init(0, 0, 40, 5)),
+                .message => self.browser.finishRead(),
+                else => {},
+            }
+            return if (self.browser.takeRead()) |reader| .start(reader, readFolder) else .none;
+        }
+        fn readFolder(reader: *FolderReader, task_io: std.Io) Msg {
+            reader.read(task_io);
+            return .folder_read;
+        }
+        pub fn view(self: *@This(), frame: *app.Frame) void {
+            self.browser.render(frame.area, frame.buffer);
+        }
+    };
+    var names: [2][256]u8 = undefined;
+    var entries: [2][8]FileEntry = undefined;
+    var reader: FolderReader = .{ .names = &names[1], .entries = &entries[1] };
+    var home: [FileBrowser.max_path]u8 = undefined;
+    var model: Model = .{ .browser = .{
+        .names = &names[0],
+        .entries = &entries[0],
+        .reader = &reader,
+        .home = home[0..try tmp.dir.realPath(io, &home)],
+    } };
+    var h = try @import("../testing.zig").Harness(Model).init(testing.allocator, &model, 40, 5);
+    defer h.deinit();
+    try model.browser.open(io, "~");
+    _ = h.tick();
+    try h.expectVisible("Reading");
+    h.runTasks();
+    try h.expectNotVisible("Reading");
+    try h.expectRow(2, "▸ menu");
+
+    // The old folder stays, and keys work, until the new one is there.
+    _ = h.press(.down);
+    _ = h.press(.enter);
+    try h.expectRow(2, "▸ menu");
+    h.runTasks();
+    try h.expectRow(2, "  ramen.txt");
+    _ = h.press(.left);
+    h.runTasks();
+    try testing.expectEqual(1, model.browser.selected);
+    try testing.expectEqualStrings(model.browser.home.?, model.browser.path());
+
+    // The last one asked for wins.
+    _ = h.press(.enter);
+    _ = h.press(.up);
+    _ = h.press(.enter);
+    h.runTasks();
+    try testing.expectEqualStrings("bills", std.fs.path.basename(model.browser.path()));
+    try model.browser.open(io, "~/nowhere");
+    _ = h.tick();
+    h.runTasks();
+    try h.expectVisible("FileNotF");
+    try testing.expectEqualStrings("bills", std.fs.path.basename(model.browser.path()));
 }

@@ -103,8 +103,9 @@ pub const TextInput = struct {
     /// can pass unhandled keys (Enter, Tab, Escape) to their own logic.
     pub fn handleKey(self: *TextInput, key: Key) !bool;
 
-    /// A left press moves the cursor and a drag selects. Returns whether the
-    /// event was consumed. `area` is the one passed to `render`.
+    /// A left press moves the cursor, a drag selects, and a double click
+    /// selects a word. Returns whether the event was consumed. `area` is the
+    /// one passed to `render`.
     pub fn handleMouse(self: *TextInput, event: MouseEvent, area: Rect) bool;
 
     /// Scrolls so the cursor is visible in a field `width` columns wide.

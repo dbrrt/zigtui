@@ -60,6 +60,26 @@ pub const TextArea = struct {
     /// Size of the text on screen, set by `fit`.
     columns: u16 = 0,
     page: u16 = 10,
+    /// Where some of the rows start, to find the others from there. `fit`
+    /// fills this in. After changing bytes of `value` yourself, without
+    /// changing how many there are, call `textChanges(0, value.items.len)`.
+    marks: Marks = .{},
+
+    const Marks = struct {
+        list: std.ArrayList(Mark) = .empty,
+        /// What they were made for. They are of no use with anything else.
+        len: usize = 0,
+        columns: u16 = 0,
+        tab_width: u16 = 0,
+        /// Lines and rows of the whole text, once counted.
+        lines: ?usize = null,
+        rows: ?usize = null,
+
+        /// Rows from one mark to the next.
+        const spacing = 128;
+    };
+
+    const Mark = struct { row: usize, line: usize, start: usize, first: bool };
 
     pub const Marker = struct {
         /// Counted from zero.
@@ -76,6 +96,7 @@ pub const TextArea = struct {
         self.value.deinit(self.allocator);
         self.clipboard.deinit(self.allocator);
         self.history.deinit(self.allocator);
+        self.marks.list.deinit(self.allocator);
         self.* = undefined;
     }
 
@@ -92,6 +113,7 @@ pub const TextArea = struct {
     }
 
     pub fn clear(self: *TextArea) void {
+        self.textChanges(0, 0);
         self.value.clearRetainingCapacity();
         self.history.clear(self.allocator);
         self.cursor = 0;
@@ -169,6 +191,8 @@ pub const TextArea = struct {
         start: usize = 0,
         first: bool = true,
         done: bool = false,
+        /// Number of the row that `next` returns.
+        index: usize = 0,
 
         fn next(self: *Rows) ?Row {
             if (self.done) return null;
@@ -176,6 +200,7 @@ pub const TextArea = struct {
             const line_end = std.mem.indexOfScalarPos(u8, items, self.start, '\n') orelse items.len;
             const end = if (self.area.wrap and self.area.columns > 0) self.breakAt(line_end) else line_end;
             const row: Row = .{ .line = self.line, .start = self.start, .end = end, .first = self.first, .last = end == line_end };
+            self.index += 1;
             self.first = row.last;
             self.start = end;
             if (row.last) {
@@ -207,14 +232,92 @@ pub const TextArea = struct {
         }
     };
 
-    /// The row the cursor is on, its number and the cursor's column in it.
-    fn cursorRow(self: *const TextArea) struct { row: Row, index: u16, col: u16 } {
+    fn wrapColumns(self: *const TextArea) u16 {
+        return if (self.wrap) self.columns else 0;
+    }
+
+    fn marksHold(self: *const TextArea) bool {
+        const marks = &self.marks;
+        return marks.len == self.value.items.len and marks.columns == self.wrapColumns() and
+            (marks.columns == 0 or marks.tab_width == self.tab_width);
+    }
+
+    /// Call it before changing `value` from the byte `at` on. The functions
+    /// of this widget do so themselves.
+    pub fn textChanges(self: *TextArea, at: usize, new_len: usize) void {
+        const marks = &self.marks;
+        var keep: usize = 0;
+        if (self.marksHold()) {
+            while (keep < marks.list.items.len and marks.list.items[keep].start <= at) keep += 1;
+            // The row before the change may take in a word from it.
+            keep -|= 1;
+        }
+        marks.list.shrinkRetainingCapacity(keep);
+        marks.len = new_len;
+        marks.lines = null;
+        marks.rows = null;
+    }
+
+    /// Marks the rows up to the byte `until`. Without memory for it, rows
+    /// are found from further away.
+    fn markRows(self: *TextArea, until: usize) void {
+        const marks = &self.marks;
+        if (!self.marksHold()) {
+            if (marks.len != self.value.items.len) marks.lines = null;
+            marks.list.clearRetainingCapacity();
+            marks.rows = null;
+            marks.len = self.value.items.len;
+            marks.columns = self.wrapColumns();
+            marks.tab_width = self.tab_width;
+        }
+        if (marks.rows != null) return;
+        var rows = self.rowsNear(.start, std.math.maxInt(usize));
+        var last = rows.index;
+        while (rows.start <= until and !rows.done) {
+            if (rows.index - last == Marks.spacing) {
+                last = rows.index;
+                marks.list.append(self.allocator, .{ .row = rows.index, .line = rows.line, .start = rows.start, .first = rows.first }) catch return;
+            }
+            _ = rows.next();
+        }
+        if (rows.done) marks.rows = rows.index;
+    }
+
+    /// The rows from the last mark on whose row or start is not above `limit`.
+    fn rowsNear(self: *const TextArea, comptime by: enum { row, start }, limit: usize) Rows {
         var rows: Rows = .{ .area = self };
-        var index: u16 = 0;
-        while (rows.next()) |row| : (index +|= 1) {
+        if (!self.marksHold()) return rows;
+        const list = self.marks.list.items;
+        var low: usize = 0;
+        var high = list.len;
+        while (low < high) {
+            const mid = low + (high - low) / 2;
+            if (@field(list[mid], @tagName(by)) <= limit) low = mid + 1 else high = mid;
+        }
+        if (low == 0) return rows;
+        const mark = list[low - 1];
+        rows.index = mark.row;
+        rows.line = mark.line;
+        rows.start = mark.start;
+        rows.first = mark.first;
+        return rows;
+    }
+
+    /// The row with this number, or the last one.
+    fn rowAt(self: *const TextArea, target: usize) struct { row: Row, index: usize } {
+        var rows = self.rowsNear(.row, target);
+        var row = rows.next().?;
+        while (rows.index <= target) row = rows.next() orelse break;
+        return .{ .row = row, .index = rows.index - 1 };
+    }
+
+    /// The row the cursor is on, its number and the cursor's column in it.
+    fn cursorRow(self: *const TextArea) struct { row: Row, index: usize, col: u16 } {
+        var rows = self.rowsNear(.start, self.cursor);
+        while (rows.next()) |row| {
             // Between two rows of a line it belongs to the second.
             if (self.cursor < row.end or (self.cursor == row.end and row.last))
-                return .{ .row = row, .index = index, .col = self.columnsOf(self.value.items[row.start..self.cursor]) };
+                return .{ .row = row, .index = rows.index - 1, .col = self.columnsOf(self.value.items[row.start..self.cursor]) };
         }
         unreachable;
     }
@@ -240,7 +343,12 @@ pub const TextArea = struct {
     }
 
     fn numberWidth(self: *const TextArea) u16 {
-        return @intCast(std.fmt.count("{d}", .{std.mem.count(u8, self.value.items, "\n") + 1}));
+        const known = if (self.marks.len == self.value.items.len) self.marks.lines else null;
+        return @intCast(std.fmt.count("{d}", .{known orelse self.countLines()}));
+    }
+
+    fn countLines(self: *const TextArea) usize {
+        return std.mem.count(u8, self.value.items, "\n") + 1;
     }
 
     /// The part of `area` the text goes in, right of the gutter.
@@ -316,19 +424,16 @@ pub const TextArea = struct {
     /// clamping to the target row's length.
     fn moveRows(self: *TextArea, by: i32, extend: bool) void {
         const here = self.cursorRow();
-        const target = @max(0, @as(i32, here.index) + by);
-        var rows: Rows = .{ .area = self };
-        var row = rows.next().?;
-        var i: i32 = 0;
-        while (i < target) : (i += 1) row = rows.next() orelse break;
+        const distance = @abs(by);
+        const to = self.rowAt(if (by < 0) here.index -| distance else here.index +| distance);
         // Already on the first or last row.
-        if (i == here.index) return if (extend) edit.moveTo(self, self.cursor, true);
-        edit.moveTo(self, self.indexInRow(row, here.col), extend);
+        if (to.index == here.index) return if (extend) edit.moveTo(self, self.cursor, true);
+        edit.moveTo(self, self.indexInRow(to.row, here.col), extend);
     }
 
-    /// A left press moves the cursor, a drag selects, and the wheel scrolls.
-    /// Returns whether the event was consumed. `area` is the one passed to
-    /// `render`.
+    /// A left press moves the cursor, a drag selects, a double click selects
+    /// a word, and the wheel scrolls. Returns whether the event was consumed.
+    /// `area` is the one passed to `render`.
     ///
     /// The wheel moves `scroll` and leaves the cursor alone, so call `fit`
     /// when a key was handled, not every frame.
@@ -336,8 +441,9 @@ pub const TextArea = struct {
         const inside = self.body(area);
         if (!self.dragging) {
             if (!area.contains(event.position())) return false;
-            if (event.scrolled(self.scroll, self.rowCount() -| area.height)) |scroll| {
-                self.scroll = std.math.lossyCast(u16, scroll);
+            if (event.action == .scroll_up or event.action == .scroll_down) {
+                self.markRows(std.math.maxInt(usize));
+                self.scroll = std.math.lossyCast(u16, event.scrolled(self.scroll, self.rowCount() -| area.height).?);
                 return true;
             }
             if (!event.isLeft(.press)) return false;
@@ -347,19 +453,19 @@ pub const TextArea = struct {
             return event.isLeft(.release);
         }
         const wanted = if (event.row < area.y) self.scroll -| 1 else self.scroll +| (event.row - area.y);
-        var rows: Rows = .{ .area = self };
-        var row = rows.next().?;
-        for (0..wanted) |_| row = rows.next() orelse break;
-        const extend = event.action == .drag or event.mods.shift;
-        edit.moveTo(self, self.indexInRow(row, self.scroll_x +| self.orderedColumn(row, inside.width, event.col -| inside.x, .stored)), extend);
+        const row = self.rowAt(wanted).row;
+        const index = self.indexInRow(row, self.scroll_x +| self.orderedColumn(row, inside.width, event.col -| inside.x, .stored));
+        if (event.action == .press and event.clicks > 1) {
+            edit.selectWord(self, index);
+        } else edit.moveTo(self, index, event.action == .drag or event.mods.shift);
         return true;
     }
 
     fn rowCount(self: *const TextArea) usize {
-        var n: usize = 0;
-        var rows: Rows = .{ .area = self };
-        while (rows.next()) |_| n += 1;
-        return n;
+        if (self.marksHold()) if (self.marks.rows) |n| return n;
+        var rows = self.rowsNear(.start, std.math.maxInt(usize));
+        while (rows.next()) |_| {}
+        return rows.index;
     }
 
     /// Scrolls so the cursor line is visible in a field `height` rows tall.
@@ -367,7 +473,7 @@ pub const TextArea = struct {
     pub fn scrollToCursor(self: *TextArea, height: u16) void {
         if (height == 0) return;
         self.page = height;
-        const row = self.cursorRow().index;
+        const row = std.math.lossyCast(u16, self.cursorRow().index);
         if (row < self.scroll) {
             self.scroll = row;
         } else if (row >= self.scroll +| height) {
@@ -377,9 +483,12 @@ pub const TextArea = struct {
 
     /// Takes on the size of `area` and scrolls so the cursor is visible.
     pub fn fit(self: *TextArea, area: Rect) void {
+        self.markRows(0);
+        if (self.line_numbers and self.marks.lines == null) self.marks.lines = self.countLines();
         const inside = self.body(area);
         // The cursor needs a column after the last letter.
         self.columns = @max(inside.width, 2) - 1;
+        self.markRows(self.cursor);
         self.scrollToCursor(inside.height);
         if (self.wrap) {
             self.scroll_x = 0;
@@ -399,7 +508,7 @@ pub const TextArea = struct {
         if (at.index < self.scroll or at.col < self.scroll_x) return null;
         const y = at.index - self.scroll;
         if (y >= area.height) return null;
-        return .{ .x = inside.x + @min(self.orderedColumn(at.row, inside.width, at.col - self.scroll_x, .shown), inside.width - 1), .y = area.y + y };
+        return .{ .x = inside.x + @min(self.orderedColumn(at.row, inside.width, at.col - self.scroll_x, .shown), inside.width - 1), .y = area.y + @as(u16, @intCast(y)) };
     }
 
     pub fn render(self: TextArea, area: Rect, buf: *Buffer) void {
@@ -409,8 +518,8 @@ pub const TextArea = struct {
         if (self.value.items.len == 0 and self.placeholder.len > 0)
             _ = buf.setString(inside.x, inside.y, self.placeholder, inside.width, self.placeholder_style);
 
-        var rows: Rows = .{ .area = &self };
-        for (0..self.scroll) |_| _ = rows.next() orelse return;
+        var rows = self.rowsNear(.row, self.scroll);
+        while (rows.index < self.scroll) _ = rows.next() orelse return;
         var y = area.y;
         while (y < area.bottom()) : (y += 1) {
             const row = rows.next() orelse return;
@@ -711,6 +820,54 @@ test "markers, sideways scrolling and the mouse" {
     try testing.expect(area.handleMouse(.{ .col = 0, .row = 9, .button = .left, .action = .drag }, at));
     try testing.expectEqual(14, area.cursor);
     try testing.expect(area.handleMouse(.{ .col = 0, .row = 9, .button = .left, .action = .release }, at));
+}
+
+test "a double click selects a word of a line" {
+    var area = TextArea.init(testing.allocator);
+    defer area.deinit();
+    try area.setText("ab cd\n\nef");
+    const at: Rect = .init(0, 0, 9, 3);
+    const cases = [_]struct { u16, u16, []const u8 }{ .{ 4, 0, "cd" }, .{ 8, 0, "cd" }, .{ 3, 1, "" }, .{ 0, 2, "ef" } };
+    for (cases) |case| {
+        try testing.expect(area.handleMouse(.{ .col = case[0], .row = case[1], .button = .left, .action = .press, .clicks = 2 }, at));
+        try testing.expectEqualStrings(case[2], area.selected());
+        try testing.expect(area.handleMouse(.{ .col = case[0], .row = case[1], .button = .left, .action = .release }, at));
+    }
+}
+
+test "rows found from marks are those found from the start" {
+    var random_state: std.Random.DefaultPrng = .init(152);
+    const random = random_state.random();
+    var area = TextArea.init(testing.allocator);
+    defer area.deinit();
+    area.line_numbers = true;
+    const pieces = [_][]const u8{ "soup", " ", "  ", "\n", "世界", "\t", "a", "e\u{301}", "tacos and ramen ", "\n\n" };
+    for (0..6000) |_| try area.value.appendSlice(testing.allocator, pieces[random.uintLessThan(usize, pieces.len)]);
+
+    for (0..300) |round| {
+        area.cursor = txt.prevBoundary(area.text(), random.intRangeAtMost(usize, 1, area.text().len));
+        if (round % 50 == 0) area.wrap = !area.wrap;
+        const at: Rect = .init(0, 0, if (round % 70 < 35) 12 else 17, 5);
+        area.fit(at);
+        switch (random.uintLessThan(u8, 5)) {
+            0 => _ = try area.handleKey(.{ .code = .backspace, .mods = .{ .ctrl = true } }),
+            1 => _ = try area.handleKey(.{ .code = .{ .char = 'z' }, .mods = .{ .ctrl = true } }),
+            2 => _ = try area.handleKey(.{ .code = .page_up }),
+            3 => _ = area.handleMouse(.{ .col = 3, .row = 1, .button = .none, .action = .scroll_down }, at),
+            else => try area.paste(pieces[random.uintLessThan(usize, pieces.len)]),
+        }
+        if (round % 3 == 0) area.fit(at);
+
+        // The same without any marks.
+        var plain = area;
+        plain.marks = .{};
+        try testing.expectEqual(plain.cursorRow(), area.cursorRow());
+        try testing.expectEqual(plain.rowCount(), area.rowCount());
+        const target = random.uintLessThan(usize, plain.rowCount() + 3);
+        try testing.expectEqual(plain.rowAt(target), area.rowAt(target));
+        try testing.expectEqual(plain.numberWidth(), area.numberWidth());
+    }
+    try testing.expect(area.marks.list.items.len > 0);
 }
 
 test "right-to-left lines in a text area" {

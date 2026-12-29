@@ -199,11 +199,16 @@ pub const TextInput = struct {
         return true;
     }
 
-    /// A left press moves the cursor and a drag selects. Returns whether the
-    /// event was consumed. `area` is the one passed to `render`.
+    /// A left press moves the cursor, a drag selects, and a double click
+    /// selects a word. Returns whether the event was consumed. `area` is the
+    /// one passed to `render`.
     pub fn handleMouse(self: *TextInput, event: MouseEvent, area: Rect) bool {
         if (event.isLeft(.press) and area.contains(event.position())) {
-            edit.moveTo(self, self.indexAt(area, event.col), event.mods.shift);
+            if (event.clicks < 2) {
+                edit.moveTo(self, self.indexAt(area, event.col), event.mods.shift);
+            } else if (self.mask == null) {
+                edit.selectWord(self, self.indexAt(area, event.col));
+            } else self.selectAll(); // where words end is a secret too
             self.dragging = true;
             return true;
         }
@@ -574,6 +579,30 @@ test "dragging selects, on wide characters too" {
     event.action = .release;
     try testing.expect(input.handleMouse(event, area));
     try testing.expect(!input.handleMouse(event, area));
+}
+
+test "a double click selects a word" {
+    var input = TextInput.init(testing.allocator);
+    defer input.deinit();
+    try input.setText("one, zwei_2 é世");
+    const area: Rect = .init(0, 0, 20, 1);
+    const cases = [_]struct { u16, []const u8 }{
+        .{ 1, "one" },    .{ 3, "," }, .{ 4, " " },
+        .{ 7, "zwei_2" },
+        .{ 13, "é世" },
+        .{ 19, "é世" },
+    };
+    for (cases) |case| {
+        const press: MouseEvent = .{ .col = case[0], .row = 0, .button = .left, .action = .press, .clicks = 2 };
+        try testing.expect(input.handleMouse(press, area));
+        try testing.expectEqualStrings(case[1], input.selected());
+    }
+    input.mask = '*';
+    _ = input.handleMouse(.{ .col = 1, .row = 0, .button = .left, .action = .press, .clicks = 2 }, area);
+    try testing.expectEqualStrings(input.text(), input.selected());
+    try input.setText("");
+    _ = input.handleMouse(.{ .col = 1, .row = 0, .button = .left, .action = .press, .clicks = 2 }, area);
+    try testing.expectEqualStrings("", input.selected());
 }
 
 test "the cursor goes through right-to-left text as it is shown" {
