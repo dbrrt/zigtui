@@ -8,15 +8,15 @@ const samples = @import("samples");
 const Allocator = std.mem.Allocator;
 const Writer = std.Io.Writer;
 
-const repository = "https://github.com/dbrrt/zigtui";
+pub const repository = "https://github.com/dbrrt/zigtui";
 
 /// A file of the site.
-const File = struct { path: []const u8, data: []const u8 };
+pub const File = struct { path: []const u8, data: []const u8 };
 
-const Category = struct { name: []const u8, widgets: []const []const u8 };
+pub const Category = struct { name: []const u8, widgets: []const []const u8 };
 
 /// Every sample is in one of these. The tests say so when one is not.
-const categories = [_]Category{
+pub const categories = [_]Category{
     .{ .name = "Layout", .widgets = &.{ "Block", "Card", "Grid", "Stack", "SplitPane", "DockLayout", "MasterDetail", "ScrollView", "Collapsible", "Accordion", "Drawer", "Divider", "Clear" } },
     .{ .name = "Text and media", .widgets = &.{ "Paragraph", "Markdown", "CodeView", "DiffView", "JsonView", "HexView", "LogView", "Pager", "AnsiText", "BigText", "Link", "ChatView", "Image", "QrCode" } },
     .{ .name = "Lists and tables", .widgets = &.{ "List", "Table", "Tree", "DataGrid", "TreeTable", "GroupedTable", "PivotTable", "PropertyGrid", "KeyValues", "Kanban", "Timeline", "FilterBar", "Paginator", "Scrollbar" } },
@@ -48,11 +48,11 @@ const Context = struct {
     links: bool = true,
 };
 
-fn readFile(arena: Allocator, io: std.Io, path: []const u8) ![]const u8 {
+pub fn readFile(arena: Allocator, io: std.Io, path: []const u8) ![]const u8 {
     return std.Io.Dir.cwd().readFileAlloc(io, path, arena, .unlimited);
 }
 
-fn snake(arena: Allocator, name: []const u8) ![]const u8 {
+pub fn snake(arena: Allocator, name: []const u8) ![]const u8 {
     return samples.snakeCase(name, try arena.alloc(u8, name.len * 2));
 }
 
@@ -143,7 +143,7 @@ fn makeFiles(arena: Allocator, io: std.Io) ![]const File {
 }
 
 /// The README from how to install to the first app.
-fn startSection(arena: Allocator, readme: []const u8) ![]const u8 {
+pub fn startSection(arena: Allocator, readme: []const u8) ![]const u8 {
     const start = std.mem.indexOf(u8, readme, "\n## Install\n") orelse return error.NoInstallSection;
     const end = std.mem.indexOfPos(u8, readme, start, "\n## Learn more\n") orelse readme.len;
     return std.fmt.allocPrint(arena, "# Get started\n{s}\n", .{readme[start..end]});

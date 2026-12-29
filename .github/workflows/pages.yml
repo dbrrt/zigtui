@@ -26,8 +26,17 @@ jobs:
       - uses: mlugg/setup-zig@v2
         with:
           version: 0.16.0
-      - run: zig build site
-      - uses: actions/configure-pages@v6
+      - run: zig build site openmint
+      - id: pages
+        uses: actions/configure-pages@v6
+      - uses: dbrrt/openmint@v0.1.1
+        with:
+          directory: zig-out/openmint
+          checks: |
+            validate
+            broken-links --check-anchors
+          out: zig-out/site/docs
+          base-path: ${{ steps.pages.outputs.base_path }}/docs
       - uses: actions/upload-pages-artifact@v5
         with:
           path: zig-out/site

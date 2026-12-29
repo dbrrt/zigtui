@@ -23,6 +23,11 @@ site:
     zig build site
     python3 -m http.server --bind 127.0.0.1 --directory zig-out/site 8000
 
+# Preview the docs with OpenMint on http://localhost:3000. Needs omint.
+docs:
+    zig build openmint
+    omint dev zig-out/openmint
+
 # Run the test suite
 test:
     zig build test --summary all

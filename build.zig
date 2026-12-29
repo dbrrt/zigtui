@@ -191,6 +191,26 @@ pub fn build(b: *std.Build) void {
     site_test.has_side_effects = true;
     test_step.dependOn(&site_test.step);
 
+    // The same docs as a folder that OpenMint reads.
+    const openmint = b.addExecutable(.{
+        .name = "openmint-docs",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tools/openmint.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{.{ .name = "samples", .module = samples }},
+        }),
+    });
+    const run_openmint = b.addRunArtifact(openmint);
+    run_openmint.setCwd(b.path("."));
+    run_openmint.has_side_effects = true;
+    run_openmint.addArg(b.getInstallPath(.prefix, "openmint"));
+    b.step("openmint", "Write the docs for OpenMint to zig-out/openmint").dependOn(&run_openmint.step);
+    const openmint_test = b.addRunArtifact(b.addTest(.{ .root_module = openmint.root_module }));
+    openmint_test.setCwd(b.path("."));
+    openmint_test.has_side_effects = true;
+    test_step.dependOn(&openmint_test.step);
+
     // Optimized whatever the build is, or the times say little. The fast
     // mode takes a minute to compile, and gives nearly the same times.
     const fast = b.createModule(.{ .root_source_file = b.path("src/root.zig"), .target = target, .optimize = .ReleaseSmall });
