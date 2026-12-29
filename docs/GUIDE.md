@@ -178,7 +178,7 @@ Clone the repository. Tasks go through `build.zig`, which wires the `zui` module
 | `zig build test` | Run the tests |
 | `zig build reference` | Write `docs/reference/` again, after a change to a widget |
 | `zig build docs` | Write the reference of the whole library to `zig-out/docs`, as a website |
-| `zig build site` | Write the [website](https://dbrrt.github.io/zigtui/) to `zig-out/site`. A push to `main` publishes it |
+| `zig build site` | Write the [website](https://dbrrt.github.io/zigtui/) to `zig-out/site`, without the docs that OpenMint makes. `just site` adds them and serves it. A push to `main` publishes it |
 | `zig build openmint` | Write the docs for [OpenMint](https://github.com/dbrrt/openmint) to `zig-out/openmint`. `omint dev zig-out/openmint` shows them |
 | `zig build bench` | Bytes and time per frame, for every widget |
 | `zig build example-install` | Progress in a few rows, without taking the whole screen |

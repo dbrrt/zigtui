@@ -191,7 +191,7 @@ pub fn build(b: *std.Build) void {
     site_test.has_side_effects = true;
     test_step.dependOn(&site_test.step);
 
-    // The same docs as a folder that OpenMint reads.
+    // The docs of the website, as a folder that OpenMint reads.
     const openmint = b.addExecutable(.{
         .name = "openmint-docs",
         .root_module = b.createModule(.{

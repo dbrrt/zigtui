@@ -18,9 +18,10 @@ screenshots:
 reference:
     zig build reference
 
-# Build the website and serve it on http://localhost:8000
+# Build the website and serve it on http://localhost:8000. Needs omint.
 site:
-    zig build site
+    zig build site openmint
+    omint build zig-out/openmint --out "{{justfile_directory()}}/zig-out/site/docs" --base-path /docs
     python3 -m http.server --bind 127.0.0.1 --directory zig-out/site 8000
 
 # Preview the docs with OpenMint on http://localhost:3000. Needs omint.

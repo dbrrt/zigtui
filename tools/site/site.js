@@ -1,5 +1,4 @@
-// The search of the catalog, and a button to copy each piece of code. The
-// site works without it.
+// The search of the catalog. The site works without it.
 
 const search = document.getElementById("search");
 if (search) {
@@ -37,33 +36,4 @@ if (search) {
     event.preventDefault();
     search.focus();
   });
-}
-
-for (const pre of document.querySelectorAll("pre")) {
-  const box = document.createElement("div");
-  box.className = "code";
-  pre.replaceWith(box);
-  box.append(pre);
-  if (!navigator.clipboard) continue;
-  const button = document.createElement("button");
-  button.type = "button";
-  button.textContent = "Copy";
-  button.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(pre.textContent);
-      button.textContent = "Copied";
-    } catch {
-      button.textContent = "Failed";
-    }
-    setTimeout(() => (button.textContent = "Copy"), 1500);
-  });
-  box.append(button);
-}
-
-// Shows the current widget in the list, without scrolling the page as
-// `scrollIntoView` does.
-const current = document.querySelector(".side [aria-current]");
-if (current) {
-  const side = current.closest(".side");
-  side.scrollTop += current.getBoundingClientRect().top - side.getBoundingClientRect().top - side.clientHeight / 2;
 }

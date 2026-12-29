@@ -39,7 +39,7 @@ fn makeFiles(arena: Allocator, io: std.Io) ![]const File {
         \\  "colors": { "primary": "#9A5B00", "light": "#F7A41D" },
         \\  "seo": { "metatags": { "canonical": "https://dbrrt.github.io/zigtui/docs" } },
         \\  "navbar": {
-        \\    "links": [{ "type": "github", "href": "
+        \\    "links": [{ "label": "API", "href": "https://dbrrt.github.io/zigtui/api/index.html" }, { "type": "github", "href": "
     ++ site.repository ++
         \\" }]
         \\  },
@@ -77,7 +77,11 @@ fn makeFiles(arena: Allocator, io: std.Io) ![]const File {
 
 fn makePage(arena: Allocator, source: []const u8, name: []const u8, markdown: []const u8) !File {
     var out: Writer.Allocating = .init(arena);
-    try writeLinks(arena, &out.writer, source, markdown);
+    // OpenMint shows the title above the page, so the heading would be a second.
+    if (!std.mem.startsWith(u8, markdown, "# ")) return error.NoTitle;
+    const end = std.mem.indexOfScalar(u8, markdown, '\n') orelse markdown.len;
+    try out.writer.print("---\ntitle: \"{s}\"\n---", .{markdown[2..end]});
+    try writeLinks(arena, &out.writer, source, markdown[end..]);
     return .{ .path = try std.fmt.allocPrint(arena, "{s}.md", .{name}), .data = out.written() };
 }
 
@@ -145,6 +149,14 @@ fn expectLinks(expected: []const u8, source: []const u8, markdown: []const u8) !
     var out: Writer.Allocating = .init(arena_state.allocator());
     try writeLinks(arena_state.allocator(), &out.writer, source, markdown);
     try std.testing.expectEqualStrings(expected, out.written());
+}
+
+test "the heading becomes the title" {
+    var arena_state: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena_state.deinit();
+    const page = try makePage(arena_state.allocator(), "docs/GAPS.md", "gaps", "# Known gaps\n\ntext\n");
+    try std.testing.expectEqualStrings("gaps.md", page.path);
+    try std.testing.expectEqualStrings("---\ntitle: \"Known gaps\"\n---\n\ntext\n", page.data);
 }
 
 test "links" {
