@@ -414,6 +414,10 @@ pub const all: []const Sample = &.{
     .{ .name = "HeikinAshiChart", .size = .{ .width = 46, .height = 8 }, .draw = drawHeikinAshiChart },
     .{ .name = "PointFigureChart", .size = .{ .width = 44, .height = 8 }, .draw = drawPointFigureChart },
     .{ .name = "YieldCurve", .size = .{ .width = 46, .height = 8 }, .draw = drawYieldCurve },
+    .{ .name = "PayoffDiagram", .size = .{ .width = 46, .height = 8 }, .draw = drawPayoffDiagram },
+    .{ .name = "DrawdownChart", .size = .{ .width = 46, .height = 8 }, .draw = drawDrawdownChart },
+    .{ .name = "CorrelationGrid", .size = .{ .width = 42, .height = 7 }, .draw = drawCorrelationGrid },
+    .{ .name = "RiskHeatmap", .size = .{ .width = 46, .height = 6 }, .draw = drawRiskHeatmap },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -5216,6 +5220,60 @@ fn drawYieldCurve(s: *Stage) !void {
             .{ .name = "Now", .rates = &.{ 3.95, 4.05, 4.18, 4.35, 4.62, 4.88, 5.15 } },
             .{ .name = "-1M", .rates = &.{ 4.20, 4.22, 4.25, 4.32, 4.48, 4.68, 4.92 } },
             .{ .name = "-1Y", .rates = &.{ 5.15, 5.05, 4.85, 4.60, 4.38, 4.30, 4.42 } },
+        },
+    });
+}
+
+fn drawPayoffDiagram(s: *Stage) !void {
+    try s.widget(zui.charts.PayoffDiagram{
+        .title = "Wheat Harvest Collar",
+        .spot_price = 100,
+        .selected_step = 21,
+        .legs = &.{
+            .{ .kind = .call, .strike = 95, .premium = 7.5, .quantity = 1 },
+            .{ .kind = .call, .strike = 110, .premium = 2.2, .quantity = -1 },
+            .{ .kind = .put, .strike = 90, .premium = 2.0, .quantity = -1 },
+        },
+    });
+}
+
+fn drawDrawdownChart(s: *Stage) !void {
+    try s.widget(zui.charts.DrawdownChart{
+        .title = "Pantry Commodity NAV DD",
+        .selected = 7,
+        .equity = &.{ 100, 105, 111, 114, 109, 103, 97, 94, 99, 104, 108, 113, 116, 112, 115, 119 },
+    });
+}
+
+fn drawCorrelationGrid(s: *Stage) !void {
+    try s.widget(zui.charts.CorrelationGrid{
+        .title = "Ingredient Basket Corr",
+        .assets = &.{ "WHT", "CRN", "SOY", "COF", "SUG" },
+        .selected_row = 3,
+        .selected_col = 1,
+        .matrix = &.{
+            &.{1.00},
+            &.{ 0.81, 1.00 },
+            &.{ 0.67, 0.74, 1.00 },
+            &.{ -0.28, -0.35, -0.19, 1.00 },
+            &.{ 0.14, 0.22, 0.31, 0.44, 1.00 },
+        },
+    });
+}
+
+fn drawRiskHeatmap(s: *Stage) !void {
+    try s.widget(zui.charts.RiskHeatmap{
+        .title = "Cocoa Hedge Stress ($k)",
+        .spot_shocks = &.{ "-10%", "-5%", "0%", "+5%", "+10%" },
+        .vol_shocks = &.{ "+10v", "+5v", "0v", "-5v" },
+        .unit = "k",
+        .selected_row = 1,
+        .selected_col = 3,
+        .pnl_grid = &.{
+            &.{ -32, -17, -4, 11, 25 },
+            &.{ -26, -12, -1, 13, 27 },
+            &.{ -21, -9, 0, 14, 28 },
+            &.{ -16, -6, 2, 16, 30 },
         },
     });
 }

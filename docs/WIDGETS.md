@@ -192,3 +192,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`KpiScorecard`](reference/kpi_scorecard.md) | [`VarianceBridge`](reference/variance_bridge.md) | [`DepthChart`](reference/depth_chart.md) | [`VolumeProfile`](reference/volume_profile.md) |
 | ![RenkoChart](screenshots/renko_chart.png) | ![HeikinAshiChart](screenshots/heikin_ashi_chart.png) | ![PointFigureChart](screenshots/point_figure_chart.png) | ![YieldCurve](screenshots/yield_curve.png) |
 | [`RenkoChart`](reference/renko_chart.md) | [`HeikinAshiChart`](reference/heikin_ashi_chart.md) | [`PointFigureChart`](reference/point_figure_chart.md) | [`YieldCurve`](reference/yield_curve.md) |
+| ![PayoffDiagram](screenshots/payoff_diagram.png) | ![DrawdownChart](screenshots/drawdown_chart.png) | ![CorrelationGrid](screenshots/correlation_grid.png) | ![RiskHeatmap](screenshots/risk_heatmap.png) |
+| [`PayoffDiagram`](reference/payoff_diagram.md) | [`DrawdownChart`](reference/drawdown_chart.md) | [`CorrelationGrid`](reference/correlation_grid.md) | [`RiskHeatmap`](reference/risk_heatmap.md) |

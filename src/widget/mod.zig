@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const risk_heatmap = @import("risk_heatmap.zig");
+const correlation_grid = @import("correlation_grid.zig");
+const drawdown_chart = @import("drawdown_chart.zig");
+const payoff_diagram = @import("payoff_diagram.zig");
 const yield_curve = @import("yield_curve.zig");
 const point_figure_chart = @import("point_figure_chart.zig");
 const heikin_ashi_chart = @import("heikin_ashi_chart.zig");
@@ -1095,6 +1099,12 @@ pub const charts = struct {
     pub const PnfColumn = point_figure_chart.PnfColumn;
     pub const YieldCurve = yield_curve.YieldCurve;
     pub const YieldSnapshot = yield_curve.YieldSnapshot;
+    pub const PayoffDiagram = payoff_diagram.PayoffDiagram;
+    pub const OptionLeg = payoff_diagram.OptionLeg;
+    pub const OptionKind = payoff_diagram.OptionKind;
+    pub const DrawdownChart = drawdown_chart.DrawdownChart;
+    pub const CorrelationGrid = correlation_grid.CorrelationGrid;
+    pub const RiskHeatmap = risk_heatmap.RiskHeatmap;
 };
 
 pub const sys = struct {
@@ -1511,4 +1521,8 @@ test {
     _ = heikin_ashi_chart;
     _ = point_figure_chart;
     _ = yield_curve;
+    _ = payoff_diagram;
+    _ = drawdown_chart;
+    _ = correlation_grid;
+    _ = risk_heatmap;
 }
