@@ -386,6 +386,10 @@ pub const all: []const Sample = &.{
     .{ .name = "Dendrogram", .size = .{ .width = 44, .height = 7 }, .draw = drawDendrogram },
     .{ .name = "VoronoiMap", .size = .{ .width = 44, .height = 7 }, .draw = drawVoronoiMap },
     .{ .name = "TernaryPlot", .size = .{ .width = 42, .height = 9 }, .draw = drawTernaryPlot },
+    .{ .name = "PolarChart", .size = .{ .width = 42, .height = 9 }, .draw = drawPolarChart },
+    .{ .name = "RoseChart", .size = .{ .width = 44, .height = 9 }, .draw = drawRoseChart },
+    .{ .name = "StreamGraph", .size = .{ .width = 48, .height = 8 }, .draw = drawStreamGraph },
+    .{ .name = "SpiderComparison", .size = .{ .width = 48, .height = 9 }, .draw = drawSpiderComparison },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -4736,6 +4740,79 @@ fn drawTernaryPlot(s: *Stage) !void {
             .{ .label = "Brioche", .a = 44, .b = 20, .c = 36 },
             .{ .label = "Sable", .a = 52, .b = 8, .c = 40 },
             .{ .label = "Ramen", .a = 72, .b = 27, .c = 1 },
+        },
+    });
+}
+
+fn drawPolarChart(s: *Stage) !void {
+    try s.widget(zui.charts.PolarChart{
+        .title = "Wood Oven Ring (C)",
+        .selected_point = 2,
+        .series = &.{
+            .{
+                .name = "Hearth",
+                .points = &.{
+                    .{ .angle_deg = 0, .radius = 390 },
+                    .{ .angle_deg = 45, .radius = 420 },
+                    .{ .angle_deg = 90, .radius = 445 },
+                    .{ .angle_deg = 135, .radius = 430 },
+                    .{ .angle_deg = 180, .radius = 375 },
+                    .{ .angle_deg = 225, .radius = 350 },
+                    .{ .angle_deg = 270, .radius = 340 },
+                    .{ .angle_deg = 315, .radius = 365 },
+                },
+            },
+            .{
+                .name = "Dome",
+                .points = &.{
+                    .{ .angle_deg = 0, .radius = 310 },
+                    .{ .angle_deg = 90, .radius = 335 },
+                    .{ .angle_deg = 180, .radius = 295 },
+                    .{ .angle_deg = 270, .radius = 285 },
+                },
+            },
+        },
+    });
+}
+
+fn drawRoseChart(s: *Stage) !void {
+    try s.widget(zui.charts.RoseChart{
+        .title = "Covers by Daypart",
+        .selected = 3,
+        .sectors = &.{
+            .{ .label = "Coffee", .value = 34 },
+            .{ .label = "Lunch", .value = 88 },
+            .{ .label = "Tea", .value = 26 },
+            .{ .label = "Dinner", .value = 112 },
+            .{ .label = "Supper", .value = 64 },
+            .{ .label = "Late Bar", .value = 42 },
+        },
+    });
+}
+
+fn drawStreamGraph(s: *Stage) !void {
+    try s.widget(zui.charts.StreamGraph{
+        .title = "Service Course Flow",
+        .selected_layer = 0,
+        .selected_step = 4,
+        .layers = &.{
+            .{ .name = "Ramen", .values = &.{ 10, 26, 44, 52, 48, 30, 14 } },
+            .{ .name = "Gyoza", .values = &.{ 6, 18, 28, 34, 32, 22, 10 } },
+            .{ .name = "Skewers", .values = &.{ 4, 10, 20, 28, 36, 32, 18 } },
+            .{ .name = "Sake", .values = &.{ 2, 6, 14, 24, 38, 42, 28 } },
+        },
+    });
+}
+
+fn drawSpiderComparison(s: *Stage) !void {
+    try s.widget(zui.charts.SpiderComparison{
+        .title = "Tasting Scorecard",
+        .selected_axis = 0,
+        .axes = &.{ "Umami", "Aroma", "Texture", "Balance", "Finish" },
+        .entities = &.{
+            .{ .name = "Shoyu", .values = &.{ 9.2, 8.8, 8.4, 9.0, 8.6 } },
+            .{ .name = "Miso", .values = &.{ 9.6, 8.1, 9.0, 8.3, 9.1 } },
+            .{ .name = "Shio", .values = &.{ 7.9, 9.3, 8.2, 9.4, 8.0 } },
         },
     });
 }

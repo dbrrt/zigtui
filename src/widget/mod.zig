@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const spider_comparison = @import("spider_comparison.zig");
+const stream_graph = @import("stream_graph.zig");
+const rose_chart = @import("rose_chart.zig");
+const polar_chart = @import("polar_chart.zig");
 const ternary_plot = @import("ternary_plot.zig");
 const voronoi_map = @import("voronoi_map.zig");
 const dendrogram = @import("dendrogram.zig");
@@ -1013,6 +1017,15 @@ pub const charts = struct {
     pub const VoronoiSeed = voronoi_map.VoronoiSeed;
     pub const TernaryPlot = ternary_plot.TernaryPlot;
     pub const TernaryPoint = ternary_plot.TernaryPoint;
+    pub const PolarChart = polar_chart.PolarChart;
+    pub const PolarSeries = polar_chart.PolarSeries;
+    pub const PolarPoint = polar_chart.PolarPoint;
+    pub const RoseChart = rose_chart.RoseChart;
+    pub const RoseSector = rose_chart.RoseSector;
+    pub const StreamGraph = stream_graph.StreamGraph;
+    pub const StreamLayer = stream_graph.StreamLayer;
+    pub const SpiderComparison = spider_comparison.SpiderComparison;
+    pub const SpiderEntity = spider_comparison.SpiderEntity;
 };
 
 pub const sys = struct {
@@ -1401,4 +1414,8 @@ test {
     _ = dendrogram;
     _ = voronoi_map;
     _ = ternary_plot;
+    _ = polar_chart;
+    _ = rose_chart;
+    _ = stream_graph;
+    _ = spider_comparison;
 }
