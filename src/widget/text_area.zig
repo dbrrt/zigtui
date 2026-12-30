@@ -11,6 +11,7 @@ const edit = @import("../edit.zig");
 const event_mod = @import("../event.zig");
 const geometry = @import("../geometry.zig");
 const style_mod = @import("../style.zig");
+const syntax = @import("../syntax.zig");
 const txt = @import("../text.zig");
 
 const Buffer = buffer_mod.Buffer;
@@ -33,6 +34,9 @@ pub const TextArea = struct {
     placeholder: []const u8 = "",
     style: Style = .{},
     placeholder_style: Style = Style.default.withDim(),
+    /// Colors the text as code. See `syntax.Language.named`.
+    language: ?*const syntax.Language = null,
+    colors: syntax.Colors = .{},
     focused: bool = true,
     /// Enter inserts a newline when true; when false it is left for the
     /// caller, which is what you want for a submit-on-enter form.
@@ -352,7 +356,8 @@ pub const TextArea = struct {
     }
 
     /// The part of `area` the text goes in, right of the gutter.
-    fn body(self: *const TextArea, area: Rect) Rect {
+    /// The part of `area` with the text, next to the numbers and signs.
+    pub fn body(self: *const TextArea, area: Rect) Rect {
         const gutter = @min(self.gutterWidth(), area.width);
         return .init(area.x + gutter, area.y, area.width - gutter, area.height);
     }
@@ -461,7 +466,8 @@ pub const TextArea = struct {
         return true;
     }
 
-    fn rowCount(self: *const TextArea) usize {
+    /// Rows the text takes. With `wrap` that is for the size given to `fit`.
+    pub fn rowCount(self: *const TextArea) usize {
         if (self.marksHold()) if (self.marks.rows) |n| return n;
         var rows = self.rowsNear(.start, std.math.maxInt(usize));
         while (rows.next()) |_| {}
@@ -520,13 +526,39 @@ pub const TextArea = struct {
 
         var rows = self.rowsNear(.row, self.scroll);
         while (rows.index < self.scroll) _ = rows.next() orelse return;
+        const above = edit.lineBounds(self.value.items, @min(rows.start, self.value.items.len)).start;
+        var state = if (above > 0) syntax.stateAfter(self.language, self.value.items[0 .. above - 1]) else 0;
         var y = area.y;
         while (y < area.bottom()) : (y += 1) {
             const row = rows.next() orelse return;
             if (row.first and inside.x > area.x) self.renderGutter(row.line, .init(area.x, y, inside.x - area.x, 1), buf);
-            self.renderRow(row, .init(inside.x, y, inside.width, 1), buf);
+            const line = edit.lineBounds(self.value.items, row.start);
+            var passed = state;
+            var paint: Paint = .{ .colors = &self.colors, .style = self.style, .start = line.start, .lexer = .{ .language = self.language, .line = self.value.items[line.start..line.end], .state = &passed } };
+            self.renderRow(row, &paint, .init(inside.x, y, inside.width, 1), buf);
+            if (row.last and self.language != null) {
+                while (paint.lexer.next()) |_| {}
+                state = passed;
+            }
         }
     }
+
+    /// The style of each byte of a line, asked for from the left to the right.
+    const Paint = struct {
+        colors: *const syntax.Colors,
+        style: Style,
+        /// Where the line starts in the text.
+        start: usize,
+        lexer: syntax.Lexer,
+        piece: ?syntax.Lexer.Piece = null,
+
+        fn at(self: *Paint, index: usize) Style {
+            if (self.lexer.language == null) return self.style;
+            const byte = index - self.start;
+            while (self.lexer.at <= byte) self.piece = self.lexer.next() orelse return self.style;
+            return self.colors.of((self.piece orelse return self.style).kind).over(self.style);
+        }
+    };
 
     fn renderGutter(self: *const TextArea, line: usize, area: Rect, buf: *Buffer) void {
         var x = area.x;
@@ -548,19 +580,19 @@ pub const TextArea = struct {
         if (!bidi.hasRtl(self.value.items[row.start..row.end])) return col;
         var storage: edit.RowStorage = undefined;
         var buf = edit.rowBuffer(&storage, width) orelse return col;
-        self.renderStored(row, buf.area, &buf);
+        self.renderStored(row, null, buf.area, &buf);
         return edit.orderedColumn(&buf, bidi.paragraphDirection(self.value.items, row.start), col, to);
     }
 
-    fn renderRow(self: *const TextArea, row: Row, area: Rect, buf: *Buffer) void {
-        self.renderStored(row, area, buf);
+    fn renderRow(self: *const TextArea, row: Row, paint: *Paint, area: Rect, buf: *Buffer) void {
+        self.renderStored(row, paint, area, buf);
         // Only rows with such text, so that the others of the paragraph stay
         // where the cursor is worked out to be.
         if (bidi.hasRtl(self.value.items[row.start..row.end]))
             buf.orderLine(area.x, area.y, area.width, bidi.paragraphDirection(self.value.items, row.start));
     }
 
-    fn renderStored(self: *const TextArea, row: Row, area: Rect, buf: *Buffer) void {
+    fn renderStored(self: *const TextArea, row: Row, paint: ?*Paint, area: Rect, buf: *Buffer) void {
         const range = if (self.focused) edit.selection(self) else null;
         const highlighted = self.selection_style.over(self.style);
         var col: u16 = 0;
@@ -576,7 +608,8 @@ pub const TextArea = struct {
                 if (g.width == 2) return;
                 if (x >= area.width) return;
             }
-            const st = if (range != null and at >= range.?.start and at < range.?.end) highlighted else self.style;
+            const plain = if (paint) |p| p.at(at) else self.style;
+            const st = if (range != null and at >= range.?.start and at < range.?.end) highlighted else plain;
             if (g.cp == '\t') {
                 buf.fill(.init(area.x + x, area.y, @min(w, area.width - x), 1), " ", st);
             } else _ = buf.setCell(area.x + x, area.y, g.bytes, st);
@@ -885,4 +918,28 @@ test "right-to-left lines in a text area" {
     try testing.expectEqual(8, area.cursor);
     _ = area.handleMouse(.{ .col = 5, .row = 1, .button = .left, .action = .press }, at);
     try testing.expectEqual(3, area.cursor);
+}
+
+test "code in color, also below a string over several lines and in wrapped rows" {
+    var area = TextArea.init(testing.allocator);
+    defer area.deinit();
+    try area.setText("echo \"a\nb\" 1");
+    area.language = &syntax.shell;
+    area.scroll = 1;
+    var buf = try Buffer.init(testing.allocator, .init(0, 0, 6, 2));
+    defer buf.deinit();
+    area.render(buf.area, &buf);
+    const colors: syntax.Colors = .{};
+    try testing.expectEqual(colors.string, buf.getCell(0, 0).style);
+    try testing.expectEqual(colors.plain, buf.getCell(2, 0).style);
+
+    try area.setText("aa \"bb cc\"");
+    area.language = &syntax.zig;
+    area.wrap = true;
+    area.scroll = 0;
+    area.cursor = 0;
+    buf.reset();
+    area.fit(buf.area);
+    area.render(buf.area, &buf);
+    try testing.expectEqual(colors.string, buf.getCell(0, 1).style);
 }

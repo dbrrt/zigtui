@@ -159,6 +159,104 @@ pub const all: []const Sample = &.{
     .{ .name = "SettingsView", .size = .{ .width = 50, .height = 7 }, .draw = drawSettingsView },
     .{ .name = "ChatView", .size = .{ .width = 46, .height = 12 }, .draw = drawChatView },
     .{ .name = "DockLayout", .size = .{ .width = 50, .height = 10 }, .draw = drawDockLayout },
+    .{ .name = "StreamingMarkdown", .size = .{ .width = 46, .height = 9 }, .draw = drawStreamingMarkdown },
+    .{ .name = "ToolCallCard", .size = .{ .width = 46, .height = 8 }, .draw = drawToolCallCard },
+    .{ .name = "ApprovalPrompt", .size = .{ .width = 46, .height = 9 }, .draw = drawApprovalPrompt },
+    .{ .name = "PromptComposer", .size = .{ .width = 46, .height = 4 }, .draw = drawPromptComposer },
+    .{ .name = "ThinkingBlock", .size = .{ .width = 46, .height = 5 }, .draw = drawThinkingBlock },
+    .{ .name = "TokenMeter", .size = .{ .width = 46, .height = 3 }, .draw = drawTokenMeter },
+    .{ .name = "AgentTree", .size = .{ .width = 46, .height = 4 }, .draw = drawAgentTree },
+    .{ .name = "DiffPatchCard", .size = .{ .width = 46, .height = 8 }, .draw = drawDiffPatchCard },
+    .{ .name = "CitationList", .size = .{ .width = 46, .height = 5 }, .draw = drawCitationList },
+    .{ .name = "ContextPillBar", .size = .{ .width = 46, .height = 2 }, .draw = drawContextPillBar },
+    .{ .name = "SlashMenu", .size = .{ .width = 46, .height = 6 }, .draw = drawSlashMenu },
+    .{ .name = "ModelSelector", .size = .{ .width = 46, .height = 6 }, .draw = drawModelSelector },
+    .{ .name = "SessionPicker", .size = .{ .width = 46, .height = 6 }, .draw = drawSessionPicker },
+    .{ .name = "PlanChecklist", .size = .{ .width = 46, .height = 6 }, .draw = drawPlanChecklist },
+    .{ .name = "EvalMatrix", .size = .{ .width = 46, .height = 5 }, .draw = drawEvalMatrix },
+    .{ .name = "CostTicker", .size = .{ .width = 42, .height = 5 }, .draw = drawCostTicker },
+    .{ .name = "PromptTemplateEditor", .size = .{ .width = 46, .height = 8 }, .draw = drawPromptTemplateEditor },
+    .{ .name = "GuardrailBanner", .size = .{ .width = 46, .height = 7 }, .draw = drawGuardrailBanner },
+    .{ .name = "ArtifactPane", .size = .{ .width = 48, .height = 8 }, .draw = drawArtifactPane },
+    .{ .name = "CodeEditor", .size = .{ .width = 44, .height = 8 }, .draw = drawCodeEditor },
+    .{ .name = "CompletionPopup", .size = .{ .width = 50, .height = 7 }, .draw = drawCompletionPopup },
+    .{ .name = "SignatureHelp", .size = .{ .width = 48, .height = 2 }, .draw = drawSignatureHelp },
+    .{ .name = "DiagnosticsList", .size = .{ .width = 46, .height = 7 }, .draw = drawDiagnosticsList },
+    .{ .name = "DiagnosticSnippet", .size = .{ .width = 46, .height = 7 }, .draw = drawDiagnosticSnippet },
+    .{ .name = "SymbolOutline", .size = .{ .width = 32, .height = 7 }, .draw = drawSymbolOutline },
+    .{ .name = "Minimap", .size = .{ .width = 46, .height = 8 }, .draw = drawMinimap },
+    .{ .name = "FindReplaceBar", .size = .{ .width = 50, .height = 2 }, .draw = drawFindReplaceBar },
+    .{ .name = "SearchResults", .size = .{ .width = 46, .height = 7 }, .draw = drawSearchResults },
+    .{ .name = "BlameView", .size = .{ .width = 56, .height = 7 }, .draw = drawBlameView },
+    .{ .name = "RegexTester", .size = .{ .width = 44, .height = 7 }, .draw = drawRegexTester },
+    .{ .name = "StickyContext", .size = .{ .width = 44, .height = 7 }, .draw = drawStickyContext },
+    .{ .name = "StagingView", .size = .{ .width = 50, .height = 9 }, .draw = drawStagingView },
+    .{ .name = "LinePicker", .size = .{ .width = 46, .height = 8 }, .draw = drawLinePicker },
+    .{ .name = "BranchList", .size = .{ .width = 56, .height = 7 }, .draw = drawBranchList },
+    .{ .name = "RebaseTodo", .size = .{ .width = 52, .height = 7 }, .draw = drawRebaseTodo },
+    .{ .name = "ReviewThread", .size = .{ .width = 56, .height = 11 }, .draw = drawReviewThread },
+    .{ .name = "CommitComposer", .size = .{ .width = 60, .height = 9 }, .draw = drawCommitComposer },
+    .{ .name = "DiffStat", .size = .{ .width = 52, .height = 7 }, .draw = drawDiffStat },
+    .{ .name = "CheckRuns", .size = .{ .width = 54, .height = 8 }, .draw = drawCheckRuns },
+    .{ .name = "TestExplorer", .size = .{ .width = 56, .height = 10 }, .draw = drawTestExplorer },
+    .{ .name = "PipelineView", .size = .{ .width = 66, .height = 8 }, .draw = drawPipelineView },
+    .{ .name = "CoverageView", .size = .{ .width = 56, .height = 9 }, .draw = drawCoverageView },
+    .{ .name = "CallStack", .size = .{ .width = 58, .height = 7 }, .draw = drawCallStack },
+    .{ .name = "VariableInspector", .size = .{ .width = 52, .height = 9 }, .draw = drawVariableInspector },
+    .{ .name = "MemoryMap", .size = .{ .width = 56, .height = 7 }, .draw = drawMemoryMap },
+    .{ .name = "RegisterView", .size = .{ .width = 52, .height = 5 }, .draw = drawRegisterView },
+    .{ .name = "DisassemblyView", .size = .{ .width = 56, .height = 9 }, .draw = drawDisassemblyView },
+    .{ .name = "BenchmarkCompare", .size = .{ .width = 58, .height = 6 }, .draw = drawBenchmarkCompare },
+    .{ .name = "TaskRunner", .size = .{ .width = 56, .height = 10 }, .draw = drawTaskRunner },
+    .{ .name = "BreakpointList", .size = .{ .width = 54, .height = 6 }, .draw = drawBreakpointList },
+    .{ .name = "UptimeBar", .size = .{ .width = 58, .height = 6 }, .draw = drawUptimeBar },
+    .{ .name = "RolloutProgress", .size = .{ .width = 54, .height = 5 }, .draw = drawRolloutProgress },
+    .{ .name = "ErrorBudget", .size = .{ .width = 52, .height = 5 }, .draw = drawErrorBudget },
+    .{ .name = "IncidentCard", .size = .{ .width = 58, .height = 10 }, .draw = drawIncidentCard },
+    .{ .name = "OnCallSchedule", .size = .{ .width = 60, .height = 6 }, .draw = drawOnCallSchedule },
+    .{ .name = "AlertList", .size = .{ .width = 58, .height = 7 }, .draw = drawAlertList },
+    .{ .name = "LogPatterns", .size = .{ .width = 62, .height = 6 }, .draw = drawLogPatterns },
+    .{ .name = "QueueMonitor", .size = .{ .width = 58, .height = 6 }, .draw = drawQueueMonitor },
+    .{ .name = "CronList", .size = .{ .width = 60, .height = 7 }, .draw = drawCronList },
+    .{ .name = "FeatureFlagList", .size = .{ .width = 56, .height = 6 }, .draw = drawFeatureFlagList },
+    .{ .name = "QuotaBars", .size = .{ .width = 56, .height = 5 }, .draw = drawQuotaBars },
+    .{ .name = "ExplainPlan", .size = .{ .width = 64, .height = 7 }, .draw = drawExplainPlan },
+    .{ .name = "TableStructure", .size = .{ .width = 60, .height = 7 }, .draw = drawTableStructure },
+    .{ .name = "QueryHistory", .size = .{ .width = 62, .height = 6 }, .draw = drawQueryHistory },
+    .{ .name = "MigrationList", .size = .{ .width = 58, .height = 8 }, .draw = drawMigrationList },
+    .{ .name = "LockTree", .size = .{ .width = 58, .height = 6 }, .draw = drawLockTree },
+    .{ .name = "KeyBrowser", .size = .{ .width = 56, .height = 7 }, .draw = drawKeyBrowser },
+    .{ .name = "RowChanges", .size = .{ .width = 58, .height = 8 }, .draw = drawRowChanges },
+    .{ .name = "SlowQueryList", .size = .{ .width = 62, .height = 6 }, .draw = drawSlowQueryList },
+    .{ .name = "RequestList", .size = .{ .width = 66, .height = 7 }, .draw = drawRequestList },
+    .{ .name = "TimingPhases", .size = .{ .width = 52, .height = 7 }, .draw = drawTimingPhases },
+    .{ .name = "ConnectionList", .size = .{ .width = 66, .height = 7 }, .draw = drawConnectionList },
+    .{ .name = "RouteTrace", .size = .{ .width = 62, .height = 7 }, .draw = drawRouteTrace },
+    .{ .name = "SequenceDiagram", .size = .{ .width = 60, .height = 9 }, .draw = drawSequenceDiagram },
+    .{ .name = "MessageStream", .size = .{ .width = 60, .height = 7 }, .draw = drawMessageStream },
+    .{ .name = "EndpointList", .size = .{ .width = 60, .height = 9 }, .draw = drawEndpointList },
+    .{ .name = "ThroughputChart", .size = .{ .width = 56, .height = 9 }, .draw = drawThroughputChart },
+    .{ .name = "HeaderEditor", .size = .{ .width = 58, .height = 7 }, .draw = drawHeaderEditor },
+    .{ .name = "HorizonChart", .size = .{ .width = 58, .height = 6 }, .draw = drawHorizonChart },
+    .{ .name = "BulletChart", .size = .{ .width = 56, .height = 6 }, .draw = drawBulletChart },
+    .{ .name = "SlopeChart", .size = .{ .width = 52, .height = 10 }, .draw = drawSlopeChart },
+    .{ .name = "StateTimeline", .size = .{ .width = 58, .height = 7 }, .draw = drawStateTimeline },
+    .{ .name = "WaffleChart", .size = .{ .width = 44, .height = 7 }, .draw = drawWaffleChart },
+    .{ .name = "FunnelChart", .size = .{ .width = 56, .height = 6 }, .draw = drawFunnelChart },
+    .{ .name = "DumbbellChart", .size = .{ .width = 56, .height = 6 }, .draw = drawDumbbellChart },
+    .{ .name = "WaterfallChart", .size = .{ .width = 56, .height = 8 }, .draw = drawWaterfallChart },
+    .{ .name = "RidgelinePlot", .size = .{ .width = 54, .height = 10 }, .draw = drawRidgelinePlot },
+    .{ .name = "BumpChart", .size = .{ .width = 56, .height = 7 }, .draw = drawBumpChart },
+    .{ .name = "CohortTable", .size = .{ .width = 58, .height = 7 }, .draw = drawCohortTable },
+    .{ .name = "SankeyDiagram", .size = .{ .width = 56, .height = 10 }, .draw = drawSankeyDiagram },
+    .{ .name = "ProcessList", .size = .{ .width = 60, .height = 8 }, .draw = drawProcessList },
+    .{ .name = "DiskUsage", .size = .{ .width = 54, .height = 7 }, .draw = drawDiskUsage },
+    .{ .name = "ServiceList", .size = .{ .width = 58, .height = 7 }, .draw = drawServiceList },
+    .{ .name = "ContainerList", .size = .{ .width = 62, .height = 8 }, .draw = drawContainerList },
+    .{ .name = "SensorList", .size = .{ .width = 56, .height = 6 }, .draw = drawSensorList },
+    .{ .name = "BatteryMeter", .size = .{ .width = 40, .height = 3 }, .draw = drawBatteryMeter },
+    .{ .name = "PackageUpdates", .size = .{ .width = 60, .height = 7 }, .draw = drawPackageUpdates },
+    .{ .name = "PermissionEditor", .size = .{ .width = 40, .height = 5 }, .draw = drawPermissionEditor },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -1388,4 +1486,1396 @@ fn drawDockLayout(s: *Stage) !void {
     if (dock.paneArea(0, s.area)) |pane| _ = try s.on(pane, zui.Paragraph{ .content = "menu.md\nsoups.md" });
     if (dock.paneArea(2, s.area)) |pane| _ = try s.on(pane, zui.Paragraph{ .content = "# Soups\nramen 12" });
     if (dock.paneArea(3, s.area)) |pane| _ = try s.on(pane, zui.Paragraph{ .content = "saved soups.md" });
+}
+
+fn drawStreamingMarkdown(s: *Stage) !void {
+    const answer = try s.once(@as(zui.ai.StreamingMarkdown, .init(s.arena)));
+    if (s.first) try answer.append(
+        \\## Why the soup is late
+        \\
+        \\The kitchen waits for **two** orders:
+        \\
+        \\- table 7, see `orders.zig`
+        \\- table 9, which is *not pa
+    );
+    answer.fit(s.area);
+    try s.show(answer, s.area);
+}
+
+fn drawToolCallCard(s: *Stage) !void {
+    const calls = [_]zui.ai.ToolCallCard{
+        .{ .name = "Read", .summary = "src/orders.zig", .status = .success, .elapsed_ms = 40, .output = "const std = @import(\"std\");" },
+        .{ .name = "Shell", .summary = "zig build test", .elapsed_ms = 12_000, .input = "zig build test --summary all", .output = "compile orders\ncompile menu\nrun 128 tests\n128 passed", .max_output_rows = 2, .expanded = true, .focused = true },
+        .{ .name = "Edit", .summary = "src/menu.zig", .status = .pending },
+    };
+    // The one that gets the keys is shown first.
+    const shell = try s.keep(calls[1]);
+    try s.show(shell, s.at(0, 1, s.area.width, shell.height()));
+    _ = try s.on(s.at(0, 0, s.area.width, 1), calls[0]);
+    _ = try s.on(s.at(0, 1 +| shell.height(), s.area.width, 1), calls[2]);
+}
+
+fn drawApprovalPrompt(s: *Stage) !void {
+    try s.widget(zui.ai.ApprovalPrompt{
+        .title = "Run this command?",
+        .request = "git push origin menu",
+        .reason = "Sends 3 commits to the server.",
+    });
+}
+
+fn drawPromptComposer(s: *Stage) !void {
+    const composer = try s.once(@as(zui.ai.PromptComposer, .init(s.arena)));
+    if (s.first) {
+        composer.note = .{ .text = "large model" };
+        composer.hint = .{ .text = "⏎ send" };
+        try composer.remember("Which orders are late?");
+        try composer.paste("Add a test for late orders,\nthen run all of them");
+    }
+    try s.show(composer, s.at(0, 0, s.area.width, composer.height(s.area.width)));
+}
+
+fn drawThinkingBlock(s: *Stage) !void {
+    try s.widget(zui.ai.ThinkingBlock{
+        .content = "Check table 7 and table 9 timestamps.\nTable 9 has no payment event yet,\nso kitchen dispatch held the broth.",
+        .tokens = 380,
+        .elapsed_ms = 1400,
+        .expanded = true,
+        .focused = true,
+    });
+}
+
+fn drawTokenMeter(s: *Stage) !void {
+    try s.widget(zui.ai.TokenMeter{
+        .limit = 128_000,
+        .parts = &.{
+            .{ .label = "sys", .tokens = 12_000 },
+            .{ .label = "files", .tokens = 28_000 },
+            .{ .label = "chat", .tokens = 18_000 },
+            .{ .label = "tools", .tokens = 9_500 },
+        },
+    });
+}
+
+fn drawAgentTree(s: *Stage) !void {
+    try s.widget(zui.ai.AgentTree{
+        .focused = true,
+        .selected = 2,
+        .nodes = &.{
+            .{ .name = "planner", .task = "investigate late soup", .level = 0, .status = .running, .tokens = 14_200, .elapsed_ms = 8_400 },
+            .{ .name = "reader", .task = "src/orders.zig", .level = 1, .status = .done, .tokens = 3_100, .elapsed_ms = 900 },
+            .{ .name = "tester", .task = "zig build test", .level = 1, .status = .running, .tokens = 5_800, .elapsed_ms = 4_200 },
+            .{ .name = "reviewer", .task = "diff check", .level = 2, .status = .pending },
+        },
+    });
+}
+
+fn drawDiffPatchCard(s: *Stage) !void {
+    const decisions = try s.once([_]zui.ai.PatchDecision{ .accepted, .pending });
+    try s.widget(zui.ai.DiffPatchCard{
+        .path = "src/orders.zig",
+        .decisions = decisions,
+        .current = 1,
+        .focused = true,
+        .hunks = &.{
+            .{ .header = "@@ -14,2 +14,2 @@", .lines = "-const grace_ms = 0;\n+const grace_ms = 30_000;" },
+            .{ .header = "@@ -42,2 +42,3 @@", .lines = " if (!order.paid) {\n+    log.warn(\"unpaid table\", .{});\n }" },
+        },
+    });
+}
+
+fn drawCitationList(s: *Stage) !void {
+    try s.widget(zui.ai.CitationList{
+        .focused = true,
+        .items = &.{
+            .{ .title = "Kitchen dispatch rules", .source = "src/orders.zig:42", .snippet = "Hold hot broth until payment or override." },
+            .{ .title = "Menu prep times", .source = "docs/soups.md:8", .snippet = "Ramen takes 6m; miso takes 3m." },
+            .{ .title = "Table 9 receipt log", .source = "logs/pos.log:119", .snippet = "card terminal timed out after 15s" },
+        },
+    });
+}
+
+fn drawContextPillBar(s: *Stage) !void {
+    try s.widget(zui.ai.ContextPillBar{
+        .focused = true,
+        .pills = &.{
+            .{ .label = "orders.zig", .kind = .file, .tokens = 1_400 },
+            .{ .label = "dispatchOrder", .kind = .symbol, .tokens = 320 },
+            .{ .label = "docs/", .kind = .folder, .tokens = 2_800 },
+            .{ .label = "pos-spec", .kind = .web, .tokens = 950 },
+        },
+    });
+}
+
+fn drawSlashMenu(s: *Stage) !void {
+    try s.widget(zui.ai.SlashMenu{
+        .query = "/",
+        .items = &.{
+            .{ .name = "compact", .description = "Summarize older turns" },
+            .{ .name = "model", .args = "<name>", .description = "Switch active model" },
+            .{ .name = "patch", .args = "[path]", .description = "Review proposed edits" },
+            .{ .name = "test", .description = "Run zig build test" },
+            .{ .name = "orders.zig", .prefix = '@', .description = "Attach file" },
+        },
+    });
+}
+
+fn drawModelSelector(s: *Stage) !void {
+    try s.widget(zui.ai.ModelSelector{
+        .focused = true,
+        .current = 0,
+        .selected = 1,
+        .models = &.{
+            .{ .name = "claude-sonnet-4", .provider = "anthropic", .context_tokens = 200_000, .thinking = true, .tools = true, .vision = true, .cost = "$$" },
+            .{ .name = "claude-opus-4", .provider = "anthropic", .context_tokens = 200_000, .thinking = true, .tools = true, .vision = true, .cost = "$$$" },
+            .{ .name = "gpt-4.1-mini", .provider = "openai", .context_tokens = 128_000, .tools = true, .vision = true, .cost = "$" },
+            .{ .name = "qwen3-coder", .provider = "local", .context_tokens = 64_000, .thinking = true, .tools = true, .cost = "free" },
+        },
+    });
+}
+
+fn drawSessionPicker(s: *Stage) !void {
+    try s.widget(zui.ai.SessionPicker{
+        .focused = true,
+        .current = 0,
+        .selected = 1,
+        .sessions = &.{
+            .{ .title = "Fix late soup orders", .branch = "orders", .messages = 18, .tokens = 48_000, .age = "4m", .pinned = true },
+            .{ .title = "Add ramen spice levels", .branch = "menu", .messages = 11, .tokens = 22_000, .age = "2h", .pinned = true },
+            .{ .title = "POS timeout retry", .branch = "payments", .messages = 9, .tokens = 19_500, .age = "1d" },
+            .{ .title = "Split terminal layout", .branch = "main", .messages = 26, .tokens = 64_000, .age = "3d" },
+        },
+    });
+}
+
+fn drawPlanChecklist(s: *Stage) !void {
+    const statuses = try s.once([_]zui.ai.PlanStep.Status{ .done, .done, .in_progress, .pending });
+    try s.widget(zui.ai.PlanChecklist{
+        .focused = true,
+        .selected = 2,
+        .statuses = statuses,
+        .steps = &.{
+            .{ .title = "Inspect dispatch queue", .note = "orders.zig" },
+            .{ .title = "Reproduce unpaid hold", .note = "table 9" },
+            .{ .title = "Add grace-period test", .note = "running" },
+            .{ .title = "Verify full test suite" },
+        },
+    });
+}
+
+fn drawEvalMatrix(s: *Stage) !void {
+    try s.widget(zui.ai.EvalMatrix{
+        .focused = true,
+        .models = &.{ "sonnet", "mini", "local" },
+        .cases = &.{
+            .{ .name = "late_order", .results = &.{
+                .{ .passed = true, .score = 98, .output = "Table 9 held on unpaid status" },
+                .{ .passed = true, .score = 91, .output = "Waiting on payment callback" },
+                .{ .passed = false, .score = 45, .output = "No late tables found" },
+            } },
+            .{ .name = "allergen", .results = &.{
+                .{ .passed = true, .score = 96, .output = "Flags sesame and soy" },
+                .{ .passed = false, .score = 62, .output = "Missed sesame oil" },
+                .{ .passed = true, .score = 88, .output = "Sesame + soy broth" },
+            } },
+            .{ .name = "split_bill", .results = &.{
+                .{ .passed = true, .score = 100, .output = "3 × $14.00 exact" },
+                .{ .passed = true, .score = 95, .output = "3 × $14.00" },
+                .{ .passed = true, .score = 90, .output = "$14 each" },
+            } },
+        },
+    });
+}
+
+fn drawCostTicker(s: *Stage) !void {
+    try s.widget(zui.ai.CostTicker{
+        .spent = 1.42,
+        .budget = 5.00,
+        .tokens_per_sec = 86.4,
+        .cache_hit_pct = 78,
+    });
+}
+
+fn drawPromptTemplateEditor(s: *Stage) !void {
+    try s.widget(zui.ai.PromptTemplateEditor{
+        .focused = true,
+        .template = "Review {{file}} for {{focus}} issues.\nReply with a patch in {{tone}} tone.",
+        .vars = &.{
+            .{ .name = "file", .value = "src/orders.zig" },
+            .{ .name = "focus", .value = "late dispatch" },
+            .{ .name = "tone", .value = "" },
+        },
+    });
+}
+
+fn drawGuardrailBanner(s: *Stage) !void {
+    try s.widget(zui.ai.GuardrailBanner{
+        .rule = "Secret in tool input",
+        .summary = "Environment variable looks like a live POS key.",
+        .flagged = "POS_API_KEY=sk_live_98f3c21a",
+        .redacted_preview = "POS_API_KEY=[REDACTED]",
+    });
+}
+
+fn drawArtifactPane(s: *Stage) !void {
+    try s.widget(zui.ai.ArtifactPane{
+        .focused = true,
+        .title = "grace_period.zig",
+        .language = "zig",
+        .version = 1,
+        .versions = &.{
+            .{
+                .label = "v1",
+                .summary = "hardcoded timeout",
+                .content = "pub fn isLate(ms: u64) bool {\n    return ms > 30_000;\n}",
+            },
+            .{
+                .label = "v2",
+                .summary = "configurable grace",
+                .content = "pub fn isLate(ms: u64, grace: u64) bool {\n    return ms > 30_000 +| grace;\n}",
+            },
+        },
+    });
+}
+
+fn drawCodeEditor(s: *Stage) !void {
+    const area = try s.once(zui.TextArea.init(s.arena));
+    if (s.first) {
+        try area.setText(
+            \\fn serve(order: Order) !void {
+            \\    // Soup first, it gets cold.
+            \\    if (order.soup) |soup| {
+            \\        try carry(soup, order.table);
+            \\    }
+            \\}
+        );
+        area.language = zui.syntax.Language.named("zig");
+        area.line_numbers = true;
+        area.cursor = std.mem.indexOf(u8, area.text(), "(soup, ").?;
+    }
+    const editor = try s.keep(zui.code.CodeEditor{ .area = area });
+    editor.fit(s.area);
+    try s.show(editor, s.area);
+}
+
+fn drawCompletionPopup(s: *Stage) !void {
+    try s.widget(zui.code.CompletionPopup{
+        .query = "ap",
+        .items = &.{
+            .{ .label = "append", .kind = .function, .detail = "!void", .documentation = "Adds one item. The list grows when it is full." },
+            .{ .label = "appendSlice", .kind = .function, .detail = "!void", .documentation = "Adds all items of a slice." },
+            .{ .label = "appendAssumeCapacity", .kind = .function, .detail = "void", .documentation = "Adds one item without growing." },
+            .{ .label = "capacity", .kind = .field, .detail = "usize", .documentation = "Items there is memory for." },
+        },
+    });
+}
+
+fn drawSignatureHelp(s: *Stage) !void {
+    try s.widget(zui.code.SignatureHelp{
+        .parameter = 1,
+        .signatures = &.{
+            .{ .name = "carry", .result = "!void", .parameters = &.{
+                .{ .label = "dish: Dish" },
+                .{ .label = "table: u8", .documentation = "Counted from the door, starting at 1." },
+            } },
+            .{ .name = "carryAll", .result = "!void", .parameters = &.{.{ .label = "dishes: []const Dish" }} },
+        },
+    });
+}
+
+fn drawDiagnosticsList(s: *Stage) !void {
+    const folded = try s.once([_]bool{ false, false, true });
+    try s.widget(zui.code.DiagnosticsList{
+        .selected = 1,
+        .folded = folded,
+        .files = &.{
+            .{ .path = "src/kitchen.zig", .items = &.{
+                .{ .message = "expected 'u8', found 'u32'", .line = 42, .column = 17 },
+                .{ .severity = .warning, .message = "result of call is not used", .line = 58, .column = 5 },
+            } },
+            .{ .path = "src/orders.zig", .items = &.{
+                .{ .severity = .hint, .message = "never changed, use const", .line = 9, .column = 9 },
+            } },
+            .{ .path = "src/tables.zig", .items = &.{
+                .{ .severity = .warning, .message = "unreachable code", .line = 120, .column = 9 },
+                .{ .severity = .info, .message = "TODO: ask for the terrace", .line = 131, .column = 5 },
+            } },
+        },
+    });
+}
+
+fn drawDiagnosticSnippet(s: *Stage) !void {
+    try s.widget(zui.code.DiagnosticSnippet{
+        .message = "expected 'u8', found 'u32'",
+        .location = "src/kitchen.zig:42:12",
+        .language = zui.syntax.Language.named("zig"),
+        .lines = &.{
+            .{ .number = 40, .text = "const table: u32 = 7;", .labels = &.{.{ .start = 13, .end = 16, .text = "declared here", .primary = false }} },
+            .{ .number = 42, .text = "try carry(table);", .labels = &.{.{ .start = 10, .end = 15, .text = "does not fit" }} },
+        },
+        .help = "declare it as u8, or use @intCast",
+    });
+}
+
+fn drawSymbolOutline(s: *Stage) !void {
+    try s.widget(zui.code.SymbolOutline{
+        .line = 27,
+        .selected = 1,
+        .symbols = &.{
+            .{ .name = "Order", .kind = .type, .line = 8 },
+            .{ .name = "table", .kind = .field, .line = 9, .depth = 1, .detail = "u8" },
+            .{ .name = "dishes", .kind = .field, .line = 10, .depth = 1, .detail = "[]Dish" },
+            .{ .name = "total", .line = 14, .depth = 1, .detail = "u32" },
+            .{ .name = "serve", .line = 22 },
+            .{ .name = "max_tables", .kind = .constant, .line = 40 },
+            .{ .name = "serves soup first", .kind = .@"test", .line = 44 },
+        },
+    });
+}
+
+fn drawMinimap(s: *Stage) !void {
+    const code = @embedFile("stage.zig");
+    const view = try s.keep(zui.CodeView{ .content = code, .language = zui.syntax.Language.named("zig"), .scroll = 34 });
+    const map = try s.keep(zui.code.Minimap{ .content = code, .top = view.scroll, .visible = s.area.height, .marks = &.{.{ .line = 47 }} });
+    const parts = s.at(s.area.width -| 10, 0, 10, s.area.height);
+    try s.show(map, parts);
+    view.scroll = map.top;
+    try s.show(view, s.at(0, 0, s.area.width -| 11, s.area.height));
+}
+
+fn drawFindReplaceBar(s: *Stage) !void {
+    const query = try s.once(zui.TextInput.init(s.arena));
+    const replacement = try s.once(zui.TextInput.init(s.arena));
+    if (s.first) {
+        try query.setText("table");
+        try replacement.setText("seat");
+    }
+    try s.widget(zui.code.FindReplaceBar{
+        .query = query,
+        .replacement = replacement,
+        .options = .{ .whole_word = true },
+        .match = 2,
+        .matches = 14,
+    });
+}
+
+fn drawSearchResults(s: *Stage) !void {
+    const folded = try s.once([_]bool{ false, false, true });
+    try s.widget(zui.code.SearchResults{
+        .selected = 1,
+        .folded = folded,
+        .replacement = "seat",
+        .files = &.{
+            .{ .path = "src/orders.zig", .items = &.{
+                .{ .line = 9, .text = "    table: u8,", .start = 4, .end = 9 },
+                .{ .line = 31, .text = "    try carry(soup, order.table);", .start = 26, .end = 31 },
+            } },
+            .{ .path = "src/kitchen.zig", .items = &.{
+                .{ .line = 42, .text = "const table: u32 = 7;", .start = 6, .end = 11 },
+            } },
+            .{ .path = "docs/seating.md", .items = &.{
+                .{ .line = 3, .text = "Every table has a number.", .start = 6, .end = 11 },
+            } },
+        },
+    });
+}
+
+fn drawBlameView(s: *Stage) !void {
+    try s.widget(zui.code.BlameView{
+        .language = zui.syntax.Language.named("zig"),
+        .selected = 2,
+        .lines = &.{ 0, 1, 1, 2, 0, 0 },
+        .commits = &.{
+            .{ .id = "3f9a1c0", .author = "Grace", .age = "2y", .days = 730, .summary = "Serve orders" },
+            .{ .id = "b27e4d8", .author = "Ada", .age = "3d", .days = 3, .summary = "Hold soup until the table is set" },
+            .{ .id = "91c05be", .author = "Linus", .age = "5w", .days = 35, .summary = "Report errors while carrying" },
+        },
+        .content =
+        \\fn serve(order: Order) !void {
+        \\    if (!order.isSet())
+        \\        return error.TableNotSet;
+        \\    try carry(order.soup);
+        \\    order.done = true;
+        \\}
+        ,
+    });
+}
+
+fn drawRegexTester(s: *Stage) !void {
+    const pattern = try s.once(zui.TextInput.init(s.arena));
+    if (s.first) try pattern.setText("(\\w+) for (\\d+)");
+    try s.widget(zui.code.RegexTester{
+        .pattern = pattern,
+        .flags = "g",
+        .text = "ramen for 2, no egg\ntea, soup for 4",
+        .matches = &.{
+            .{ .start = 0, .end = 11, .groups = &.{ .{ .name = "1", .range = .{ 0, 5 } }, .{ .name = "2", .range = .{ 10, 11 } } } },
+            .{ .start = 25, .end = 35, .groups = &.{ .{ .name = "1", .range = .{ 25, 29 } }, .{ .name = "2", .range = .{ 34, 35 } } } },
+        },
+    });
+}
+
+fn drawStickyContext(s: *Stage) !void {
+    const code =
+        \\fn serveAll(tables: []Table) !void {
+        \\    var waiting: usize = 0;
+        \\    for (tables) |*table| {
+        \\        if (table.order) |order| {
+        \\            waiting += 1;
+        \\            for (order.dishes) |dish| {
+        \\                try carry(dish, table);
+        \\            }
+        \\            table.order = null;
+        \\            waiting -= 1;
+        \\        }
+        \\    }
+        \\    try report(waiting);
+        \\}
+    ;
+    const zig = zui.syntax.Language.named("zig");
+    const view = try s.keep(zui.CodeView{ .content = code, .language = zig, .scroll = 8 });
+    const context = try s.keep(zui.code.StickyContext{ .content = code, .language = zig });
+    context.line = view.scroll;
+    const rows = @min(context.height(), s.area.height);
+    try s.show(context, s.at(0, 0, s.area.width, rows));
+    try s.show(view, s.at(0, rows, s.area.width, s.area.height - rows));
+}
+
+fn drawStagingView(s: *Stage) !void {
+    const folded = try s.once([_]bool{ false, false });
+    try s.widget(zui.git.StagingView{
+        .selected = 4,
+        .folded = folded,
+        .staged = &.{
+            .{ .path = "src/orders.zig", .added = 24, .removed = 3 },
+            .{ .path = "src/soup.zig", .kind = .added, .added = 88 },
+        },
+        .changes = &.{
+            .{ .path = "src/kitchen.zig", .added = 5, .removed = 41 },
+            .{ .path = "src/menu.zig", .kind = .conflicted, .added = 2, .removed = 2 },
+            .{ .path = "docs/old_menu.md", .kind = .deleted, .removed = 60 },
+            .{ .path = "notes.txt", .kind = .untracked },
+        },
+    });
+}
+
+fn drawLinePicker(s: *Stage) !void {
+    const picked = try s.once([_]bool{ false, true, true, false, false, true, false, false });
+    try s.widget(zui.git.LinePicker{
+        .selected = 2,
+        .picked = picked,
+        .lines = &.{
+            .{ .text = "fn serve(order: Order) !void {" },
+            .{ .text = "    try carry(order);", .kind = .removed },
+            .{ .text = "    try carry(order.soup);", .kind = .added },
+            .{ .text = "    std.debug.print(\"here\", .{});", .kind = .added },
+            .{ .text = "    order.done = true;" },
+            .{ .text = "    try report(order);", .kind = .added },
+            .{ .text = "}" },
+        },
+    });
+}
+
+fn drawBranchList(s: *Stage) !void {
+    try s.widget(zui.git.BranchList{
+        .selected = 1,
+        .branches = &.{
+            .{ .name = "main", .current = true, .age = "2h" },
+            .{ .name = "feature/cold-soup", .behind = 3, .ahead = 12, .age = "1d" },
+            .{ .name = "feature/table-map", .behind = 24, .ahead = 7, .age = "5d" },
+            .{ .name = "fix/lost-order", .ahead = 1, .age = "6d" },
+            .{ .name = "menu-2024", .merged = true, .age = "3w" },
+            .{ .name = "experiment/robot-waiter", .behind = 41, .ahead = 2, .age = "4mo" },
+        },
+    });
+}
+
+fn drawRebaseTodo(s: *Stage) !void {
+    const steps = try s.once([_]zui.git.RebaseStep{
+        .{ .id = "3f9a1c0", .subject = "Serve soup before tea" },
+        .{ .id = "b27e4d8", .subject = "Fix typo in soup", .action = .fixup },
+        .{ .id = "91c05be", .subject = "Add the table map", .action = .reword },
+        .{ .id = "44d10aa", .subject = "Print orders for debugging", .action = .drop },
+        .{ .id = "e70b352", .subject = "Count the open tables" },
+        .{ .id = "0c8de19", .subject = "Count them once", .action = .squash },
+    });
+    try s.widget(zui.git.RebaseTodo{ .steps = steps, .selected = 2 });
+}
+
+fn drawReviewThread(s: *Stage) !void {
+    try s.widget(zui.git.ReviewThread{
+        .place = "src/orders.zig:31",
+        .code = "try carry(order.soup, order.table);",
+        .comments = &.{
+            .{ .author = "Grace", .age = "3h", .text = "The table can be null for takeaway orders. Should they not go to the counter?" },
+            .{ .author = "Linus", .age = "2h", .text = "They never get here, `serve` returns early." },
+            .{ .author = "Grace", .age = "1h", .text = "Then an assert would help the next reader." },
+        },
+    });
+}
+
+fn drawCommitComposer(s: *Stage) !void {
+    const subject = try s.once(zui.TextInput.init(s.arena));
+    const body = try s.once(zui.TextArea.init(s.arena));
+    if (s.first) {
+        try subject.setText("Hold the soup until the table of the order is set");
+        try body.setText("Orders could reach the kitchen without a table,\nand the soup then waited at the counter.\n\nFixes #214");
+    }
+    try s.widget(zui.git.CommitComposer{
+        .subject = subject,
+        .body = body,
+        .note = "3 files staged, on main",
+    });
+}
+
+fn drawDiffStat(s: *Stage) !void {
+    try s.widget(zui.git.DiffStat{
+        .selected = 1,
+        .files = &.{
+            .{ .path = "src/orders.zig", .added = 124, .removed = 31 },
+            .{ .path = "src/kitchen.zig", .added = 18, .removed = 66 },
+            .{ .path = "src/table_map.zig", .added = 240 },
+            .{ .path = "docs/old_menu.md", .removed = 60 },
+            .{ .path = "build.zig", .added = 2, .removed = 1 },
+        },
+    });
+}
+
+fn drawCheckRuns(s: *Stage) !void {
+    try s.widget(zui.git.CheckRuns{
+        .checks = &.{
+            .{ .name = "build (linux)", .state = .passed, .elapsed_ms = 74_000, .required = true },
+            .{ .name = "build (macos)", .state = .running, .elapsed_ms = 41_000 },
+            .{ .name = "tests", .state = .failed, .note = "2 of 814 failed", .elapsed_ms = 133_000, .required = true },
+            .{ .name = "lint", .state = .passed, .elapsed_ms = 9_000 },
+            .{ .name = "deploy preview", .state = .queued },
+            .{ .name = "benchmarks", .state = .skipped, .note = "only on main" },
+        },
+    });
+}
+
+fn drawTestExplorer(s: *Stage) !void {
+    const folded = try s.once([_]bool{ false, true, false });
+    try s.widget(zui.dev.TestExplorer{
+        .selected = 3,
+        .folded = folded,
+        .suites = &.{
+            .{ .name = "orders", .items = &.{
+                .{ .name = "an order needs a table", .state = .passed, .elapsed_ms = 4 },
+                .{ .name = "soup is served first", .state = .passed, .elapsed_ms = 11 },
+                .{ .name = "a table is served once", .state = .failed, .elapsed_ms = 230, .message = "expected 1 serving, found 2 at orders.zig:88" },
+            } },
+            .{ .name = "menu", .items = &.{ .{ .name = "prices", .state = .passed }, .{ .name = "seasons", .state = .skipped } } },
+            .{ .name = "kitchen", .items = &.{ .{ .name = "all burners at once", .state = .running, .elapsed_ms = 2400 }, .{ .name = "night shift" } } },
+        },
+    });
+}
+
+fn drawPipelineView(s: *Stage) !void {
+    try s.widget(zui.dev.PipelineView{
+        .stage = 1,
+        .job = 1,
+        .stages = &.{
+            .{ .name = "Build", .jobs = &.{
+                .{ .name = "linux", .level = .success, .note = "1m 14s" },
+                .{ .name = "macos", .level = .success, .note = "58s" },
+            } },
+            .{ .name = "Test", .jobs = &.{
+                .{ .name = "unit", .level = .success, .note = "22s" },
+                .{ .name = "kitchen", .level = .danger, .note = "3m 02s" },
+                .{ .name = "fuzz", .running = true, .note = "4m" },
+            } },
+            .{ .name = "Deploy", .jobs = &.{
+                .{ .name = "staging" },
+                .{ .name = "production" },
+            } },
+        },
+    });
+}
+
+fn drawCoverageView(s: *Stage) !void {
+    try s.widget(zui.dev.CoverageView{
+        .language = zui.syntax.Language.named("zig"),
+        .selected = 3,
+        .hits = &.{ 1841, 1841, 22, 0, null, 1819, 1819, null },
+        .content =
+        \\fn serve(order: Order) !void {
+        \\    if (!order.isSet()) {
+        \\        if (order.takeaway) return;
+        \\        return error.TableNotSet;
+        \\    }
+        \\    try carry(order.soup);
+        \\    order.done = true;
+        \\}
+        ,
+    });
+}
+
+fn drawCallStack(s: *Stage) !void {
+    try s.widget(zui.dev.CallStack{
+        .frames = &.{
+            .{ .function = "carry", .place = "src/orders.zig:31" },
+            .{ .function = "serve", .place = "src/orders.zig:12" },
+            .{ .function = "Io.Group.spawn", .library = true },
+            .{ .function = "Io.Threaded.worker", .library = true },
+            .{ .function = "Thread.entry", .library = true },
+            .{ .function = "openKitchen", .place = "src/kitchen.zig:88" },
+            .{ .function = "main", .place = "src/main.zig:19" },
+        },
+    });
+}
+
+fn drawVariableInspector(s: *Stage) !void {
+    try s.widget(zui.dev.VariableInspector{
+        .selected = 2,
+        .variables = &.{
+            .{ .name = "order", .type = "*Order", .is_open = true },
+            .{ .name = "id", .value = "214", .type = "u32", .depth = 1 },
+            .{ .name = "table", .value = "7", .type = "?u8", .depth = 1, .changed = true },
+            .{ .name = "dishes", .value = "3 items", .type = "[]Dish", .depth = 1, .is_open = true },
+            .{ .name = "[0]", .value = ".ramen", .type = "Dish", .depth = 2 },
+            .{ .name = "[1]", .value = ".green_tea", .type = "Dish", .depth = 2 },
+            .{ .name = "[2]", .value = ".rice", .type = "Dish", .depth = 2 },
+            .{ .name = "kitchen", .type = "Kitchen", .is_open = false },
+            .{ .name = "waited_ms", .value = "18250", .type = "u64", .changed = true },
+        },
+    });
+}
+
+fn drawMemoryMap(s: *Stage) !void {
+    try s.widget(zui.dev.MemoryMap{
+        .selected = 2,
+        .start = 0x2000_0000,
+        .size = 256 * 1024,
+        .regions = &.{
+            .{ .name = "vectors", .start = 0x2000_0000, .size = 4 * 1024, .color = .red },
+            .{ .name = "data", .start = 0x2000_1000, .size = 36 * 1024, .color = .blue },
+            .{ .name = "orders", .start = 0x2000_a000, .size = 96 * 1024, .color = .green },
+            .{ .name = "heap", .start = 0x2002_8000, .size = 48 * 1024, .color = .magenta },
+            .{ .name = "stack", .start = 0x2003_c000, .size = 16 * 1024, .color = .cyan },
+        },
+    });
+}
+
+fn drawRegisterView(s: *Stage) !void {
+    try s.widget(zui.dev.RegisterView{
+        .selected = 4,
+        .registers = &.{
+            .{ .name = "x0", .value = 0x16fdff2a8 },
+            .{ .name = "x1", .value = 0x7, .changed = true },
+            .{ .name = "x2" },
+            .{ .name = "x3", .value = 0xffffffffffffffff },
+            .{ .name = "x19", .value = 0x600000c04010, .changed = true },
+            .{ .name = "x29", .value = 0x16fdff2f0 },
+            .{ .name = "sp", .value = 0x16fdff290 },
+            .{ .name = "pc", .value = 0x1000034c8, .changed = true },
+            .{ .name = "cpsr", .value = 0x60001000, .bits = 32 },
+        },
+    });
+}
+
+fn drawDisassemblyView(s: *Stage) !void {
+    try s.widget(zui.dev.DisassemblyView{
+        .counter = 0x34cc,
+        .selected = 3,
+        .instructions = &.{
+            .{ .address = 0x34c4, .bytes = "\xf3\x03\x00\xaa", .mnemonic = "mov", .operands = "x19, x0" },
+            .{ .address = 0x34c8, .bytes = "\x73\x00\x00\xb4", .mnemonic = "cbz", .operands = "x19, 0x34dc", .target = 0x34dc },
+            .{ .address = 0x34cc, .bytes = "\x60\x02\x40\xf9", .mnemonic = "ldr", .operands = "x0, [x19]" },
+            .{ .address = 0x34d0, .bytes = "\x9a\xff\xff\x97", .mnemonic = "bl", .operands = "carry" },
+            .{ .address = 0x34d4, .bytes = "\x73\x06\x00\xf1", .mnemonic = "subs", .operands = "x19, x19, 1" },
+            .{ .address = 0x34d8, .bytes = "\xa1\xff\xff\x54", .mnemonic = "b.ne", .operands = "0x34cc", .target = 0x34cc },
+            .{ .address = 0x34dc, .bytes = "\xfd\x7b\xc1\xa8", .mnemonic = "ldp", .operands = "x29, x30, [sp], 16" },
+            .{ .address = 0x34e0, .bytes = "\xc0\x03\x5f\xd6", .mnemonic = "ret" },
+        },
+    });
+}
+
+fn drawBenchmarkCompare(s: *Stage) !void {
+    try s.widget(zui.dev.BenchmarkCompare{
+        .selected = 1,
+        .results = &.{
+            .{ .name = "serve one table", .before = 412, .after = 268, .noise = 0.03 },
+            .{ .name = "serve all", .before = 8400, .after = 9100, .noise = 0.02 },
+            .{ .name = "read menu", .before = 31, .after = 31.4, .noise = 0.04 },
+            .{ .name = "split the bill", .before = 6.2, .after = 5.7, .noise = 0.01 },
+            .{ .name = "wash up", .before = 950, .after = 948, .noise = 0.05 },
+        },
+    });
+}
+
+fn drawTaskRunner(s: *Stage) !void {
+    try s.widget(zui.dev.TaskRunner{
+        .selected = 1,
+        .tasks = &.{
+            .{ .name = "build", .state = .done, .elapsed_ms = 12_400 },
+            .{ .name = "serve --watch", .state = .running, .elapsed_ms = 754_000, .output = "listening on :8080\nGET /menu 200 4ms\nPOST /orders 201 18ms\n" },
+            .{ .name = "test --watch", .state = .failed, .elapsed_ms = 3_100, .output = "running 41 tests\na table is served once: expected 1, found 2\n1 failed, 40 passed" },
+            .{ .name = "docs", .state = .stopped, .elapsed_ms = 60_000 },
+            .{ .name = "deploy" },
+        },
+    });
+}
+
+fn drawBreakpointList(s: *Stage) !void {
+    const points = try s.once([_]zui.dev.Breakpoint{
+        .{ .place = "src/orders.zig:31", .hits = 12 },
+        .{ .place = "src/orders.zig:88", .condition = "order.table == 7", .hits = 1 },
+        .{ .place = "src/kitchen.zig:14", .enabled = false },
+        .{ .place = "src/menu.zig:9", .set = false },
+    });
+    try s.widget(zui.dev.BreakpointList{ .points = points, .selected = 1 });
+}
+
+fn drawUptimeBar(s: *Stage) !void {
+    const days = struct {
+        fn of(comptime bad: []const struct { usize, f32 }) [42]f32 {
+            var out: [42]f32 = @splat(1);
+            for (bad) |b| out[b[0]] = b[1];
+            return out;
+        }
+    };
+    try s.widget(zui.ops.UptimeBar{ .services = &.{
+        .{ .name = "orders", .days = &comptime days.of(&.{ .{ 9, 0.98 }, .{ 30, 0.71 }, .{ 31, 0.97 } }) },
+        .{ .name = "menu", .days = &comptime days.of(&.{}) },
+        .{ .name = "payments", .days = &comptime days.of(&.{ .{ 3, 0.99 }, .{ 17, 0.99 }, .{ 40, 0.88 } }) },
+        .{ .name = "table map", .days = &comptime days.of(&.{ .{ 0, -1 }, .{ 1, -1 }, .{ 2, -1 }, .{ 3, -1 }, .{ 4, -1 } }) },
+    } });
+}
+
+fn drawRolloutProgress(s: *Stage) !void {
+    try s.widget(zui.ops.RolloutProgress{
+        .old_version = "kitchen 2.4.1",
+        .new_version = "2.5.0",
+        .total = 24,
+        .ready = 9,
+        .starting = 2,
+        .failed = 1,
+        .steps = &.{ .{ .percent = 5, .label = "canary" }, .{ .percent = 50, .label = "approve" }, .{ .percent = 100 } },
+    });
+}
+
+fn drawErrorBudget(s: *Stage) !void {
+    try s.widget(zui.ops.ErrorBudget{
+        .name = "Orders served in 20 minutes",
+        .goal = 0.995,
+        .good = 81_210,
+        .total = 81_480,
+        .elapsed = 0.42,
+        .period = "30 days",
+    });
+}
+
+fn drawIncidentCard(s: *Stage) !void {
+    try s.widget(zui.ops.IncidentCard{
+        .title = "Orders reach the kitchen twice",
+        .severity = 2,
+        .state = .monitoring,
+        .elapsed_ms = 4_020_000,
+        .lead = "Grace",
+        .affected = "orders, payments",
+        .updates = &.{
+            .{ .time = "19:42", .text = "Retries are off. No double orders for ten minutes." },
+            .{ .time = "19:20", .text = "The queue sent an order again when the kitchen was slow to answer." },
+        },
+    });
+}
+
+fn drawOnCallSchedule(s: *Stage) !void {
+    try s.widget(zui.ops.OnCallSchedule{
+        .days = &.{ "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" },
+        .now = 57,
+        .shifts = &.{
+            .{ .person = "Ada", .start = 8, .hours = 40 },
+            .{ .person = "Grace", .start = 48, .hours = 36 },
+            .{ .person = "Linus", .start = 84, .hours = 36 },
+            .{ .person = "Ada", .start = 120, .hours = 24 },
+            .{ .person = "Margaret", .start = 144, .hours = 24 },
+        },
+    });
+}
+
+fn drawAlertList(s: *Stage) !void {
+    try s.widget(zui.ops.AlertList{
+        .alerts = &.{
+            .{ .name = "Orders wait too long", .level = .danger, .value = "31m > 20m", .source = "kitchen", .age_ms = 340_000 },
+            .{ .name = "Fridge is warm", .level = .danger, .value = "9° > 7°", .source = "cellar", .age_ms = 5_400_000, .acknowledged = true },
+            .{ .name = "Few clean plates", .value = "12 < 40", .source = "wash", .age_ms = 900_000 },
+            .{ .name = "Printer is offline", .level = .info, .source = "bar", .age_ms = 60_000 },
+            .{ .name = "Backup is late", .value = "26h > 24h", .source = "office", .age_ms = 7_200_000, .silenced = true },
+        },
+    });
+}
+
+fn drawLogPatterns(s: *Stage) !void {
+    try s.widget(zui.ops.LogPatterns{
+        .selected = 1,
+        .patterns = &.{
+            .{ .text = "served order <*> to table <*> in <*>", .count = 81_480, .history = &.{ 4, 6, 9, 14, 20, 22, 18, 12, 9, 7 } },
+            .{ .text = "retry <*> of order <*>: kitchen is busy", .count = 1_920, .level = .warning, .history = &.{ 0, 0, 1, 1, 3, 9, 24, 30, 28, 11 } },
+            .{ .text = "table <*> has no waiter", .count = 214, .level = .warning, .history = &.{ 2, 1, 3, 2, 2, 1, 4, 2, 3, 2 } },
+            .{ .text = "payment <*> failed: <*>", .count = 12, .level = .danger, .is_new = true, .history = &.{ 0, 0, 0, 0, 0, 0, 0, 1, 4, 7 } },
+        },
+    });
+}
+
+fn drawQueueMonitor(s: *Stage) !void {
+    try s.widget(zui.ops.QueueMonitor{
+        .selected = 1,
+        .queues = &.{
+            .{ .name = "orders", .waiting = 38, .in_rate = 4.2, .out_rate = 5.1, .consumers = 6 },
+            .{ .name = "receipts", .waiting = 12_400, .in_rate = 48, .out_rate = 31, .consumers = 2, .dead = 17 },
+            .{ .name = "reviews", .in_rate = 0.4, .out_rate = 0.4, .consumers = 1 },
+            .{ .name = "newsletter", .waiting = 860 },
+        },
+    });
+}
+
+fn drawCronList(s: *Stage) !void {
+    const hourly = comptime blk: {
+        var out: [24]u16 = undefined;
+        for (&out, 0..) |*m, i| m.* = i * 60 + 5;
+        break :blk out;
+    };
+    try s.widget(zui.ops.CronList{
+        .now = 14 * 60 + 20,
+        .selected = 1,
+        .jobs = &.{
+            .{ .name = "check fridge", .schedule = "5 * * * *", .minutes = &hourly, .last = .ok },
+            .{ .name = "order fish", .schedule = "0 4 * * *", .minutes = &.{240}, .last = .failed },
+            .{ .name = "print menu", .schedule = "30 10,17 * *", .minutes = &.{ 630, 1050 }, .last = .ok },
+            .{ .name = "close books", .schedule = "0 23 * * *", .minutes = &.{1380}, .last = .ok },
+            .{ .name = "water plants", .schedule = "0 8 * * 1", .minutes = &.{480}, .enabled = false },
+        },
+    });
+}
+
+fn drawFeatureFlagList(s: *Stage) !void {
+    const flags = try s.once([_]zui.ops.FeatureFlag{
+        .{ .name = "order-at-table", .enabled = true, .percent = 100 },
+        .{ .name = "split-the-bill", .enabled = true, .percent = 25, .note = "until June" },
+        .{ .name = "wine-pairing", .enabled = true, .percent = 5 },
+        .{ .name = "robot-waiter", .percent = 50, .note = "paused" },
+    });
+    try s.widget(zui.ops.FeatureFlagList{ .flags = flags, .selected = 1 });
+}
+
+fn drawQuotaBars(s: *Stage) !void {
+    try s.widget(zui.ops.QuotaBars{ .quotas = &.{
+        .{ .name = "burners", .used = 5, .reserved = 6, .limit = 8 },
+        .{ .name = "fridge", .used = 840, .reserved = 700, .limit = 1000, .unit = "l" },
+        .{ .name = "plates", .used = 212, .reserved = 260, .limit = 400 },
+        .{ .name = "waiters", .used = 7, .reserved = 6, .limit = 6 },
+    } });
+}
+
+fn drawExplainPlan(s: *Stage) !void {
+    try s.widget(zui.db.ExplainPlan{
+        .selected = 3,
+        .nodes = &.{
+            .{ .name = "Limit", .target = "10", .ms = 0.1, .rows = 10, .estimate = 10 },
+            .{ .name = "Sort", .target = "placed_at desc", .depth = 1, .ms = 46, .rows = 8400, .estimate = 9100 },
+            .{ .name = "Hash Join", .target = "table_id = id", .depth = 2, .ms = 31, .rows = 8400, .estimate = 9100 },
+            .{ .name = "Seq Scan", .target = "orders", .depth = 3, .ms = 412, .rows = 8400, .estimate = 70 },
+            .{ .name = "Hash", .depth = 3, .ms = 2, .rows = 24, .estimate = 24 },
+            .{ .name = "Index Scan", .target = "tables_pkey", .depth = 4, .ms = 1, .rows = 24, .estimate = 24 },
+        },
+    });
+}
+
+fn drawTableStructure(s: *Stage) !void {
+    try s.widget(zui.db.TableStructure{
+        .selected = 1,
+        .columns = &.{
+            .{ .name = "id", .type = "bigint", .key = .primary, .default = "next order" },
+            .{ .name = "table_id", .type = "bigint", .key = .foreign, .refers_to = "tables.id" },
+            .{ .name = "waiter_id", .type = "bigint", .key = .foreign, .refers_to = "staff.id", .nullable = true },
+            .{ .name = "number", .type = "varchar(12)", .key = .unique },
+            .{ .name = "placed_at", .type = "timestamptz", .key = .indexed, .default = "now()" },
+            .{ .name = "note", .type = "text", .nullable = true },
+        },
+    });
+}
+
+fn drawQueryHistory(s: *Stage) !void {
+    try s.widget(zui.db.QueryHistory{
+        .filter = "orders",
+        .selected = 1,
+        .queries = &.{
+            .{ .sql = "select id, table_id\n  from orders\n where served_at is null", .ms = 14, .rows = 38, .age = "2m" },
+            .{ .sql = "update orders set waiter_id = 4 where table_id = 7", .ms = 6, .rows = 3, .age = "9m" },
+            .{ .sql = "select * from staff", .ms = 2, .rows = 12, .age = "20m" },
+            .{ .sql = "delete from orders", .ms = 1, .failed = true, .age = "1h" },
+            .{ .sql = "select count(*) from orders group by table_id", .ms = 380, .rows = 24, .age = "3h" },
+        },
+    });
+}
+
+fn drawMigrationList(s: *Stage) !void {
+    try s.widget(zui.db.MigrationList{
+        .selected = 4,
+        .migrations = &.{
+            .{ .id = "0011", .name = "create tables", .state = .applied, .age = "1y" },
+            .{ .id = "0012", .name = "create orders", .state = .applied, .age = "1y" },
+            .{ .id = "0013", .name = "index placed_at", .state = .changed, .age = "3w" },
+            .{ .id = "0014", .name = "add waiter to orders" },
+            .{ .id = "0015", .name = "drop paper receipts", .one_way = true },
+            .{ .id = "0016", .name = "split bills" },
+        },
+    });
+}
+
+fn drawLockTree(s: *Stage) !void {
+    try s.widget(zui.db.LockTree{
+        .sessions = &.{
+            .{ .id = "4127", .query = "idle in transaction", .object = "orders", .ms = 312_000 },
+            .{ .id = "4130", .query = "update orders set paid", .object = "orders", .waits_for = 0, .ms = 290_000 },
+            .{ .id = "4144", .query = "alter table orders", .object = "orders", .waits_for = 0, .ms = 121_000 },
+            .{ .id = "4151", .query = "select from orders", .object = "orders", .waits_for = 2, .ms = 118_000 },
+            .{ .id = "4139", .query = "select from staff", .object = "staff", .ms = 40 },
+        },
+    });
+}
+
+fn drawKeyBrowser(s: *Stage) !void {
+    try s.widget(zui.db.KeyBrowser{
+        .selected = 2,
+        .keys = &.{
+            .{ .name = "menu:today", .type = "json", .ttl_ms = 41_000_000, .bytes = 18_400 },
+            .{ .name = "menu:wine", .type = "json", .bytes = 52_000 },
+            .{ .name = "order:214:items", .type = "list", .ttl_ms = 5_400_000, .bytes = 640 },
+            .{ .name = "order:214:lock", .type = "string", .ttl_ms = 12_000, .bytes = 36 },
+            .{ .name = "order:215:items", .type = "list", .ttl_ms = 7_100_000, .bytes = 410 },
+            .{ .name = "waiters:online", .type = "set", .bytes = 220 },
+        },
+    });
+}
+
+fn drawRowChanges(s: *Stage) !void {
+    const dropped = try s.once([_]bool{ false, false, true });
+    try s.widget(zui.db.RowChanges{
+        .dropped = dropped,
+        .selected = 2,
+        .changes = &.{
+            .{ .key = "orders 214", .items = &.{
+                .{ .column = "table_id", .old = "7", .new = "9" },
+                .{ .column = "note", .old = "no egg", .new = "no egg, extra broth" },
+            } },
+            .{ .key = "orders 218", .kind = .insert, .items = &.{
+                .{ .column = "table_id", .new = "3" },
+            } },
+            .{ .key = "orders 190", .kind = .delete },
+        },
+    });
+}
+
+fn drawSlowQueryList(s: *Stage) !void {
+    try s.widget(zui.db.SlowQueryList{
+        .queries = &.{
+            .{ .query = "select … from orders where table_id = ?", .calls = 84_000, .mean_ms = 12 },
+            .{ .query = "select … from orders join tables …", .calls = 310, .mean_ms = 1460 },
+            .{ .query = "update orders set served_at = ? …", .calls = 21_000, .mean_ms = 6 },
+            .{ .query = "insert into receipts …", .calls = 9200, .mean_ms = 4 },
+            .{ .query = "select … from menu", .calls = 120_000, .mean_ms = 0.2 },
+        },
+    });
+}
+
+fn drawRequestList(s: *Stage) !void {
+    try s.widget(zui.net.RequestList{
+        .selected = 2,
+        .requests = &.{
+            .{ .url = "/menu/today", .status = 200, .bytes = 18_400, .start_ms = 0, .ms = 42 },
+            .{ .url = "/menu/photos/ramen", .status = 304, .start_ms = 45, .ms = 12 },
+            .{ .method = "POST", .url = "/orders", .status = 201, .bytes = 310, .start_ms = 60, .ms = 180 },
+            .{ .method = "PATCH", .url = "/orders/214", .status = 409, .bytes = 96, .start_ms = 250, .ms = 35 },
+            .{ .method = "DELETE", .url = "/tables/7/lock", .status = 503, .bytes = 88, .start_ms = 250, .ms = 140 },
+            .{ .url = "/kitchen/live", .start_ms = 300, .ms = 160 },
+        },
+    });
+}
+
+fn drawTimingPhases(s: *Stage) !void {
+    try s.widget(zui.net.TimingPhases{
+        .phases = &.{
+            .{ .name = "look up name", .ms = 8.4, .color = .cyan },
+            .{ .name = "connect", .ms = 21, .color = .yellow },
+            .{ .name = "secure", .ms = 34, .color = .magenta },
+            .{ .name = "send", .ms = 0.6, .color = .blue },
+            .{ .name = "wait", .ms = 118, .color = .green },
+            .{ .name = "receive", .ms = 27, .color = .blue },
+        },
+    });
+}
+
+fn drawConnectionList(s: *Stage) !void {
+    try s.widget(zui.net.ConnectionList{
+        .selected = 2,
+        .connections = &.{
+            .{ .process = "kitchen", .local = "*:8080", .state = .listening },
+            .{ .process = "kitchen", .local = ":8080", .remote = "10.0.0.21:51422", .sent = 48_000, .received = 1200 },
+            .{ .process = "kitchen", .local = ":8080", .remote = "10.0.0.34:40118", .sent = 310, .received = 95 },
+            .{ .process = "kitchen", .local = ":53344", .remote = "10.0.1.5:5432", .sent = 5200, .received = 81_000 },
+            .{ .process = "receipts", .local = ":53390", .remote = "printer:9100", .state = .connecting },
+            .{ .process = "resolver", .protocol = "udp", .local = ":53", .remote = "10.0.0.1:53", .state = .closing },
+        },
+    });
+}
+
+fn drawRouteTrace(s: *Stage) !void {
+    try s.widget(zui.net.RouteTrace{
+        .selected = 3,
+        .hops = &.{
+            .{ .host = "gateway", .best = 0.4, .mean = 0.6, .worst = 1.9 },
+            .{ .host = "10.20.0.1", .best = 3.1, .mean = 4.0, .worst = 7.2 },
+            .{},
+            .{ .host = "core.example.net", .best = 9.8, .mean = 14.1, .worst = 38, .loss = 0.08 },
+            .{ .host = "edge.example.net", .best = 11.2, .mean = 12.6, .worst = 19 },
+            .{ .host = "menu.example.com", .best = 11.9, .mean = 13.3, .worst = 21 },
+        },
+    });
+}
+
+fn drawSequenceDiagram(s: *Stage) !void {
+    try s.widget(zui.net.SequenceDiagram{
+        .parties = &.{ "guest", "waiter", "kitchen" },
+        .selected = 2,
+        .messages = &.{
+            .{ .from = 0, .to = 1, .label = "order" },
+            .{ .from = 1, .to = 2, .label = "ramen" },
+            .{ .from = 2, .to = 2, .label = "cook" },
+            .{ .from = 2, .to = 1, .label = "ready", .kind = .answer },
+            .{ .from = 1, .to = 0, .label = "served", .kind = .answer },
+            .{ .from = 0, .to = 1, .label = "pay" },
+            .{ .from = 1, .to = 0, .label = "declined", .kind = .failed },
+        },
+    });
+}
+
+fn drawMessageStream(s: *Stage) !void {
+    try s.widget(zui.net.MessageStream{
+        .messages = &.{
+            .{ .time = "19:20:01", .direction = .event, .payload = "connected to kitchen/live" },
+            .{ .time = "19:20:01", .direction = .sent, .payload = "{\"listen\":\"orders\"}" },
+            .{ .time = "19:20:02", .payload = "{\"order\":214,\"state\":\"cooking\"}" },
+            .{ .time = "19:20:09", .payload = "", .binary = true, .bytes = 48_200 },
+            .{ .time = "19:20:14", .payload = "{\"order\":214,\"state\":\"ready\"}" },
+            .{ .time = "19:20:15", .direction = .sent, .payload = "{\"served\":214}" },
+        },
+    });
+}
+
+fn drawEndpointList(s: *Stage) !void {
+    const folded = try s.once([_]bool{ false, false, true });
+    try s.widget(zui.net.EndpointList{
+        .folded = folded,
+        .selected = 2,
+        .groups = &.{
+            .{ .name = "orders", .items = &.{
+                .{ .path = "/orders", .summary = "All open orders" },
+                .{ .method = "POST", .path = "/orders", .summary = "Place one", .locked = true },
+                .{ .path = "/orders/{id}", .summary = "One order" },
+                .{ .method = "DELETE", .path = "/orders/{id}", .summary = "Cancel it", .locked = true },
+            } },
+            .{ .name = "menu", .items = &.{
+                .{ .path = "/menu/{day}", .summary = "Dishes of a day" },
+                .{ .path = "/menu.xml", .summary = "For the old till", .deprecated = true },
+            } },
+            .{ .name = "staff", .items = &.{ .{ .path = "/staff" }, .{ .path = "/staff/{id}" } } },
+        },
+    });
+}
+
+fn drawThroughputChart(s: *Stage) !void {
+    const in = try s.once(@as([46]f64, @splat(0)));
+    const out = try s.once(@as([46]f64, @splat(0)));
+    for (in, out, 0..) |*a, *b, i| {
+        const t: f64 = @floatFromInt(i);
+        a.* = 2.2e6 + 1.6e6 * @sin(t / 5) + 0.5e6 * @cos(t * 1.7);
+        b.* = 0.9e6 + 0.5e6 * @cos(t / 4) + 0.3e6 * @sin(t * 2.3);
+    }
+    try s.widget(zui.net.ThroughputChart{ .received = in, .sent = out });
+}
+
+fn drawHeaderEditor(s: *Stage) !void {
+    const entries = try s.once([_]zui.net.HeaderEntry{
+        .{ .name = "Accept", .value = "application/json" },
+        .{ .name = "Authorization", .value = "Bearer soup", .secret = true },
+        .{ .name = "X-Table", .value = "7" },
+        .{ .name = "X-Table", .value = "9" },
+        .{ .name = "Cache-Control", .value = "no-cache", .enabled = false },
+    });
+    try s.widget(zui.net.HeaderEditor{ .entries = entries, .selected = 1 });
+}
+
+fn drawHorizonChart(s: *Stage) !void {
+    const names = [_][]const u8{ "ramen", "rice", "tea", "soup", "wine", "bread" };
+    const series = try s.once(@as([names.len]zui.charts.HorizonSeries, @splat(.{})));
+    for (series, names, 0..) |*one, name, k| {
+        const values = try s.arena.alloc(f64, 46);
+        for (values, 0..) |*v, i| {
+            const t: f64 = @floatFromInt(i + k * 9);
+            v.* = 20 + 18 * @sin(t / 6) + 7 * @cos(t * 1.3 + @as(f64, @floatFromInt(k)));
+        }
+        one.* = .{ .name = name, .values = values };
+    }
+    try s.widget(zui.charts.HorizonChart{ .series = series, .max = 45 });
+}
+
+fn drawBulletChart(s: *Stage) !void {
+    try s.widget(zui.charts.BulletChart{
+        .bullets = &.{
+            .{ .label = "covers", .value = 148, .goal = 160, .max = 200, .ranges = &.{ 80, 140 } },
+            .{ .label = "bill", .value = 34, .goal = 30, .max = 45, .ranges = &.{ 18, 28 }, .unit = "€" },
+            .{ .label = "tips", .value = 9, .goal = 12, .max = 16, .ranges = &.{ 5, 10 }, .unit = "%" },
+            .{ .label = "reviews", .value = 4.6, .goal = 4.5, .max = 5, .ranges = &.{ 3, 4 }, .unit = "★" },
+            .{ .label = "waste", .value = 12, .max = 60, .ranges = &.{ 15, 30 }, .unit = "kg" },
+        },
+    });
+}
+
+fn drawSlopeChart(s: *Stage) !void {
+    try s.widget(zui.charts.SlopeChart{
+        .before = "spring",
+        .after = "autumn",
+        .highlighted = 1,
+        .items = &.{
+            .{ .label = "ramen", .before = 82, .after = 96 },
+            .{ .label = "soup", .before = 24, .after = 71 },
+            .{ .label = "ice tea", .before = 64, .after = 18 },
+            .{ .label = "rice", .before = 45, .after = 45 },
+        },
+    });
+}
+
+fn drawStateTimeline(s: *Stage) !void {
+    try s.widget(zui.charts.StateTimeline{
+        .from = 12,
+        .to = 24,
+        .ticks = &.{ "12", "15", "18", "21", "24" },
+        .lanes = &.{
+            .{ .name = "kitchen", .spans = &.{
+                .{ .from = 12, .to = 17, .label = "open", .level = .success },
+                .{ .from = 17, .to = 18.5, .label = "slow", .level = .warning },
+                .{ .from = 18.5, .to = 23, .label = "open", .level = .success },
+            } },
+            .{ .name = "oven", .spans = &.{
+                .{ .from = 12, .to = 15.5, .label = "hot", .level = .success },
+                .{ .from = 15.5, .to = 17, .label = "broken", .level = .danger },
+                .{ .from = 17, .to = 22, .label = "hot", .level = .success },
+            } },
+            .{ .name = "terrace", .spans = &.{
+                .{ .from = 14, .to = 19, .label = "serving", .level = .info },
+                .{ .from = 19, .to = 21, .label = "rain", .level = .neutral },
+            } },
+        },
+    });
+}
+
+fn drawWaffleChart(s: *Stage) !void {
+    try s.widget(zui.charts.WaffleChart{
+        .slices = &.{
+            .{ .label = "ramen", .value = 41, .color = .red },
+            .{ .label = "rice", .value = 23, .color = .yellow, .symbol = "◆" },
+            .{ .label = "soup", .value = 19, .color = .green, .symbol = "●" },
+            .{ .label = "tea", .value = 11, .color = .cyan, .symbol = "▲" },
+            .{ .label = "other", .value = 6, .color = .magenta, .symbol = "○" },
+        },
+    });
+}
+
+fn drawFunnelChart(s: *Stage) !void {
+    try s.widget(zui.charts.FunnelChart{
+        .steps = &.{
+            .{ .label = "walked by", .value = 4200 },
+            .{ .label = "read the menu", .value = 2600 },
+            .{ .label = "came in", .value = 740 },
+            .{ .label = "ordered", .value = 690 },
+            .{ .label = "had dessert", .value = 310 },
+        },
+    });
+}
+
+fn drawDumbbellChart(s: *Stage) !void {
+    try s.widget(zui.charts.DumbbellChart{
+        .a_name = "minutes at noon",
+        .b_name = "in the evening",
+        .items = &.{
+            .{ .label = "first drink", .a = 3, .b = 7 },
+            .{ .label = "ramen", .a = 11, .b = 24 },
+            .{ .label = "soup", .a = 9, .b = 8 },
+            .{ .label = "dessert", .a = 14, .b = 14 },
+            .{ .label = "the bill", .a = 4, .b = 18 },
+        },
+    });
+}
+
+fn drawWaterfallChart(s: *Stage) !void {
+    try s.widget(zui.charts.WaterfallChart{
+        .steps = &.{
+            .{ .label = "food", .change = 38_000 },
+            .{ .label = "drinks", .change = 17_500 },
+            .{ .label = "earned", .is_total = true },
+            .{ .label = "staff", .change = -21_000 },
+            .{ .label = "groceries", .change = -14_200 },
+            .{ .label = "rent", .change = -8_000 },
+            .{ .label = "catering", .change = 4_600 },
+            .{ .label = "left", .is_total = true },
+        },
+    });
+}
+
+fn drawRidgelinePlot(s: *Stage) !void {
+    const names = [_][]const u8{ "noon", "afternoon", "evening", "late" };
+    const colors = [_]zui.Color{ .cyan, .green, .yellow, .red };
+    const ridges = try s.once(@as([names.len]zui.charts.Ridge, @splat(.{})));
+    for (ridges, names, colors, 0..) |*ridge, name, color, k| {
+        const values = try s.arena.alloc(f64, 40);
+        const middle = 9 + 6 * @as(f64, @floatFromInt(k));
+        for (values, 0..) |*v, i| {
+            const x: f64 = @floatFromInt(i);
+            v.* = @exp(-(x - middle) * (x - middle) / 26) + 0.4 * @exp(-(x - middle - 9) * (x - middle - 9) / 12);
+        }
+        ridge.* = .{ .label = name, .values = values, .color = color };
+    }
+    try s.widget(zui.charts.RidgelinePlot{ .ridges = ridges, .ticks = &.{ "0 min", "wait", "60 min" } });
+}
+
+fn drawBumpChart(s: *Stage) !void {
+    try s.widget(zui.charts.BumpChart{
+        .selected = 2,
+        .rounds = &.{ "May", "Jun", "Jul", "Aug", "Sep" },
+        .lines = &.{
+            .{ .label = "ramen", .places = &.{ 1, 1, 2, 2, 1 }, .color = .red },
+            .{ .label = "rice", .places = &.{ 2, 3, 4, 4, 3 }, .color = .yellow },
+            .{ .label = "ice tea", .places = &.{ 5, 4, 1, 1, 4 }, .color = .cyan },
+            .{ .label = "soup", .places = &.{ 3, 5, 5, 5, 2 }, .color = .green },
+            .{ .label = "bread", .places = &.{ 4, 2, 3, 3, 5 }, .color = .magenta },
+        },
+    });
+}
+
+fn drawCohortTable(s: *Stage) !void {
+    try s.widget(zui.charts.CohortTable{
+        .periods = &.{ "1st", "2nd", "3rd", "4th", "5th", "6th" },
+        .cohorts = &.{
+            .{ .label = "April", .size = 420, .kept = &.{ 1, 0.61, 0.48, 0.43, 0.41, 0.4 } },
+            .{ .label = "May", .size = 515, .kept = &.{ 1, 0.64, 0.52, 0.45, 0.44 } },
+            .{ .label = "June", .size = 630, .kept = &.{ 1, 0.58, 0.41, 0.36 } },
+            .{ .label = "July", .size = 1240, .kept = &.{ 1, 0.33, 0.21 } },
+            .{ .label = "August", .size = 980, .kept = &.{ 1, 0.47 } },
+            .{ .label = "September", .size = 560, .kept = &.{1} },
+        },
+    });
+}
+
+fn drawSankeyDiagram(s: *Stage) !void {
+    try s.widget(zui.charts.SankeyDiagram{
+        .sources = &.{ "walk in", "booked", "online" },
+        .targets = &.{ "ramen", "rice", "tea" },
+        .links = &.{
+            .{ .from = 0, .to = 0, .value = 30 },
+            .{ .from = 0, .to = 2, .value = 14 },
+            .{ .from = 1, .to = 0, .value = 18 },
+            .{ .from = 1, .to = 1, .value = 16 },
+            .{ .from = 2, .to = 1, .value = 22 },
+            .{ .from = 2, .to = 2, .value = 6 },
+        },
+    });
+}
+
+fn drawProcessList(s: *Stage) !void {
+    try s.widget(zui.sys.ProcessList{
+        .selected = 3,
+        .processes = &.{
+            .{ .pid = 1, .name = "init", .bytes = 9_400_000, .user = "root" },
+            .{ .pid = 412, .name = "kitchen serve", .depth = 1, .cpu = 14, .bytes = 182_000_000, .user = "chef", .state = .running },
+            .{ .pid = 431, .name = "orders worker", .depth = 2, .cpu = 3, .bytes = 64_000_000, .user = "chef" },
+            .{ .pid = 432, .name = "menu photos", .depth = 2, .cpu = 187, .bytes = 910_000_000, .user = "chef", .state = .running },
+            .{ .pid = 518, .name = "printer queue", .depth = 1, .bytes = 4_100_000, .user = "print", .state = .stopped },
+            .{ .pid = 977, .name = "receipt", .depth = 2, .user = "print", .state = .zombie },
+        },
+    });
+}
+
+fn drawDiskUsage(s: *Stage) !void {
+    const marked = try s.once([_]bool{ false, false, true, false, false });
+    try s.widget(zui.sys.DiskUsage{
+        .path = "~/restaurant",
+        .marked = marked,
+        .selected = 1,
+        .entries = &.{
+            .{ .name = "photos", .bytes = 8_400_000_000, .is_folder = true, .files = 3120 },
+            .{ .name = "cameras", .bytes = 5_100_000_000, .is_folder = true, .files = 412 },
+            .{ .name = "backup-2024.tar", .bytes = 2_600_000_000 },
+            .{ .name = "receipts", .bytes = 310_000_000, .is_folder = true, .files = 48_200 },
+            .{ .name = "orders.db", .bytes = 92_000_000 },
+        },
+    });
+}
+
+fn drawServiceList(s: *Stage) !void {
+    try s.widget(zui.sys.ServiceList{
+        .selected = 2,
+        .services = &.{
+            .{ .name = "kitchen", .description = "Takes orders", .state = .active, .enabled = true, .ms = 1_040_000_000 },
+            .{ .name = "menu-photos", .description = "Resizes", .state = .active, .enabled = true, .ms = 4_300_000, .restarts = 3 },
+            .{ .name = "receipts", .description = "Prints bills", .state = .failed, .enabled = true, .ms = 610_000, .restarts = 5 },
+            .{ .name = "music", .description = "In the bar", .state = .starting, .ms = 2_000 },
+            .{ .name = "fax", .description = "Nobody knows", .state = .stopped },
+        },
+    });
+}
+
+fn drawContainerList(s: *Stage) !void {
+    const folded = try s.once([_]bool{ false, false });
+    try s.widget(zui.sys.ContainerList{
+        .folded = folded,
+        .selected = 1,
+        .groups = &.{
+            .{ .name = "kitchen", .items = &.{
+                .{ .name = "web", .image = "kitchen:2.5", .state = .healthy, .ports = "8080→80", .cpu = 0.34, .memory = 0.52 },
+                .{ .name = "worker", .image = "kitchen:2.5", .state = .unhealthy, .cpu = 0.97, .memory = 0.8 },
+                .{ .name = "database", .image = "postgres:17", .state = .healthy, .ports = "5432", .cpu = 0.12, .memory = 0.61 },
+            } },
+            .{ .name = "bar", .items = &.{
+                .{ .name = "music", .image = "radio:latest", .state = .paused, .ports = "8000", .memory = 0.2 },
+                .{ .name = "lights", .image = "lamps:1.1", .state = .exited },
+            } },
+        },
+    });
+}
+
+fn drawSensorList(s: *Stage) !void {
+    try s.widget(zui.sys.SensorList{
+        .sensors = &.{
+            .{ .name = "oven", .value = 212, .max = 300, .limit = 260, .peak = 241 },
+            .{ .name = "fridge", .value = 7.4, .max = 12, .limit = 7, .peak = 8.1 },
+            .{ .name = "freezer", .value = -18, .min = -30, .max = 0, .limit = -12, .peak = -15 },
+            .{ .name = "dishwasher", .value = 66, .max = 90, .limit = 75, .peak = 71 },
+            .{ .name = "fan", .value = 1450, .max = 3000, .unit = "rpm", .peak = 2600 },
+        },
+    });
+}
+
+fn drawBatteryMeter(s: *Stage) !void {
+    try s.widget(zui.sys.BatteryMeter{ .level = 0.72, .state = .charging, .remaining_ms = 2_460_000, .watts = 31.4 });
+}
+
+fn drawPackageUpdates(s: *Stage) !void {
+    const checked = try s.once([_]bool{ true, true, false, true, false });
+    try s.widget(zui.sys.PackageUpdates{
+        .checked = checked,
+        .selected = 2,
+        .updates = &.{
+            .{ .name = "openssl", .installed = "3.4.0", .available = "3.4.1", .is_security = true, .bytes = 3_100_000 },
+            .{ .name = "sqlite", .installed = "3.47", .available = "3.49", .kind = .minor, .bytes = 1_900_000 },
+            .{ .name = "postgres", .installed = "16.6", .available = "17.4", .kind = .major, .bytes = 48_000_000, .note = "needs a dump" },
+            .{ .name = "curl", .installed = "8.11", .available = "8.12", .kind = .minor, .is_security = true, .bytes = 740_000 },
+            .{ .name = "tmux", .installed = "3.5", .available = "3.5a", .bytes = 390_000 },
+        },
+    });
+}
+
+fn drawPermissionEditor(s: *Stage) !void {
+    try s.widget(zui.sys.PermissionEditor{ .mode = 0o757, .cursor = 4 });
 }

@@ -1,8 +1,8 @@
 # Roadmap
 
-156 waves in 16 phases. A wave is one commit, and related waves share a pull request. 88 waves add a widget, 36 extend the widgets that exist, and 32 work on the library underneath.
+160 waves in 17 phases. A wave is one commit, and related waves share a pull request. 92 waves add a widget, 36 extend the widgets that exist, and 32 work on the library underneath.
 
-All of it is done. 1.0 is the result of the first 150, and phase 16 came after it. [WIDGETS.md](WIDGETS.md) shows the widgets.
+All of it is done but phase 17. 1.0 is the result of the first 150, and phases 16 and 17 came after it. [WIDGETS.md](WIDGETS.md) shows the widgets.
 
 | Phase | Waves |
 | --- | --- |
@@ -22,6 +22,7 @@ All of it is done. 1.0 is the result of the first 150, and phase 16 came after i
 | 14. App shells (done) | 131-140 |
 | 15. Toward 1.0 (done) | 141-150 |
 | 16. Closing gaps (done) | 151-156 |
+| 17. AI and agents (first four done) | 157-160 |
 
 ## How to read it
 
@@ -307,10 +308,22 @@ Take the gaps that get in the way most off the list, without breaking the 1.0 AP
 | 155 | extend | Home folder | `~` at the start of a path in `PathInput` and `FileBrowser`. | 117, 118 |
 | 156 | extend | Rules that take time | `FormOf` runs a check in a task, for the value as it was, and submits once it is settled. | 16, 90 |
 
+## 17. AI and agents
+
+Widgets for apps that work with language models. They are in the namespace `zui.ai`, draw what the app gives them, and call no service. The first four are done.
+
+| Wave | Kind | What | Scope | After |
+| --- | --- | --- | --- | --- |
+| 157 | new | `StreamingMarkdown` | Markdown that arrives in pieces, with incomplete markup closed or held back. | 63 |
+| 158 | new | `ToolCallCard` | One call of a tool: its input, how it went and what came back. |  |
+| 159 | new | `ApprovalPrompt` | Asks before something is done, and says when part of the request is out of sight. |  |
+| 160 | new | `PromptComposer` | A box that grows, brings back what was sent and stops the agent. | 33 |
+
 ## Decisions to make on the way
 
 | Wave | Question |
 | --- | --- |
 | 129 | It keeps a history of output, and only `TextInput` and `TextArea` may allocate. Settled: a ring of rows in memory the caller gives, as `LogView` does |
 | 119 | Kitty and sixel images bypass the cell diff, which the constitution makes non-negotiable. Settled: `Image` draws half blocks only |
+| 157, 160 | Only `TextInput` and `TextArea` may allocate. Settled: `StreamingMarkdown` and `PromptComposer` own their text too, since it grows without a limit known beforehand. Drawing them does not allocate |
 | 130 | Windows needs ConPTY, a second implementation. Settled: Linux and macOS only for now, see the gaps |

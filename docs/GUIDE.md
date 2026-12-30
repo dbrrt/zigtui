@@ -137,6 +137,19 @@ The storage must live as long as the widget uses it. `MenuBar` and `ContextMenu`
 
 `ViewStackOf` keeps the screens that are open and what had the focus on each. `Wizard` calls a function of yours before each step. `DockLayout.save` writes the arrangement of its panes as text, and `load` takes it back.
 
+## AI and agents
+
+The widgets in `zui.ai` draw what your app gives them. They call no service. Add each piece of an answer as it comes in:
+
+```zig
+try self.answer.append(piece);
+self.answer.fit(area);
+// Once there is no more:
+try self.answer.finish();
+```
+
+`ApprovalPrompt.takeAnswer` and `PromptComposer.takeSent` return what the user decided or wrote, once.
+
 ## Inline mode
 
 Set `RunOptions.inline_rows` to draw in a few rows of the normal screen instead of taking all of it. Return `.{ .print = line }` to put text above the frame, where it stays in the scrollback. The last frame stays behind too. `zig build example-install` shows it.

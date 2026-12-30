@@ -66,6 +66,9 @@ Worth knowing before you build on this. A change that closes a gap removes it he
 - `ViewStackOf` keeps 16 views, and `DockLayout` 16 panes.
 - `SettingsView` shows up to 64 settings for a search.
 - `ChatView` shows plain text, and measures every message on each frame. Keep to the last few hundred.
+- `StreamingMarkdown` reads its last block again for each frame, so one very long table or code block stays costly while it grows.
+- `ToolCallCard` cuts long lines and does not wrap them.
+- `PromptComposer` remembers 100 prompts, in memory only.
 - The hex code in `ColorPicker` is typed as a whole, not edited in place.
 
 ## Testing

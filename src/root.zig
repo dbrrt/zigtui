@@ -260,6 +260,15 @@ pub const SettingsSection = widget.SettingsSection;
 pub const ChatView = widget.ChatView;
 pub const ChatMessage = widget.ChatMessage;
 pub const DockLayout = widget.DockLayout;
+pub const ai = widget.ai;
+pub const sys = widget.sys;
+pub const charts = widget.charts;
+pub const net = widget.net;
+pub const db = widget.db;
+pub const ops = widget.ops;
+pub const dev = widget.dev;
+pub const git = widget.git;
+pub const code = widget.code;
 
 // Focus management for forms
 pub const focus = @import("focus.zig");
@@ -301,5 +310,6 @@ pub const testing = @import("testing.zig");
 test {
     std.testing.refAllDecls(@This());
     _ = widget;
+    _ = @import("rows.zig");
     _ = testing;
 }

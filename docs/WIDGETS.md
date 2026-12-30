@@ -64,5 +64,53 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`ContextMenu`](reference/context_menu.md) | [`CommandPalette`](reference/command_palette.md) | [`HelpOverlay`](reference/help_overlay.md) | [`ViewStackOf`](reference/view_stack_of.md) |
 | ![Wizard](screenshots/wizard.png) | ![NotificationCenter](screenshots/notification_center.png) | ![SettingsView](screenshots/settings_view.png) | ![ChatView](screenshots/chat_view.png) |
 | [`Wizard`](reference/wizard.md) | [`NotificationCenter`](reference/notification_center.md) | [`SettingsView`](reference/settings_view.md) | [`ChatView`](reference/chat_view.md) |
-| ![DockLayout](screenshots/dock_layout.png) | | | |
-| [`DockLayout`](reference/dock_layout.md) | | | |
+| ![DockLayout](screenshots/dock_layout.png) | ![StreamingMarkdown](screenshots/streaming_markdown.png) | ![ToolCallCard](screenshots/tool_call_card.png) | ![ApprovalPrompt](screenshots/approval_prompt.png) |
+| [`DockLayout`](reference/dock_layout.md) | [`StreamingMarkdown`](reference/streaming_markdown.md) | [`ToolCallCard`](reference/tool_call_card.md) | [`ApprovalPrompt`](reference/approval_prompt.md) |
+| ![PromptComposer](screenshots/prompt_composer.png) | ![ThinkingBlock](screenshots/thinking_block.png) | ![TokenMeter](screenshots/token_meter.png) | ![AgentTree](screenshots/agent_tree.png) |
+| [`PromptComposer`](reference/prompt_composer.md) | [`ThinkingBlock`](reference/thinking_block.md) | [`TokenMeter`](reference/token_meter.md) | [`AgentTree`](reference/agent_tree.md) |
+| ![DiffPatchCard](screenshots/diff_patch_card.png) | ![CitationList](screenshots/citation_list.png) | ![ContextPillBar](screenshots/context_pill_bar.png) | ![SlashMenu](screenshots/slash_menu.png) |
+| [`DiffPatchCard`](reference/diff_patch_card.md) | [`CitationList`](reference/citation_list.md) | [`ContextPillBar`](reference/context_pill_bar.md) | [`SlashMenu`](reference/slash_menu.md) |
+| ![ModelSelector](screenshots/model_selector.png) | ![SessionPicker](screenshots/session_picker.png) | ![PlanChecklist](screenshots/plan_checklist.png) | ![EvalMatrix](screenshots/eval_matrix.png) |
+| [`ModelSelector`](reference/model_selector.md) | [`SessionPicker`](reference/session_picker.md) | [`PlanChecklist`](reference/plan_checklist.md) | [`EvalMatrix`](reference/eval_matrix.md) |
+| ![CostTicker](screenshots/cost_ticker.png) | ![PromptTemplateEditor](screenshots/prompt_template_editor.png) | ![GuardrailBanner](screenshots/guardrail_banner.png) | ![ArtifactPane](screenshots/artifact_pane.png) |
+| [`CostTicker`](reference/cost_ticker.md) | [`PromptTemplateEditor`](reference/prompt_template_editor.md) | [`GuardrailBanner`](reference/guardrail_banner.md) | [`ArtifactPane`](reference/artifact_pane.md) |
+| ![CodeEditor](screenshots/code_editor.png) | ![CompletionPopup](screenshots/completion_popup.png) | ![SignatureHelp](screenshots/signature_help.png) | ![DiagnosticsList](screenshots/diagnostics_list.png) |
+| [`CodeEditor`](reference/code_editor.md) | [`CompletionPopup`](reference/completion_popup.md) | [`SignatureHelp`](reference/signature_help.md) | [`DiagnosticsList`](reference/diagnostics_list.md) |
+| ![DiagnosticSnippet](screenshots/diagnostic_snippet.png) | ![SymbolOutline](screenshots/symbol_outline.png) | ![Minimap](screenshots/minimap.png) | ![FindReplaceBar](screenshots/find_replace_bar.png) |
+| [`DiagnosticSnippet`](reference/diagnostic_snippet.md) | [`SymbolOutline`](reference/symbol_outline.md) | [`Minimap`](reference/minimap.md) | [`FindReplaceBar`](reference/find_replace_bar.md) |
+| ![SearchResults](screenshots/search_results.png) | ![BlameView](screenshots/blame_view.png) | ![RegexTester](screenshots/regex_tester.png) | ![StickyContext](screenshots/sticky_context.png) |
+| [`SearchResults`](reference/search_results.md) | [`BlameView`](reference/blame_view.md) | [`RegexTester`](reference/regex_tester.md) | [`StickyContext`](reference/sticky_context.md) |
+| ![StagingView](screenshots/staging_view.png) | ![LinePicker](screenshots/line_picker.png) | ![BranchList](screenshots/branch_list.png) | ![RebaseTodo](screenshots/rebase_todo.png) |
+| [`StagingView`](reference/staging_view.md) | [`LinePicker`](reference/line_picker.md) | [`BranchList`](reference/branch_list.md) | [`RebaseTodo`](reference/rebase_todo.md) |
+| ![ReviewThread](screenshots/review_thread.png) | ![CommitComposer](screenshots/commit_composer.png) | ![DiffStat](screenshots/diff_stat.png) | ![CheckRuns](screenshots/check_runs.png) |
+| [`ReviewThread`](reference/review_thread.md) | [`CommitComposer`](reference/commit_composer.md) | [`DiffStat`](reference/diff_stat.md) | [`CheckRuns`](reference/check_runs.md) |
+| ![TestExplorer](screenshots/test_explorer.png) | ![PipelineView](screenshots/pipeline_view.png) | ![CoverageView](screenshots/coverage_view.png) | ![CallStack](screenshots/call_stack.png) |
+| [`TestExplorer`](reference/test_explorer.md) | [`PipelineView`](reference/pipeline_view.md) | [`CoverageView`](reference/coverage_view.md) | [`CallStack`](reference/call_stack.md) |
+| ![VariableInspector](screenshots/variable_inspector.png) | ![MemoryMap](screenshots/memory_map.png) | ![RegisterView](screenshots/register_view.png) | ![DisassemblyView](screenshots/disassembly_view.png) |
+| [`VariableInspector`](reference/variable_inspector.md) | [`MemoryMap`](reference/memory_map.md) | [`RegisterView`](reference/register_view.md) | [`DisassemblyView`](reference/disassembly_view.md) |
+| ![BenchmarkCompare](screenshots/benchmark_compare.png) | ![TaskRunner](screenshots/task_runner.png) | ![BreakpointList](screenshots/breakpoint_list.png) | ![UptimeBar](screenshots/uptime_bar.png) |
+| [`BenchmarkCompare`](reference/benchmark_compare.md) | [`TaskRunner`](reference/task_runner.md) | [`BreakpointList`](reference/breakpoint_list.md) | [`UptimeBar`](reference/uptime_bar.md) |
+| ![RolloutProgress](screenshots/rollout_progress.png) | ![ErrorBudget](screenshots/error_budget.png) | ![IncidentCard](screenshots/incident_card.png) | ![OnCallSchedule](screenshots/on_call_schedule.png) |
+| [`RolloutProgress`](reference/rollout_progress.md) | [`ErrorBudget`](reference/error_budget.md) | [`IncidentCard`](reference/incident_card.md) | [`OnCallSchedule`](reference/on_call_schedule.md) |
+| ![AlertList](screenshots/alert_list.png) | ![LogPatterns](screenshots/log_patterns.png) | ![QueueMonitor](screenshots/queue_monitor.png) | ![CronList](screenshots/cron_list.png) |
+| [`AlertList`](reference/alert_list.md) | [`LogPatterns`](reference/log_patterns.md) | [`QueueMonitor`](reference/queue_monitor.md) | [`CronList`](reference/cron_list.md) |
+| ![FeatureFlagList](screenshots/feature_flag_list.png) | ![QuotaBars](screenshots/quota_bars.png) | ![ExplainPlan](screenshots/explain_plan.png) | ![TableStructure](screenshots/table_structure.png) |
+| [`FeatureFlagList`](reference/feature_flag_list.md) | [`QuotaBars`](reference/quota_bars.md) | [`ExplainPlan`](reference/explain_plan.md) | [`TableStructure`](reference/table_structure.md) |
+| ![QueryHistory](screenshots/query_history.png) | ![MigrationList](screenshots/migration_list.png) | ![LockTree](screenshots/lock_tree.png) | ![KeyBrowser](screenshots/key_browser.png) |
+| [`QueryHistory`](reference/query_history.md) | [`MigrationList`](reference/migration_list.md) | [`LockTree`](reference/lock_tree.md) | [`KeyBrowser`](reference/key_browser.md) |
+| ![RowChanges](screenshots/row_changes.png) | ![SlowQueryList](screenshots/slow_query_list.png) | ![RequestList](screenshots/request_list.png) | ![TimingPhases](screenshots/timing_phases.png) |
+| [`RowChanges`](reference/row_changes.md) | [`SlowQueryList`](reference/slow_query_list.md) | [`RequestList`](reference/request_list.md) | [`TimingPhases`](reference/timing_phases.md) |
+| ![ConnectionList](screenshots/connection_list.png) | ![RouteTrace](screenshots/route_trace.png) | ![SequenceDiagram](screenshots/sequence_diagram.png) | ![MessageStream](screenshots/message_stream.png) |
+| [`ConnectionList`](reference/connection_list.md) | [`RouteTrace`](reference/route_trace.md) | [`SequenceDiagram`](reference/sequence_diagram.md) | [`MessageStream`](reference/message_stream.md) |
+| ![EndpointList](screenshots/endpoint_list.png) | ![ThroughputChart](screenshots/throughput_chart.png) | ![HeaderEditor](screenshots/header_editor.png) | ![HorizonChart](screenshots/horizon_chart.png) |
+| [`EndpointList`](reference/endpoint_list.md) | [`ThroughputChart`](reference/throughput_chart.md) | [`HeaderEditor`](reference/header_editor.md) | [`HorizonChart`](reference/horizon_chart.md) |
+| ![BulletChart](screenshots/bullet_chart.png) | ![SlopeChart](screenshots/slope_chart.png) | ![StateTimeline](screenshots/state_timeline.png) | ![WaffleChart](screenshots/waffle_chart.png) |
+| [`BulletChart`](reference/bullet_chart.md) | [`SlopeChart`](reference/slope_chart.md) | [`StateTimeline`](reference/state_timeline.md) | [`WaffleChart`](reference/waffle_chart.md) |
+| ![FunnelChart](screenshots/funnel_chart.png) | ![DumbbellChart](screenshots/dumbbell_chart.png) | ![WaterfallChart](screenshots/waterfall_chart.png) | ![RidgelinePlot](screenshots/ridgeline_plot.png) |
+| [`FunnelChart`](reference/funnel_chart.md) | [`DumbbellChart`](reference/dumbbell_chart.md) | [`WaterfallChart`](reference/waterfall_chart.md) | [`RidgelinePlot`](reference/ridgeline_plot.md) |
+| ![BumpChart](screenshots/bump_chart.png) | ![CohortTable](screenshots/cohort_table.png) | ![SankeyDiagram](screenshots/sankey_diagram.png) | ![ProcessList](screenshots/process_list.png) |
+| [`BumpChart`](reference/bump_chart.md) | [`CohortTable`](reference/cohort_table.md) | [`SankeyDiagram`](reference/sankey_diagram.md) | [`ProcessList`](reference/process_list.md) |
+| ![DiskUsage](screenshots/disk_usage.png) | ![ServiceList](screenshots/service_list.png) | ![ContainerList](screenshots/container_list.png) | ![SensorList](screenshots/sensor_list.png) |
+| [`DiskUsage`](reference/disk_usage.md) | [`ServiceList`](reference/service_list.md) | [`ContainerList`](reference/container_list.md) | [`SensorList`](reference/sensor_list.md) |
+| ![BatteryMeter](screenshots/battery_meter.png) | ![PackageUpdates](screenshots/package_updates.png) | ![PermissionEditor](screenshots/permission_editor.png) |  |
+| [`BatteryMeter`](reference/battery_meter.md) | [`PackageUpdates`](reference/package_updates.md) | [`PermissionEditor`](reference/permission_editor.md) |  |

@@ -3,6 +3,7 @@
 
 const std = @import("std");
 const samples = @import("samples");
+const widgets = @import("widgets.zig");
 const zui = @import("zui");
 
 const Buffer = zui.Buffer;
@@ -241,9 +242,7 @@ test "any bytes from the terminal are read" {
 test "every widget has a sample" {
     @setEvalBranchQuota(400_000);
     var missing: usize = 0;
-    inline for (comptime std.meta.declarations(zui.widget)) |decl| {
-        const T = @field(zui.widget, decl.name);
-        if (@TypeOf(T) != type or @typeInfo(T) != .@"struct" or !@hasDecl(T, "render")) continue;
+    inline for (widgets.all) |decl| {
         for (samples.all) |sample| {
             if (std.mem.eql(u8, sample.name, decl.name)) break;
         } else {

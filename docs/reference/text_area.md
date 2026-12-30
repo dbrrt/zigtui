@@ -43,6 +43,9 @@ pub const TextArea = struct {
     placeholder: []const u8 = "",
     style: Style = .{},
     placeholder_style: Style = Style.default.withDim(),
+    /// Colors the text as code. See `syntax.Language.named`.
+    language: ?*const syntax.Language = null,
+    colors: syntax.Colors = .{},
     focused: bool = true,
     /// Enter inserts a newline when true; when false it is left for the
     /// caller, which is what you want for a submit-on-enter form.
@@ -115,6 +118,10 @@ pub const TextArea = struct {
     /// of this widget do so themselves.
     pub fn textChanges(self: *TextArea, at: usize, new_len: usize) void;
 
+    /// The part of `area` the text goes in, right of the gutter.
+    /// The part of `area` with the text, next to the numbers and signs.
+    pub fn body(self: *const TextArea, area: Rect) Rect;
+
     /// Handles one key, returning whether it was consumed.
     pub fn handleKey(self: *TextArea, key: Key) !bool;
 
@@ -125,6 +132,9 @@ pub const TextArea = struct {
     /// The wheel moves `scroll` and leaves the cursor alone, so call `fit`
     /// when a key was handled, not every frame.
     pub fn handleMouse(self: *TextArea, event: MouseEvent, area: Rect) bool;
+
+    /// Rows the text takes. With `wrap` that is for the size given to `fit`.
+    pub fn rowCount(self: *const TextArea) usize;
 
     /// Scrolls so the cursor line is visible in a field `height` rows tall.
     /// `fit` also scrolls sideways, and is needed for `wrap`.

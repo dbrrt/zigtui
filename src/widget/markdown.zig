@@ -49,6 +49,18 @@ pub const Markdown = struct {
         return painter.row;
     }
 
+    /// Where a block starts in the source, and on which row.
+    pub const Mark = struct { at: usize = 0, row: usize = 0 };
+
+    /// The first block after the start that stands on its own: the source
+    /// from there on looks the same as a document. Text added at the end does
+    /// not change what is before it. Null when there is none.
+    pub fn nextBlock(self: Markdown, width: u16) ?Mark {
+        var painter: Painter = .{ .md = &self, .area = .init(0, 0, width, 0), .one_block = true };
+        painter.document();
+        return if (painter.stopped) .{ .at = painter.at, .row = painter.row } else null;
+    }
+
     fn view(self: Markdown, area: Rect) Viewport {
         return .{ .total = self.lineCount(area.width), .height = area.height, .offset = self.scroll };
     }
@@ -246,6 +258,9 @@ const Painter = struct {
     /// Indentation of the lists the current line is in.
     lists: [8]usize = undefined,
     n_lists: usize = 0,
+    /// Stop at the first block that does not depend on those before it.
+    one_block: bool = false,
+    stopped: bool = false,
 
     /// The screen row of the current one, if it is visible.
     fn screenY(self: *const Painter) ?u16 {
@@ -281,6 +296,12 @@ const Painter = struct {
                 continue;
             }
             if (gap) self.row += 1;
+            // A code block may take no rows, and then no blank follows it at
+            // the start of a document.
+            if (gap and self.one_block and indent.columns == 0 and fenceOf(body) == null) {
+                self.stopped = true;
+                return;
+            }
             gap = false;
             const item = itemMarker(body);
             if (item == null) {

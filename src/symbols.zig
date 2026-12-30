@@ -44,7 +44,7 @@ pub fn toAscii(symbol: []const u8) ?u8 {
         '‘', '’' => '\'',
         '“', '”' => '"',
         '‹', '«' => '<',
-        '›', '»' => '>',
+        '›', '»', '❯' => '>',
         '…', '⋯' => '.',
         // Arrows and triangles.
         '←', '⇐', '◀', '◂' => '<',
@@ -83,6 +83,8 @@ pub fn toAscii(symbol: []const u8) ?u8 {
         '✓', '✔', '☑' => 'v',
         '✗', '✘', '✕', '✖', '☒' => 'x',
         '∅' => '0',
+        '⊘' => '-',
+        '∞' => '-',
         // Braille, by the number of dots.
         0x2800...0x28ff => " ..::**##"[@popCount(c - 0x2800)],
         else => null,

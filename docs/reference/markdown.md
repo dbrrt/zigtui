@@ -61,6 +61,14 @@ pub const Markdown = struct {
     /// Rows the document takes at this width.
     pub fn lineCount(self: Markdown, width: u16) usize;
 
+    /// Where a block starts in the source, and on which row.
+    pub const Mark = struct { at: usize = 0, row: usize = 0 };
+
+    /// The first block after the start that stands on its own: the source
+    /// from there on looks the same as a document. Text added at the end does
+    /// not change what is before it. Null when there is none.
+    pub fn nextBlock(self: Markdown, width: u16) ?Mark;
+
     /// Up, Down, paging, Home and End scroll. Returns whether the key was
     /// consumed.
     pub fn handleKey(self: *Markdown, key: Key, area: Rect) bool;

@@ -3,22 +3,18 @@
 
 const std = @import("std");
 const zui = @import("zui");
+const widgets = @import("widgets.zig");
 
 const gallery = @embedFile("gallery");
 
 /// Exported types with a `render` that are not widgets of their own.
 const exempt = [_][]const u8{};
 
-fn isWidget(comptime T: anytype) bool {
-    return @TypeOf(T) == type and @typeInfo(T) == .@"struct" and @hasDecl(T, "render");
-}
-
 test "every widget is in the gallery, with a screenshot that exists" {
     @setEvalBranchQuota(100_000);
     const io = std.testing.io;
     var missing: usize = 0;
-    inline for (comptime std.meta.declarations(zui.widget)) |decl| {
-        if (comptime !isWidget(@field(zui.widget, decl.name))) continue;
+    inline for (widgets.all) |decl| {
         for (exempt) |name| {
             if (std.mem.eql(u8, name, decl.name)) break;
         } else check: {
@@ -37,7 +33,7 @@ test "every widget is in the gallery, with a screenshot that exists" {
                 missing += 1;
             };
         }
-        if (!@hasDecl(zui, decl.name)) {
+        if (!decl.exported) {
             std.debug.print("{s} is not exported from root.zig\n", .{decl.name});
             missing += 1;
         }
@@ -51,9 +47,8 @@ const answering = [_][]const u8{ "Breadcrumbs", "MasterDetail" };
 test "widgets have the same shape" {
     @setEvalBranchQuota(1_000_000);
     var wrong: usize = 0;
-    inline for (comptime std.meta.declarations(zui.widget)) |decl| {
-        if (comptime !isWidget(@field(zui.widget, decl.name))) continue;
-        const T = @field(zui.widget, decl.name);
+    inline for (widgets.all) |decl| {
+        const T = decl.type;
         const answers = comptime for (answering) |name| {
             if (std.mem.eql(u8, name, decl.name)) break true;
         } else false;
