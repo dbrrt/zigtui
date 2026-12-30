@@ -6,6 +6,31 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const network_interfaces = @import("network_interfaces.zig");
+const webhook_log = @import("webhook_log.zig");
+const firewall_rules = @import("firewall_rules.zig");
+const replica_list = @import("replica_list.zig");
+const secret_list = @import("secret_list.zig");
+const lollipop_chart = @import("lollipop_chart.zig");
+const thread_list = @import("thread_list.zig");
+const tag_list = @import("tag_list.zig");
+const code_actions = @import("code_actions.zig");
+const call_hierarchy = @import("call_hierarchy.zig");
+const agent_memory = @import("agent_memory.zig");
+const mcp_servers = @import("mcp_servers.zig");
+const mount_list = @import("mount_list.zig");
+const pareto_chart = @import("pareto_chart.zig");
+const certificate_card = @import("certificate_card.zig");
+const dns_records = @import("dns_records.zig");
+const pool_meter = @import("pool_meter.zig");
+const index_list = @import("index_list.zig");
+const circuit_breakers = @import("circuit_breakers.zig");
+const watch_list = @import("watch_list.zig");
+const env_editor = @import("env_editor.zig");
+const worktree_list = @import("worktree_list.zig");
+const stash_list = @import("stash_list.zig");
+const rename_preview = @import("rename_preview.zig");
+const rag_chunks = @import("rag_chunks.zig");
 const artifact_pane = @import("artifact_pane.zig");
 const guardrail_banner = @import("guardrail_banner.zig");
 const prompt_template_editor = @import("prompt_template_editor.zig");
@@ -445,6 +470,12 @@ pub const ai = struct {
     pub const GuardrailAction = guardrail_banner.GuardrailAction;
     pub const ArtifactPane = artifact_pane.ArtifactPane;
     pub const ArtifactVersion = artifact_pane.ArtifactVersion;
+    pub const RagChunks = rag_chunks.RagChunks;
+    pub const RagChunk = rag_chunks.RagChunk;
+    pub const McpServers = mcp_servers.McpServers;
+    pub const McpServer = mcp_servers.McpServer;
+    pub const AgentMemory = agent_memory.AgentMemory;
+    pub const MemoryItem = agent_memory.MemoryItem;
 };
 
 pub const code = struct {
@@ -472,6 +503,12 @@ pub const code = struct {
     pub const RegexTester = regex_tester.RegexTester;
     pub const RegexMatch = regex_tester.RegexMatch;
     pub const StickyContext = sticky_context.StickyContext;
+    pub const RenamePreview = rename_preview.RenamePreview;
+    pub const RenameEdit = rename_preview.RenameEdit;
+    pub const CallHierarchy = call_hierarchy.CallHierarchy;
+    pub const CallNode = call_hierarchy.CallNode;
+    pub const CodeActions = code_actions.CodeActions;
+    pub const CodeAction = code_actions.CodeAction;
 };
 
 pub const git = struct {
@@ -491,6 +528,12 @@ pub const git = struct {
     pub const FileStat = diff_stat.FileStat;
     pub const CheckRuns = check_runs.CheckRuns;
     pub const CheckRun = check_runs.CheckRun;
+    pub const StashList = stash_list.StashList;
+    pub const StashEntry = stash_list.StashEntry;
+    pub const WorktreeList = worktree_list.WorktreeList;
+    pub const Worktree = worktree_list.Worktree;
+    pub const TagList = tag_list.TagList;
+    pub const GitTag = tag_list.GitTag;
 };
 
 pub const dev = struct {
@@ -517,6 +560,12 @@ pub const dev = struct {
     pub const RunnerTask = task_runner.RunnerTask;
     pub const BreakpointList = breakpoint_list.BreakpointList;
     pub const Breakpoint = breakpoint_list.Breakpoint;
+    pub const EnvEditor = env_editor.EnvEditor;
+    pub const EnvVar = env_editor.EnvVar;
+    pub const WatchList = watch_list.WatchList;
+    pub const WatchExpr = watch_list.WatchExpr;
+    pub const ThreadList = thread_list.ThreadList;
+    pub const ThreadInfo = thread_list.ThreadInfo;
 };
 
 pub const ops = struct {
@@ -541,6 +590,10 @@ pub const ops = struct {
     pub const FeatureFlag = feature_flag_list.FeatureFlag;
     pub const QuotaBars = quota_bars.QuotaBars;
     pub const Quota = quota_bars.Quota;
+    pub const CircuitBreakers = circuit_breakers.CircuitBreakers;
+    pub const CircuitBreaker = circuit_breakers.CircuitBreaker;
+    pub const SecretList = secret_list.SecretList;
+    pub const SecretEntry = secret_list.SecretEntry;
 };
 
 pub const db = struct {
@@ -561,6 +614,12 @@ pub const db = struct {
     pub const ChangedValue = row_changes.ChangedValue;
     pub const SlowQueryList = slow_query_list.SlowQueryList;
     pub const QueryStat = slow_query_list.QueryStat;
+    pub const IndexList = index_list.IndexList;
+    pub const TableIndex = index_list.TableIndex;
+    pub const PoolMeter = pool_meter.PoolMeter;
+    pub const PoolStat = pool_meter.PoolStat;
+    pub const ReplicaList = replica_list.ReplicaList;
+    pub const ReplicaNode = replica_list.ReplicaNode;
 };
 
 pub const net = struct {
@@ -582,6 +641,13 @@ pub const net = struct {
     pub const ThroughputChart = throughput_chart.ThroughputChart;
     pub const HeaderEditor = header_editor.HeaderEditor;
     pub const HeaderEntry = header_editor.HeaderEntry;
+    pub const DnsRecords = dns_records.DnsRecords;
+    pub const DnsRecord = dns_records.DnsRecord;
+    pub const CertificateCard = certificate_card.CertificateCard;
+    pub const FirewallRules = firewall_rules.FirewallRules;
+    pub const FirewallRule = firewall_rules.FirewallRule;
+    pub const WebhookLog = webhook_log.WebhookLog;
+    pub const WebhookDelivery = webhook_log.WebhookDelivery;
 };
 
 pub const charts = struct {
@@ -610,6 +676,10 @@ pub const charts = struct {
     pub const Cohort = cohort_table.Cohort;
     pub const SankeyDiagram = sankey_diagram.SankeyDiagram;
     pub const SankeyLink = sankey_diagram.SankeyLink;
+    pub const ParetoChart = pareto_chart.ParetoChart;
+    pub const ParetoItem = pareto_chart.ParetoItem;
+    pub const LollipopChart = lollipop_chart.LollipopChart;
+    pub const Lollipop = lollipop_chart.Lollipop;
 };
 
 pub const sys = struct {
@@ -628,9 +698,38 @@ pub const sys = struct {
     pub const PackageUpdates = package_updates.PackageUpdates;
     pub const PackageUpdate = package_updates.PackageUpdate;
     pub const PermissionEditor = permission_editor.PermissionEditor;
+    pub const MountList = mount_list.MountList;
+    pub const MountPoint = mount_list.MountPoint;
+    pub const NetworkInterfaces = network_interfaces.NetworkInterfaces;
+    pub const NetInterface = network_interfaces.NetInterface;
 };
 
 test {
+    _ = network_interfaces;
+    _ = webhook_log;
+    _ = firewall_rules;
+    _ = replica_list;
+    _ = secret_list;
+    _ = lollipop_chart;
+    _ = thread_list;
+    _ = tag_list;
+    _ = code_actions;
+    _ = call_hierarchy;
+    _ = agent_memory;
+    _ = mcp_servers;
+    _ = mount_list;
+    _ = pareto_chart;
+    _ = certificate_card;
+    _ = dns_records;
+    _ = pool_meter;
+    _ = index_list;
+    _ = circuit_breakers;
+    _ = watch_list;
+    _ = env_editor;
+    _ = worktree_list;
+    _ = stash_list;
+    _ = rename_preview;
+    _ = rag_chunks;
     _ = permission_editor;
     _ = package_updates;
     _ = battery_meter;

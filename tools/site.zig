@@ -23,7 +23,7 @@ pub const categories = [_]Category{
     .{ .name = "Lists and tables", .widgets = &.{ "List", "Table", "Tree", "DataGrid", "TreeTable", "GroupedTable", "PivotTable", "PropertyGrid", "KeyValues", "Kanban", "Timeline", "FilterBar", "Paginator", "Scrollbar" } },
     .{ .name = "Inputs", .widgets = &.{ "TextInput", "TextArea", "NumberInput", "MaskedInput", "PinInput", "TagInput", "PathInput", "Prompt", "Select", "ComboBox", "MultiSelect", "TransferList", "Checkbox", "RadioGroup", "Switch", "SegmentedControl", "Slider", "Rating", "ColorPicker", "FileBrowser", "KeyRecorder", "Button", "Field", "Form" } },
     .{ .name = "Dates and time", .widgets = &.{ "Calendar", "DatePicker", "DateRangePicker", "TimePicker", "Agenda", "Clock" } },
-    .{ .name = "Charts", .widgets = &.{ "Chart", "AreaChart", "BarChart", "Sparkline", "ScatterPlot", "Histogram", "Heatmap", "BoxPlot", "CandlestickChart", "PieChart", "RadarChart", "Treemap", "DialGauge", "Canvas", "HorizonChart", "BulletChart", "SlopeChart", "StateTimeline", "WaffleChart", "FunnelChart", "DumbbellChart", "WaterfallChart", "RidgelinePlot", "BumpChart", "CohortTable", "SankeyDiagram" } },
+    .{ .name = "Charts", .widgets = &.{ "Chart", "AreaChart", "BarChart", "Sparkline", "ScatterPlot", "Histogram", "Heatmap", "BoxPlot", "CandlestickChart", "PieChart", "RadarChart", "Treemap", "DialGauge", "Canvas", "HorizonChart", "BulletChart", "SlopeChart", "StateTimeline", "WaffleChart", "FunnelChart", "DumbbellChart", "WaterfallChart", "RidgelinePlot", "BumpChart", "CohortTable", "SankeyDiagram", "ParetoChart", "LollipopChart" } },
     .{ .name = "Status and feedback", .widgets = &.{ "Gauge", "LineGauge", "ProgressGroup", "Spinner", "Skeleton", "Stepper", "Badge", "Alert", "Toast", "NotificationCenter", "EmptyState", "StatTile", "StatusGrid", "CoreMeters" } },
     .{ .name = "Navigation and popups", .widgets = &.{ "Tabs", "Breadcrumbs", "MenuBar", "ContextMenu", "CommandPalette", "Dialog", "Popover", "Tooltip", "StatusBar", "KeyHints", "KeyMenu", "HelpOverlay", "ViewStackOf", "Wizard", "SettingsView" } },
     .{ .name = "Developer tools", .widgets = &.{ "TerminalPane", "GitGraph", "MergeView", "GraphView", "GanttChart", "TraceWaterfall", "Flamegraph" } },
@@ -47,6 +47,9 @@ pub const categories = [_]Category{
         "PromptTemplateEditor",
         "GuardrailBanner",
         "ArtifactPane",
+        "RagChunks",
+        "McpServers",
+        "AgentMemory",
     } },
     .{ .name = "Code editing", .widgets = &.{
         "CodeEditor",
@@ -61,6 +64,9 @@ pub const categories = [_]Category{
         "BlameView",
         "RegexTester",
         "StickyContext",
+        "RenamePreview",
+        "CallHierarchy",
+        "CodeActions",
     } },
     .{ .name = "Git and review", .widgets = &.{
         "StagingView",
@@ -71,6 +77,9 @@ pub const categories = [_]Category{
         "CommitComposer",
         "DiffStat",
         "CheckRuns",
+        "StashList",
+        "WorktreeList",
+        "TagList",
     } },
     .{ .name = "Build, test and debug", .widgets = &.{
         "TestExplorer",
@@ -84,6 +93,9 @@ pub const categories = [_]Category{
         "BenchmarkCompare",
         "TaskRunner",
         "BreakpointList",
+        "EnvEditor",
+        "WatchList",
+        "ThreadList",
     } },
     .{ .name = "Operations", .widgets = &.{
         "UptimeBar",
@@ -97,6 +109,8 @@ pub const categories = [_]Category{
         "CronList",
         "FeatureFlagList",
         "QuotaBars",
+        "CircuitBreakers",
+        "SecretList",
     } },
     .{ .name = "Databases", .widgets = &.{
         "ExplainPlan",
@@ -107,6 +121,9 @@ pub const categories = [_]Category{
         "KeyBrowser",
         "RowChanges",
         "SlowQueryList",
+        "IndexList",
+        "PoolMeter",
+        "ReplicaList",
     } },
     .{ .name = "Network", .widgets = &.{
         "RequestList",
@@ -118,6 +135,10 @@ pub const categories = [_]Category{
         "EndpointList",
         "ThroughputChart",
         "HeaderEditor",
+        "DnsRecords",
+        "CertificateCard",
+        "FirewallRules",
+        "WebhookLog",
     } },
     .{ .name = "System", .widgets = &.{
         "ProcessList",
@@ -128,6 +149,8 @@ pub const categories = [_]Category{
         "BatteryMeter",
         "PackageUpdates",
         "PermissionEditor",
+        "MountList",
+        "NetworkInterfaces",
     } },
 };
 

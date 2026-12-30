@@ -112,5 +112,17 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`BumpChart`](reference/bump_chart.md) | [`CohortTable`](reference/cohort_table.md) | [`SankeyDiagram`](reference/sankey_diagram.md) | [`ProcessList`](reference/process_list.md) |
 | ![DiskUsage](screenshots/disk_usage.png) | ![ServiceList](screenshots/service_list.png) | ![ContainerList](screenshots/container_list.png) | ![SensorList](screenshots/sensor_list.png) |
 | [`DiskUsage`](reference/disk_usage.md) | [`ServiceList`](reference/service_list.md) | [`ContainerList`](reference/container_list.md) | [`SensorList`](reference/sensor_list.md) |
-| ![BatteryMeter](screenshots/battery_meter.png) | ![PackageUpdates](screenshots/package_updates.png) | ![PermissionEditor](screenshots/permission_editor.png) |  |
-| [`BatteryMeter`](reference/battery_meter.md) | [`PackageUpdates`](reference/package_updates.md) | [`PermissionEditor`](reference/permission_editor.md) |  |
+| ![BatteryMeter](screenshots/battery_meter.png) | ![PackageUpdates](screenshots/package_updates.png) | ![PermissionEditor](screenshots/permission_editor.png) | ![RagChunks](screenshots/rag_chunks.png) |
+| [`BatteryMeter`](reference/battery_meter.md) | [`PackageUpdates`](reference/package_updates.md) | [`PermissionEditor`](reference/permission_editor.md) | [`RagChunks`](reference/rag_chunks.md) |
+| ![RenamePreview](screenshots/rename_preview.png) | ![StashList](screenshots/stash_list.png) | ![WorktreeList](screenshots/worktree_list.png) | ![EnvEditor](screenshots/env_editor.png) |
+| [`RenamePreview`](reference/rename_preview.md) | [`StashList`](reference/stash_list.md) | [`WorktreeList`](reference/worktree_list.md) | [`EnvEditor`](reference/env_editor.md) |
+| ![WatchList](screenshots/watch_list.png) | ![CircuitBreakers](screenshots/circuit_breakers.png) | ![IndexList](screenshots/index_list.png) | ![PoolMeter](screenshots/pool_meter.png) |
+| [`WatchList`](reference/watch_list.md) | [`CircuitBreakers`](reference/circuit_breakers.md) | [`IndexList`](reference/index_list.md) | [`PoolMeter`](reference/pool_meter.md) |
+| ![DnsRecords](screenshots/dns_records.png) | ![CertificateCard](screenshots/certificate_card.png) | ![ParetoChart](screenshots/pareto_chart.png) | ![MountList](screenshots/mount_list.png) |
+| [`DnsRecords`](reference/dns_records.md) | [`CertificateCard`](reference/certificate_card.md) | [`ParetoChart`](reference/pareto_chart.md) | [`MountList`](reference/mount_list.md) |
+| ![McpServers](screenshots/mcp_servers.png) | ![AgentMemory](screenshots/agent_memory.png) | ![CallHierarchy](screenshots/call_hierarchy.png) | ![CodeActions](screenshots/code_actions.png) |
+| [`McpServers`](reference/mcp_servers.md) | [`AgentMemory`](reference/agent_memory.md) | [`CallHierarchy`](reference/call_hierarchy.md) | [`CodeActions`](reference/code_actions.md) |
+| ![TagList](screenshots/tag_list.png) | ![ThreadList](screenshots/thread_list.png) | ![LollipopChart](screenshots/lollipop_chart.png) | ![SecretList](screenshots/secret_list.png) |
+| [`TagList`](reference/tag_list.md) | [`ThreadList`](reference/thread_list.md) | [`LollipopChart`](reference/lollipop_chart.md) | [`SecretList`](reference/secret_list.md) |
+| ![ReplicaList](screenshots/replica_list.png) | ![FirewallRules](screenshots/firewall_rules.png) | ![WebhookLog](screenshots/webhook_log.png) | ![NetworkInterfaces](screenshots/network_interfaces.png) |
+| [`ReplicaList`](reference/replica_list.md) | [`FirewallRules`](reference/firewall_rules.md) | [`WebhookLog`](reference/webhook_log.md) | [`NetworkInterfaces`](reference/network_interfaces.md) |
