@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const spectrogram = @import("spectrogram.zig");
+const smith_chart = @import("smith_chart.zig");
+const nyquist_plot = @import("nyquist_plot.zig");
+const bode_plot = @import("bode_plot.zig");
 const spider_comparison = @import("spider_comparison.zig");
 const stream_graph = @import("stream_graph.zig");
 const rose_chart = @import("rose_chart.zig");
@@ -1026,6 +1030,13 @@ pub const charts = struct {
     pub const StreamLayer = stream_graph.StreamLayer;
     pub const SpiderComparison = spider_comparison.SpiderComparison;
     pub const SpiderEntity = spider_comparison.SpiderEntity;
+    pub const BodePlot = bode_plot.BodePlot;
+    pub const BodePoint = bode_plot.BodePoint;
+    pub const NyquistPlot = nyquist_plot.NyquistPlot;
+    pub const NyquistPoint = nyquist_plot.NyquistPoint;
+    pub const SmithChart = smith_chart.SmithChart;
+    pub const ImpedancePoint = smith_chart.ImpedancePoint;
+    pub const Spectrogram = spectrogram.Spectrogram;
 };
 
 pub const sys = struct {
@@ -1418,4 +1429,8 @@ test {
     _ = rose_chart;
     _ = stream_graph;
     _ = spider_comparison;
+    _ = bode_plot;
+    _ = nyquist_plot;
+    _ = smith_chart;
+    _ = spectrogram;
 }

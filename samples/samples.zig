@@ -390,6 +390,10 @@ pub const all: []const Sample = &.{
     .{ .name = "RoseChart", .size = .{ .width = 44, .height = 9 }, .draw = drawRoseChart },
     .{ .name = "StreamGraph", .size = .{ .width = 48, .height = 8 }, .draw = drawStreamGraph },
     .{ .name = "SpiderComparison", .size = .{ .width = 48, .height = 9 }, .draw = drawSpiderComparison },
+    .{ .name = "BodePlot", .size = .{ .width = 46, .height = 9 }, .draw = drawBodePlot },
+    .{ .name = "NyquistPlot", .size = .{ .width = 44, .height = 9 }, .draw = drawNyquistPlot },
+    .{ .name = "SmithChart", .size = .{ .width = 44, .height = 9 }, .draw = drawSmithChart },
+    .{ .name = "Spectrogram", .size = .{ .width = 46, .height = 7 }, .draw = drawSpectrogram },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -4813,6 +4817,71 @@ fn drawSpiderComparison(s: *Stage) !void {
             .{ .name = "Shoyu", .values = &.{ 9.2, 8.8, 8.4, 9.0, 8.6 } },
             .{ .name = "Miso", .values = &.{ 9.6, 8.1, 9.0, 8.3, 9.1 } },
             .{ .name = "Shio", .values = &.{ 7.9, 9.3, 8.2, 9.4, 8.0 } },
+        },
+    });
+}
+
+fn drawBodePlot(s: *Stage) !void {
+    try s.widget(zui.charts.BodePlot{
+        .title = "Sous-Vide PID Loop",
+        .selected = 3,
+        .points = &.{
+            .{ .freq_hz = 0.05, .mag_db = 24.0, .phase_deg = -12 },
+            .{ .freq_hz = 0.2, .mag_db = 18.5, .phase_deg = -38 },
+            .{ .freq_hz = 0.8, .mag_db = 9.0, .phase_deg = -76 },
+            .{ .freq_hz = 2.5, .mag_db = 0.4, .phase_deg = -122 },
+            .{ .freq_hz = 8.0, .mag_db = -11.0, .phase_deg = -164 },
+            .{ .freq_hz = 25.0, .mag_db = -23.5, .phase_deg = -196 },
+        },
+    });
+}
+
+fn drawNyquistPlot(s: *Stage) !void {
+    try s.widget(zui.charts.NyquistPlot{
+        .title = "Oven Thermal Locus",
+        .selected = 3,
+        .points = &.{
+            .{ .re = 1.65, .im = -0.12, .freq_hz = 0.1 },
+            .{ .re = 1.25, .im = -0.68, .freq_hz = 0.3 },
+            .{ .re = 0.55, .im = -1.05, .freq_hz = 0.8 },
+            .{ .re = -0.18, .im = -0.92, .freq_hz = 1.8 },
+            .{ .re = -0.52, .im = -0.48, .freq_hz = 4.0 },
+            .{ .re = -0.34, .im = -0.14, .freq_hz = 9.0 },
+            .{ .re = 0.0, .im = 0.0, .freq_hz = 25.0 },
+        },
+    });
+}
+
+fn drawSmithChart(s: *Stage) !void {
+    try s.widget(zui.charts.SmithChart{
+        .title = "Induction Wok Coil",
+        .vswr_circle = 2.0,
+        .selected = 2,
+        .points = &.{
+            .{ .r = 0.42, .x = -0.85, .freq_mhz = 24.0 },
+            .{ .r = 0.72, .x = -0.36, .freq_mhz = 25.5 },
+            .{ .r = 1.04, .x = 0.06, .freq_mhz = 27.1 },
+            .{ .r = 1.38, .x = 0.48, .freq_mhz = 28.5 },
+            .{ .r = 1.82, .x = 0.92, .freq_mhz = 30.0 },
+        },
+    });
+}
+
+fn drawSpectrogram(s: *Stage) !void {
+    try s.widget(zui.charts.Spectrogram{
+        .title = "Wok Sear Acoustic FFT",
+        .max_freq_hz = 8000,
+        .selected_frame = 4,
+        .selected_bin = 3,
+        .frames = &.{
+            &.{ -58, -46, -34, -28, -36, -48 },
+            &.{ -54, -40, -26, -18, -28, -44 },
+            &.{ -50, -34, -18, -11, -20, -38 },
+            &.{ -48, -30, -14, -7, -15, -32 },
+            &.{ -46, -28, -12, -5, -13, -30 },
+            &.{ -49, -33, -17, -10, -19, -36 },
+            &.{ -53, -39, -24, -16, -26, -42 },
+            &.{ -56, -44, -31, -23, -33, -46 },
         },
     });
 }

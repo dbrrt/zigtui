@@ -180,3 +180,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`AdjacencyMatrix`](reference/adjacency_matrix.md) | [`Dendrogram`](reference/dendrogram.md) | [`VoronoiMap`](reference/voronoi_map.md) | [`TernaryPlot`](reference/ternary_plot.md) |
 | ![PolarChart](screenshots/polar_chart.png) | ![RoseChart](screenshots/rose_chart.png) | ![StreamGraph](screenshots/stream_graph.png) | ![SpiderComparison](screenshots/spider_comparison.png) |
 | [`PolarChart`](reference/polar_chart.md) | [`RoseChart`](reference/rose_chart.md) | [`StreamGraph`](reference/stream_graph.md) | [`SpiderComparison`](reference/spider_comparison.md) |
+| ![BodePlot](screenshots/bode_plot.png) | ![NyquistPlot](screenshots/nyquist_plot.png) | ![SmithChart](screenshots/smith_chart.png) | ![Spectrogram](screenshots/spectrogram.png) |
+| [`BodePlot`](reference/bode_plot.md) | [`NyquistPlot`](reference/nyquist_plot.md) | [`SmithChart`](reference/smith_chart.md) | [`Spectrogram`](reference/spectrogram.md) |
