@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const volume_profile = @import("volume_profile.zig");
+const depth_chart = @import("depth_chart.zig");
+const variance_bridge = @import("variance_bridge.zig");
+const kpi_scorecard = @import("kpi_scorecard.zig");
 const retention_curve = @import("retention_curve.zig");
 const lead_time_chart = @import("lead_time_chart.zig");
 const velocity_chart = @import("velocity_chart.zig");
@@ -1071,6 +1075,14 @@ pub const charts = struct {
     pub const LeadTimeItem = lead_time_chart.LeadTimeItem;
     pub const RetentionCurve = retention_curve.RetentionCurve;
     pub const RetentionCohort = retention_curve.RetentionCohort;
+    pub const KpiScorecard = kpi_scorecard.KpiScorecard;
+    pub const KpiRow = kpi_scorecard.KpiRow;
+    pub const VarianceBridge = variance_bridge.VarianceBridge;
+    pub const VarianceDriver = variance_bridge.VarianceDriver;
+    pub const DepthChart = depth_chart.DepthChart;
+    pub const DepthLevel = depth_chart.DepthLevel;
+    pub const VolumeProfile = volume_profile.VolumeProfile;
+    pub const VolumeNode = volume_profile.VolumeNode;
 };
 
 pub const sys = struct {
@@ -1479,4 +1491,8 @@ test {
     _ = velocity_chart;
     _ = lead_time_chart;
     _ = retention_curve;
+    _ = kpi_scorecard;
+    _ = variance_bridge;
+    _ = depth_chart;
+    _ = volume_profile;
 }

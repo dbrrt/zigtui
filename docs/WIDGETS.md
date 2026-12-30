@@ -188,3 +188,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`EyeDiagram`](reference/eye_diagram.md) | [`ConstellationPlot`](reference/constellation_plot.md) | [`BurnupChart`](reference/burnup_chart.md) | [`BurndownChart`](reference/burndown_chart.md) |
 | ![CumulativeFlow](screenshots/cumulative_flow.png) | ![VelocityChart](screenshots/velocity_chart.png) | ![LeadTimeChart](screenshots/lead_time_chart.png) | ![RetentionCurve](screenshots/retention_curve.png) |
 | [`CumulativeFlow`](reference/cumulative_flow.md) | [`VelocityChart`](reference/velocity_chart.md) | [`LeadTimeChart`](reference/lead_time_chart.md) | [`RetentionCurve`](reference/retention_curve.md) |
+| ![KpiScorecard](screenshots/kpi_scorecard.png) | ![VarianceBridge](screenshots/variance_bridge.png) | ![DepthChart](screenshots/depth_chart.png) | ![VolumeProfile](screenshots/volume_profile.png) |
+| [`KpiScorecard`](reference/kpi_scorecard.md) | [`VarianceBridge`](reference/variance_bridge.md) | [`DepthChart`](reference/depth_chart.md) | [`VolumeProfile`](reference/volume_profile.md) |

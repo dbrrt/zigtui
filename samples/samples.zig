@@ -406,6 +406,10 @@ pub const all: []const Sample = &.{
     .{ .name = "VelocityChart", .size = .{ .width = 46, .height = 8 }, .draw = drawVelocityChart },
     .{ .name = "LeadTimeChart", .size = .{ .width = 46, .height = 8 }, .draw = drawLeadTimeChart },
     .{ .name = "RetentionCurve", .size = .{ .width = 46, .height = 8 }, .draw = drawRetentionCurve },
+    .{ .name = "KpiScorecard", .size = .{ .width = 48, .height = 6 }, .draw = drawKpiScorecard },
+    .{ .name = "VarianceBridge", .size = .{ .width = 46, .height = 7 }, .draw = drawVarianceBridge },
+    .{ .name = "DepthChart", .size = .{ .width = 46, .height = 8 }, .draw = drawDepthChart },
+    .{ .name = "VolumeProfile", .size = .{ .width = 46, .height = 8 }, .draw = drawVolumeProfile },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -5086,6 +5090,75 @@ fn drawRetentionCurve(s: *Stage) !void {
             .{ .name = "Omakase", .pct = &.{ 100, 78, 68, 61, 56, 53 } },
             .{ .name = "Ramen Bar", .pct = &.{ 100, 64, 51, 43, 38, 35 } },
             .{ .name = "Delivery", .pct = &.{ 100, 46, 31, 22, 17, 15 } },
+        },
+    });
+}
+
+fn drawKpiScorecard(s: *Stage) !void {
+    try s.widget(zui.charts.KpiScorecard{
+        .title = "Bistro Weekly KPIs",
+        .selected = 0,
+        .metrics = &.{
+            .{ .name = "Covers", .actual = 842, .target = 800, .history = &.{ 710, 745, 768, 790, 815, 842 } },
+            .{ .name = "Avg Check", .actual = 68, .target = 65, .unit = "$", .history = &.{ 61, 63, 62, 65, 66, 68 } },
+            .{ .name = "Food Cost", .actual = 27.2, .target = 28.0, .unit = "%", .higher_is_better = false, .history = &.{ 30.1, 29.4, 28.8, 28.1, 27.6, 27.2 } },
+            .{ .name = "Turn Time", .actual = 54, .target = 48, .unit = "m", .higher_is_better = false, .history = &.{ 58, 57, 55, 56, 55, 54 } },
+        },
+    });
+}
+
+fn drawVarianceBridge(s: *Stage) !void {
+    try s.widget(zui.charts.VarianceBridge{
+        .title = "Gross Profit Bridge ($k)",
+        .plan_label = "Budget",
+        .actual_label = "Actual",
+        .plan_value = 140,
+        .unit = "k",
+        .selected = 1,
+        .drivers = &.{
+            .{ .label = "Covers", .delta = 24 },
+            .{ .label = "Seafood", .delta = -15 },
+            .{ .label = "Wine Mix", .delta = 11 },
+            .{ .label = "Overtime", .delta = -7 },
+        },
+    });
+}
+
+fn drawDepthChart(s: *Stage) !void {
+    try s.widget(zui.charts.DepthChart{
+        .title = "Toyosu Tuna Book ($/kg)",
+        .selected = 4,
+        .bids = &.{
+            .{ .price = 184, .size = 14 },
+            .{ .price = 183, .size = 22 },
+            .{ .price = 182, .size = 34 },
+            .{ .price = 181, .size = 48 },
+            .{ .price = 180, .size = 66 },
+            .{ .price = 179, .size = 82 },
+        },
+        .asks = &.{
+            .{ .price = 186, .size = 16 },
+            .{ .price = 187, .size = 26 },
+            .{ .price = 188, .size = 38 },
+            .{ .price = 189, .size = 52 },
+            .{ .price = 190, .size = 70 },
+            .{ .price = 191, .size = 88 },
+        },
+    });
+}
+
+fn drawVolumeProfile(s: *Stage) !void {
+    try s.widget(zui.charts.VolumeProfile{
+        .title = "Arabica Futures VPVR",
+        .selected = 3,
+        .nodes = &.{
+            .{ .price = 248, .buy_vol = 12, .sell_vol = 10 },
+            .{ .price = 246, .buy_vol = 24, .sell_vol = 18 },
+            .{ .price = 244, .buy_vol = 42, .sell_vol = 31 },
+            .{ .price = 242, .buy_vol = 68, .sell_vol = 44 },
+            .{ .price = 240, .buy_vol = 46, .sell_vol = 36 },
+            .{ .price = 238, .buy_vol = 28, .sell_vol = 22 },
+            .{ .price = 236, .buy_vol = 14, .sell_vol = 11 },
         },
     });
 }
