@@ -366,6 +366,10 @@ pub const all: []const Sample = &.{
     .{ .name = "BucketBrowser", .size = .{ .width = 56, .height = 5 }, .draw = drawBucketBrowser },
     .{ .name = "TlsHandshake", .size = .{ .width = 54, .height = 6 }, .draw = drawTlsHandshake },
     .{ .name = "SystemdUnitCard", .size = .{ .width = 58, .height = 6 }, .draw = drawSystemdUnitCard },
+    .{ .name = "ContourPlot", .size = .{ .width = 44, .height = 7 }, .draw = drawContourPlot },
+    .{ .name = "VectorField", .size = .{ .width = 44, .height = 6 }, .draw = drawVectorField },
+    .{ .name = "ParallelCoords", .size = .{ .width = 48, .height = 7 }, .draw = drawParallelCoords },
+    .{ .name = "SunburstChart", .size = .{ .width = 44, .height = 8 }, .draw = drawSunburstChart },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -4403,6 +4407,72 @@ fn drawSystemdUnitCard(s: *Stage) !void {
             "19:38:04 connected 6 kitchen display tablets",
             "19:41:12 WARN ticket #1084 printer paper low",
             "19:42:01 flushed 42 events to audit sink",
+        },
+    });
+}
+
+fn drawContourPlot(s: *Stage) !void {
+    try s.widget(zui.charts.ContourPlot{
+        .title = "Deck Oven (°C)",
+        .cols = 8,
+        .levels = 5,
+        .cursor_col = 4,
+        .cursor_row = 2,
+        .values = &.{
+            185, 195, 210, 225, 228, 215, 198, 188,
+            195, 218, 240, 258, 262, 244, 220, 198,
+            200, 228, 255, 275, 278, 258, 230, 202,
+            196, 220, 242, 260, 262, 245, 222, 198,
+            186, 198, 214, 226, 228, 215, 198, 186,
+        },
+    });
+}
+
+fn drawVectorField(s: *Stage) !void {
+    try s.widget(zui.charts.VectorField{
+        .title = "Hood Draft (m/s)",
+        .cols = 6,
+        .cursor_col = 3,
+        .cursor_row = 1,
+        .vectors = &.{
+            .{ 0.8, 1.2 }, .{ 0.4, 1.8 }, .{ 0.1, 2.4 }, .{ -0.1, 2.5 }, .{ -0.4, 1.9 }, .{ -0.8, 1.2 },
+            .{ 1.2, 0.9 }, .{ 0.7, 1.5 }, .{ 0.2, 2.1 }, .{ -0.2, 2.2 }, .{ -0.7, 1.6 }, .{ -1.1, 0.9 },
+            .{ 1.0, 0.3 }, .{ 0.8, 0.8 }, .{ 0.3, 1.4 }, .{ -0.3, 1.4 }, .{ -0.8, 0.8 }, .{ -1.0, 0.3 },
+            .{ 0.6, 0.0 }, .{ 0.5, 0.4 }, .{ 0.1, 0.8 }, .{ -0.1, 0.8 }, .{ -0.5, 0.4 }, .{ -0.6, 0.0 },
+        },
+    });
+}
+
+fn drawParallelCoords(s: *Stage) !void {
+    try s.widget(zui.charts.ParallelCoords{
+        .title = "Ramen Profiles",
+        .selected = 1,
+        .active_axis = 2,
+        .axes = &.{
+            .{ .label = "Salt", .min = 0, .max = 10 },
+            .{ .label = "Rich", .min = 0, .max = 10 },
+            .{ .label = "Umami", .min = 0, .max = 10 },
+            .{ .label = "Spice", .min = 0, .max = 10 },
+        },
+        .records = &.{
+            .{ .name = "Shoyu", .values = &.{ 7.5, 4.0, 8.5, 1.5 } },
+            .{ .name = "Tonkotsu", .values = &.{ 6.5, 9.5, 9.0, 2.5 } },
+            .{ .name = "Tantan", .values = &.{ 7.0, 8.0, 7.5, 8.5 } },
+        },
+    });
+}
+
+fn drawSunburstChart(s: *Stage) !void {
+    try s.widget(zui.charts.SunburstChart{
+        .title = "Nightly Sales",
+        .selected = 2,
+        .nodes = &.{
+            .{ .label = "Kitchen", .value = 680, .depth = 0 },
+            .{ .label = "Bar", .value = 320, .depth = 0 },
+            .{ .label = "Ramen", .value = 460, .depth = 1 },
+            .{ .label = "Small", .value = 220, .depth = 1 },
+            .{ .label = "Sake", .value = 200, .depth = 1 },
+            .{ .label = "Tea", .value = 120, .depth = 1 },
         },
     });
 }

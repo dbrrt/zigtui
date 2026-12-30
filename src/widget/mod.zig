@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const sunburst_chart = @import("sunburst_chart.zig");
+const parallel_coords = @import("parallel_coords.zig");
+const vector_field = @import("vector_field.zig");
+const contour_plot = @import("contour_plot.zig");
 const systemd_unit_card = @import("systemd_unit_card.zig");
 const tls_handshake = @import("tls_handshake.zig");
 const bucket_browser = @import("bucket_browser.zig");
@@ -955,6 +959,13 @@ pub const charts = struct {
     pub const ViolinPlot = violin_plot.ViolinPlot;
     pub const ViolinGroup = violin_plot.ViolinGroup;
     pub const ChordMatrix = chord_matrix.ChordMatrix;
+    pub const ContourPlot = contour_plot.ContourPlot;
+    pub const VectorField = vector_field.VectorField;
+    pub const ParallelCoords = parallel_coords.ParallelCoords;
+    pub const ParallelAxis = parallel_coords.ParallelAxis;
+    pub const ParallelRecord = parallel_coords.ParallelRecord;
+    pub const SunburstChart = sunburst_chart.SunburstChart;
+    pub const SunburstNode = sunburst_chart.SunburstNode;
 };
 
 pub const sys = struct {
@@ -1323,4 +1334,8 @@ test {
     _ = text_input;
     _ = toggle;
     _ = tree;
+    _ = contour_plot;
+    _ = vector_field;
+    _ = parallel_coords;
+    _ = sunburst_chart;
 }

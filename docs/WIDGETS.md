@@ -168,3 +168,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`JsonDiff`](reference/json_diff.md) | [`SymbolBreadcrumb`](reference/symbol_breadcrumb.md) | [`PullRequestCard`](reference/pull_request_card.md) | [`SyscallTrace`](reference/syscall_trace.md) |
 | ![RegionMap](screenshots/region_map.png) | ![BucketBrowser](screenshots/bucket_browser.png) | ![TlsHandshake](screenshots/tls_handshake.png) | ![SystemdUnitCard](screenshots/systemd_unit_card.png) |
 | [`RegionMap`](reference/region_map.md) | [`BucketBrowser`](reference/bucket_browser.md) | [`TlsHandshake`](reference/tls_handshake.md) | [`SystemdUnitCard`](reference/systemd_unit_card.md) |
+| ![ContourPlot](screenshots/contour_plot.png) | ![VectorField](screenshots/vector_field.png) | ![ParallelCoords](screenshots/parallel_coords.png) | ![SunburstChart](screenshots/sunburst_chart.png) |
+| [`ContourPlot`](reference/contour_plot.md) | [`VectorField`](reference/vector_field.md) | [`ParallelCoords`](reference/parallel_coords.md) | [`SunburstChart`](reference/sunburst_chart.md) |
