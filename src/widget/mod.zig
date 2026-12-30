@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const burndown_chart = @import("burndown_chart.zig");
+const burnup_chart = @import("burnup_chart.zig");
+const constellation_plot = @import("constellation_plot.zig");
+const eye_diagram = @import("eye_diagram.zig");
 const power_spectrum = @import("power_spectrum.zig");
 const autocorrelation_plot = @import("autocorrelation_plot.zig");
 const phase_portrait = @import("phase_portrait.zig");
@@ -1048,6 +1052,13 @@ pub const charts = struct {
     pub const AutocorrelationPlot = autocorrelation_plot.AutocorrelationPlot;
     pub const PowerSpectrum = power_spectrum.PowerSpectrum;
     pub const PsdBin = power_spectrum.PsdBin;
+    pub const EyeDiagram = eye_diagram.EyeDiagram;
+    pub const ConstellationPlot = constellation_plot.ConstellationPlot;
+    pub const IqSymbol = constellation_plot.IqSymbol;
+    pub const BurnupChart = burnup_chart.BurnupChart;
+    pub const BurnupStep = burnup_chart.BurnupStep;
+    pub const BurndownChart = burndown_chart.BurndownChart;
+    pub const BurndownStep = burndown_chart.BurndownStep;
 };
 
 pub const sys = struct {
@@ -1448,4 +1459,8 @@ test {
     _ = phase_portrait;
     _ = autocorrelation_plot;
     _ = power_spectrum;
+    _ = eye_diagram;
+    _ = constellation_plot;
+    _ = burnup_chart;
+    _ = burndown_chart;
 }

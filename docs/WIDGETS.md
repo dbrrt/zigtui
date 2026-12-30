@@ -184,3 +184,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`BodePlot`](reference/bode_plot.md) | [`NyquistPlot`](reference/nyquist_plot.md) | [`SmithChart`](reference/smith_chart.md) | [`Spectrogram`](reference/spectrogram.md) |
 | ![PhasorDiagram](screenshots/phasor_diagram.png) | ![PhasePortrait](screenshots/phase_portrait.png) | ![AutocorrelationPlot](screenshots/autocorrelation_plot.png) | ![PowerSpectrum](screenshots/power_spectrum.png) |
 | [`PhasorDiagram`](reference/phasor_diagram.md) | [`PhasePortrait`](reference/phase_portrait.md) | [`AutocorrelationPlot`](reference/autocorrelation_plot.md) | [`PowerSpectrum`](reference/power_spectrum.md) |
+| ![EyeDiagram](screenshots/eye_diagram.png) | ![ConstellationPlot](screenshots/constellation_plot.png) | ![BurnupChart](screenshots/burnup_chart.png) | ![BurndownChart](screenshots/burndown_chart.png) |
+| [`EyeDiagram`](reference/eye_diagram.md) | [`ConstellationPlot`](reference/constellation_plot.md) | [`BurnupChart`](reference/burnup_chart.md) | [`BurndownChart`](reference/burndown_chart.md) |

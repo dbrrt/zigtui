@@ -398,6 +398,10 @@ pub const all: []const Sample = &.{
     .{ .name = "PhasePortrait", .size = .{ .width = 44, .height = 8 }, .draw = drawPhasePortrait },
     .{ .name = "AutocorrelationPlot", .size = .{ .width = 46, .height = 7 }, .draw = drawAutocorrelationPlot },
     .{ .name = "PowerSpectrum", .size = .{ .width = 46, .height = 8 }, .draw = drawPowerSpectrum },
+    .{ .name = "EyeDiagram", .size = .{ .width = 46, .height = 8 }, .draw = drawEyeDiagram },
+    .{ .name = "ConstellationPlot", .size = .{ .width = 44, .height = 9 }, .draw = drawConstellationPlot },
+    .{ .name = "BurnupChart", .size = .{ .width = 46, .height = 8 }, .draw = drawBurnupChart },
+    .{ .name = "BurndownChart", .size = .{ .width = 46, .height = 8 }, .draw = drawBurndownChart },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -4947,6 +4951,72 @@ fn drawPowerSpectrum(s: *Stage) !void {
             .{ .freq_hz = 215, .power_db = -71 },
             .{ .freq_hz = 240, .power_db = -53 },
             .{ .freq_hz = 280, .power_db = -74 },
+        },
+    });
+}
+
+fn drawEyeDiagram(s: *Stage) !void {
+    try s.widget(zui.charts.EyeDiagram{
+        .title = "Kitchen CAN-Bus Eye",
+        .selected_trace = 0,
+        .traces = &.{
+            &.{ -0.95, -0.78, -0.22, 0.58, 0.92, 0.94, 0.72, 0.14, -0.62, -0.94 },
+            &.{ 0.94, 0.75, 0.18, -0.60, -0.91, -0.93, -0.68, -0.10, 0.65, 0.93 },
+            &.{ -0.92, -0.25, 0.62, 0.90, 0.91, 0.89, 0.88, 0.58, -0.18, -0.90 },
+            &.{ 0.91, 0.22, -0.64, -0.89, -0.90, -0.88, -0.86, -0.55, 0.20, 0.89 },
+            &.{ 0.90, 0.88, 0.86, 0.62, -0.15, -0.86, -0.91, -0.60, 0.19, 0.88 },
+            &.{ -0.89, -0.87, -0.85, -0.58, 0.18, 0.87, 0.90, 0.56, -0.21, -0.88 },
+        },
+    });
+}
+
+fn drawConstellationPlot(s: *Stage) !void {
+    try s.widget(zui.charts.ConstellationPlot{
+        .title = "Table Pager QPSK",
+        .selected = 0,
+        .symbols = &.{
+            .{ .i = 0.96, .q = 1.05 },
+            .{ .i = 1.07, .q = 0.94 },
+            .{ .i = 0.92, .q = 0.97 },
+            .{ .i = -1.04, .q = 0.96 },
+            .{ .i = -0.93, .q = 1.06 },
+            .{ .i = -1.02, .q = 1.01 },
+            .{ .i = -0.97, .q = -1.05 },
+            .{ .i = -1.06, .q = -0.93 },
+            .{ .i = -0.95, .q = -0.98 },
+            .{ .i = 1.04, .q = -0.96 },
+            .{ .i = 0.94, .q = -1.05 },
+            .{ .i = 1.01, .q = -0.99 },
+        },
+    });
+}
+
+fn drawBurnupChart(s: *Stage) !void {
+    try s.widget(zui.charts.BurnupChart{
+        .title = "Winter Menu Launch",
+        .selected = 4,
+        .steps = &.{
+            .{ .label = "W1", .completed = 6, .scope = 44 },
+            .{ .label = "W2", .completed = 13, .scope = 44 },
+            .{ .label = "W3", .completed = 21, .scope = 48 },
+            .{ .label = "W4", .completed = 29, .scope = 48 },
+            .{ .label = "W5", .completed = 37, .scope = 50 },
+        },
+    });
+}
+
+fn drawBurndownChart(s: *Stage) !void {
+    try s.widget(zui.charts.BurndownChart{
+        .title = "Mise en Place Sprint",
+        .total_steps = 7,
+        .selected = 4,
+        .steps = &.{
+            .{ .label = "D1", .remaining = 56 },
+            .{ .label = "D2", .remaining = 47 },
+            .{ .label = "D3", .remaining = 44, .scope_delta = 5 },
+            .{ .label = "D4", .remaining = 33 },
+            .{ .label = "D5", .remaining = 22 },
+            .{ .label = "D6", .remaining = 12, .scope_delta = -2 },
         },
     });
 }
