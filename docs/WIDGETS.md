@@ -186,3 +186,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`PhasorDiagram`](reference/phasor_diagram.md) | [`PhasePortrait`](reference/phase_portrait.md) | [`AutocorrelationPlot`](reference/autocorrelation_plot.md) | [`PowerSpectrum`](reference/power_spectrum.md) |
 | ![EyeDiagram](screenshots/eye_diagram.png) | ![ConstellationPlot](screenshots/constellation_plot.png) | ![BurnupChart](screenshots/burnup_chart.png) | ![BurndownChart](screenshots/burndown_chart.png) |
 | [`EyeDiagram`](reference/eye_diagram.md) | [`ConstellationPlot`](reference/constellation_plot.md) | [`BurnupChart`](reference/burnup_chart.md) | [`BurndownChart`](reference/burndown_chart.md) |
+| ![CumulativeFlow](screenshots/cumulative_flow.png) | ![VelocityChart](screenshots/velocity_chart.png) | ![LeadTimeChart](screenshots/lead_time_chart.png) | ![RetentionCurve](screenshots/retention_curve.png) |
+| [`CumulativeFlow`](reference/cumulative_flow.md) | [`VelocityChart`](reference/velocity_chart.md) | [`LeadTimeChart`](reference/lead_time_chart.md) | [`RetentionCurve`](reference/retention_curve.md) |

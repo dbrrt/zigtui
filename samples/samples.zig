@@ -402,6 +402,10 @@ pub const all: []const Sample = &.{
     .{ .name = "ConstellationPlot", .size = .{ .width = 44, .height = 9 }, .draw = drawConstellationPlot },
     .{ .name = "BurnupChart", .size = .{ .width = 46, .height = 8 }, .draw = drawBurnupChart },
     .{ .name = "BurndownChart", .size = .{ .width = 46, .height = 8 }, .draw = drawBurndownChart },
+    .{ .name = "CumulativeFlow", .size = .{ .width = 48, .height = 8 }, .draw = drawCumulativeFlow },
+    .{ .name = "VelocityChart", .size = .{ .width = 46, .height = 8 }, .draw = drawVelocityChart },
+    .{ .name = "LeadTimeChart", .size = .{ .width = 46, .height = 8 }, .draw = drawLeadTimeChart },
+    .{ .name = "RetentionCurve", .size = .{ .width = 46, .height = 8 }, .draw = drawRetentionCurve },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -5017,6 +5021,71 @@ fn drawBurndownChart(s: *Stage) !void {
             .{ .label = "D4", .remaining = 33 },
             .{ .label = "D5", .remaining = 22 },
             .{ .label = "D6", .remaining = 12, .scope_delta = -2 },
+        },
+    });
+}
+
+fn drawCumulativeFlow(s: *Stage) !void {
+    try s.widget(zui.charts.CumulativeFlow{
+        .title = "Dinner Ticket Flow",
+        .selected_stage = 2,
+        .selected_step = 4,
+        .stages = &.{
+            .{ .name = "Served", .counts = &.{ 4, 12, 22, 34, 48, 62, 78 } },
+            .{ .name = "Plating", .counts = &.{ 3, 5, 7, 8, 7, 5, 4 } },
+            .{ .name = "Firing", .counts = &.{ 7, 11, 16, 19, 17, 12, 8 } },
+            .{ .name = "Queued", .counts = &.{ 14, 16, 14, 11, 8, 5, 2 } },
+        },
+    });
+}
+
+fn drawVelocityChart(s: *Stage) !void {
+    try s.widget(zui.charts.VelocityChart{
+        .title = "R&D Test Kitchen Velocity",
+        .selected = 4,
+        .sprints = &.{
+            .{ .label = "S1", .planned = 26, .completed = 22 },
+            .{ .label = "S2", .planned = 28, .completed = 27 },
+            .{ .label = "S3", .planned = 30, .completed = 32 },
+            .{ .label = "S4", .planned = 34, .completed = 31 },
+            .{ .label = "S5", .planned = 34, .completed = 36 },
+            .{ .label = "S6", .planned = 38, .completed = 37 },
+        },
+    });
+}
+
+fn drawLeadTimeChart(s: *Stage) !void {
+    try s.widget(zui.charts.LeadTimeChart{
+        .title = "Order-to-Pass Time",
+        .unit = "m",
+        .selected = 7,
+        .items = &.{
+            .{ .label = "#201", .day = 1, .lead_time = 7.5 },
+            .{ .label = "#202", .day = 2, .lead_time = 9.0 },
+            .{ .label = "#203", .day = 3, .lead_time = 11.2 },
+            .{ .label = "#204", .day = 4, .lead_time = 8.4 },
+            .{ .label = "#205", .day = 5, .lead_time = 18.6 },
+            .{ .label = "#206", .day = 6, .lead_time = 10.1 },
+            .{ .label = "#207", .day = 7, .lead_time = 9.4 },
+            .{ .label = "#208", .day = 8, .lead_time = 22.8 },
+            .{ .label = "#209", .day = 9, .lead_time = 11.0 },
+            .{ .label = "#210", .day = 10, .lead_time = 8.8 },
+            .{ .label = "#211", .day = 11, .lead_time = 12.4 },
+            .{ .label = "#212", .day = 12, .lead_time = 9.6 },
+        },
+    });
+}
+
+fn drawRetentionCurve(s: *Stage) !void {
+    try s.widget(zui.charts.RetentionCurve{
+        .title = "Diner Cohort Retention",
+        .periods = &.{ "D0", "D7", "D14", "D30", "D60", "D90" },
+        .selected_cohort = 0,
+        .selected_period = 3,
+        .cohorts = &.{
+            .{ .name = "Omakase", .pct = &.{ 100, 78, 68, 61, 56, 53 } },
+            .{ .name = "Ramen Bar", .pct = &.{ 100, 64, 51, 43, 38, 35 } },
+            .{ .name = "Delivery", .pct = &.{ 100, 46, 31, 22, 17, 15 } },
         },
     });
 }

@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const retention_curve = @import("retention_curve.zig");
+const lead_time_chart = @import("lead_time_chart.zig");
+const velocity_chart = @import("velocity_chart.zig");
+const cumulative_flow = @import("cumulative_flow.zig");
 const burndown_chart = @import("burndown_chart.zig");
 const burnup_chart = @import("burnup_chart.zig");
 const constellation_plot = @import("constellation_plot.zig");
@@ -1059,6 +1063,14 @@ pub const charts = struct {
     pub const BurnupStep = burnup_chart.BurnupStep;
     pub const BurndownChart = burndown_chart.BurndownChart;
     pub const BurndownStep = burndown_chart.BurndownStep;
+    pub const CumulativeFlow = cumulative_flow.CumulativeFlow;
+    pub const CfdStage = cumulative_flow.CfdStage;
+    pub const VelocityChart = velocity_chart.VelocityChart;
+    pub const VelocitySprint = velocity_chart.VelocitySprint;
+    pub const LeadTimeChart = lead_time_chart.LeadTimeChart;
+    pub const LeadTimeItem = lead_time_chart.LeadTimeItem;
+    pub const RetentionCurve = retention_curve.RetentionCurve;
+    pub const RetentionCohort = retention_curve.RetentionCohort;
 };
 
 pub const sys = struct {
@@ -1463,4 +1475,8 @@ test {
     _ = constellation_plot;
     _ = burnup_chart;
     _ = burndown_chart;
+    _ = cumulative_flow;
+    _ = velocity_chart;
+    _ = lead_time_chart;
+    _ = retention_curve;
 }
