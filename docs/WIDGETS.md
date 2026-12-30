@@ -176,3 +176,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`ErrorBarChart`](reference/error_bar_chart.md) | [`ConfidenceBand`](reference/confidence_band.md) | [`KernelDensity`](reference/kernel_density.md) | [`StemLeafPlot`](reference/stem_leaf_plot.md) |
 | ![ResidualPlot](screenshots/residual_plot.png) | ![CalibrationCurve](screenshots/calibration_curve.png) | ![AlluvialChart](screenshots/alluvial_chart.png) | ![ArcDiagram](screenshots/arc_diagram.png) |
 | [`ResidualPlot`](reference/residual_plot.md) | [`CalibrationCurve`](reference/calibration_curve.md) | [`AlluvialChart`](reference/alluvial_chart.md) | [`ArcDiagram`](reference/arc_diagram.md) |
+| ![AdjacencyMatrix](screenshots/adjacency_matrix.png) | ![Dendrogram](screenshots/dendrogram.png) | ![VoronoiMap](screenshots/voronoi_map.png) | ![TernaryPlot](screenshots/ternary_plot.png) |
+| [`AdjacencyMatrix`](reference/adjacency_matrix.md) | [`Dendrogram`](reference/dendrogram.md) | [`VoronoiMap`](reference/voronoi_map.md) | [`TernaryPlot`](reference/ternary_plot.md) |

@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const ternary_plot = @import("ternary_plot.zig");
+const voronoi_map = @import("voronoi_map.zig");
+const dendrogram = @import("dendrogram.zig");
+const adjacency_matrix = @import("adjacency_matrix.zig");
 const arc_diagram = @import("arc_diagram.zig");
 const alluvial_chart = @import("alluvial_chart.zig");
 const calibration_curve = @import("calibration_curve.zig");
@@ -1002,6 +1006,13 @@ pub const charts = struct {
     pub const AlluvialFlow = alluvial_chart.AlluvialFlow;
     pub const ArcDiagram = arc_diagram.ArcDiagram;
     pub const ArcLink = arc_diagram.ArcLink;
+    pub const AdjacencyMatrix = adjacency_matrix.AdjacencyMatrix;
+    pub const Dendrogram = dendrogram.Dendrogram;
+    pub const DendroMerge = dendrogram.DendroMerge;
+    pub const VoronoiMap = voronoi_map.VoronoiMap;
+    pub const VoronoiSeed = voronoi_map.VoronoiSeed;
+    pub const TernaryPlot = ternary_plot.TernaryPlot;
+    pub const TernaryPoint = ternary_plot.TernaryPoint;
 };
 
 pub const sys = struct {
@@ -1386,4 +1397,8 @@ test {
     _ = calibration_curve;
     _ = alluvial_chart;
     _ = arc_diagram;
+    _ = adjacency_matrix;
+    _ = dendrogram;
+    _ = voronoi_map;
+    _ = ternary_plot;
 }

@@ -382,6 +382,10 @@ pub const all: []const Sample = &.{
     .{ .name = "CalibrationCurve", .size = .{ .width = 46, .height = 8 }, .draw = drawCalibrationCurve },
     .{ .name = "AlluvialChart", .size = .{ .width = 48, .height = 8 }, .draw = drawAlluvialChart },
     .{ .name = "ArcDiagram", .size = .{ .width = 48, .height = 7 }, .draw = drawArcDiagram },
+    .{ .name = "AdjacencyMatrix", .size = .{ .width = 36, .height = 7 }, .draw = drawAdjacencyMatrix },
+    .{ .name = "Dendrogram", .size = .{ .width = 44, .height = 7 }, .draw = drawDendrogram },
+    .{ .name = "VoronoiMap", .size = .{ .width = 44, .height = 7 }, .draw = drawVoronoiMap },
+    .{ .name = "TernaryPlot", .size = .{ .width = 42, .height = 9 }, .draw = drawTernaryPlot },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -4670,6 +4674,68 @@ fn drawArcDiagram(s: *Stage) !void {
             .{ .source = 2, .target = 4, .weight = 17 },
             .{ .source = 0, .target = 3, .weight = 13 },
             .{ .source = 3, .target = 4, .weight = 15 },
+        },
+    });
+}
+
+fn drawAdjacencyMatrix(s: *Stage) !void {
+    try s.widget(zui.charts.AdjacencyMatrix{
+        .title = "Flavor Affinity",
+        .selected_row = 2,
+        .selected_col = 0,
+        .nodes = &.{ "Soy", "Miso", "Dashi", "Yuzu", "Mirin" },
+        .weights = &.{
+            0,  16, 28, 12, 22,
+            14, 0,  31, 8,  19,
+            26, 29, 0,  18, 24,
+            10, 7,  17, 0,  11,
+            21, 18, 25, 13, 0,
+        },
+    });
+}
+
+fn drawDendrogram(s: *Stage) !void {
+    try s.widget(zui.charts.Dendrogram{
+        .title = "Broth Lineage",
+        .cut_distance = 0.58,
+        .selected = 1,
+        .leaves = &.{ "Shoyu", "Shio", "Dashi", "Tonkotsu", "Miso" },
+        .merges = &.{
+            .{ .left = 0, .right = 1, .distance = 0.22 },
+            .{ .left = 5, .right = 2, .distance = 0.42 },
+            .{ .left = 3, .right = 4, .distance = 0.48 },
+            .{ .left = 6, .right = 7, .distance = 0.92 },
+        },
+    });
+}
+
+fn drawVoronoiMap(s: *Stage) !void {
+    try s.widget(zui.charts.VoronoiMap{
+        .title = "Delivery Kitchens (m)",
+        .selected = 2,
+        .seeds = &.{
+            .{ .label = "SoHo", .x = 2.0, .y = 6.5, .metric = 16 },
+            .{ .label = "Midtown", .x = 5.5, .y = 8.2, .metric = 29 },
+            .{ .label = "Chelsea", .x = 1.8, .y = 2.4, .metric = 22 },
+            .{ .label = "Village", .x = 6.2, .y = 4.0, .metric = 19 },
+            .{ .label = "Brooklyn", .x = 8.8, .y = 1.8, .metric = 34 },
+        },
+    });
+}
+
+fn drawTernaryPlot(s: *Stage) !void {
+    try s.widget(zui.charts.TernaryPlot{
+        .title = "Pastry Ratios",
+        .apex_a = "Flour",
+        .apex_b = "Water",
+        .apex_c = "Butter",
+        .selected = 0,
+        .points = &.{
+            .{ .label = "Croissant", .a = 48, .b = 24, .c = 28 },
+            .{ .label = "Baguette", .a = 59, .b = 40, .c = 1 },
+            .{ .label = "Brioche", .a = 44, .b = 20, .c = 36 },
+            .{ .label = "Sable", .a = 52, .b = 8, .c = 40 },
+            .{ .label = "Ramen", .a = 72, .b = 27, .c = 1 },
         },
     });
 }
