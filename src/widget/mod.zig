@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const yield_curve = @import("yield_curve.zig");
+const point_figure_chart = @import("point_figure_chart.zig");
+const heikin_ashi_chart = @import("heikin_ashi_chart.zig");
+const renko_chart = @import("renko_chart.zig");
 const volume_profile = @import("volume_profile.zig");
 const depth_chart = @import("depth_chart.zig");
 const variance_bridge = @import("variance_bridge.zig");
@@ -1083,6 +1087,14 @@ pub const charts = struct {
     pub const DepthLevel = depth_chart.DepthLevel;
     pub const VolumeProfile = volume_profile.VolumeProfile;
     pub const VolumeNode = volume_profile.VolumeNode;
+    pub const RenkoChart = renko_chart.RenkoChart;
+    pub const RenkoBrick = renko_chart.RenkoBrick;
+    pub const HeikinAshiChart = heikin_ashi_chart.HeikinAshiChart;
+    pub const HaCandle = heikin_ashi_chart.HaCandle;
+    pub const PointFigureChart = point_figure_chart.PointFigureChart;
+    pub const PnfColumn = point_figure_chart.PnfColumn;
+    pub const YieldCurve = yield_curve.YieldCurve;
+    pub const YieldSnapshot = yield_curve.YieldSnapshot;
 };
 
 pub const sys = struct {
@@ -1495,4 +1507,8 @@ test {
     _ = variance_bridge;
     _ = depth_chart;
     _ = volume_profile;
+    _ = renko_chart;
+    _ = heikin_ashi_chart;
+    _ = point_figure_chart;
+    _ = yield_curve;
 }

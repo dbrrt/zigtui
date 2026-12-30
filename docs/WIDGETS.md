@@ -190,3 +190,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`CumulativeFlow`](reference/cumulative_flow.md) | [`VelocityChart`](reference/velocity_chart.md) | [`LeadTimeChart`](reference/lead_time_chart.md) | [`RetentionCurve`](reference/retention_curve.md) |
 | ![KpiScorecard](screenshots/kpi_scorecard.png) | ![VarianceBridge](screenshots/variance_bridge.png) | ![DepthChart](screenshots/depth_chart.png) | ![VolumeProfile](screenshots/volume_profile.png) |
 | [`KpiScorecard`](reference/kpi_scorecard.md) | [`VarianceBridge`](reference/variance_bridge.md) | [`DepthChart`](reference/depth_chart.md) | [`VolumeProfile`](reference/volume_profile.md) |
+| ![RenkoChart](screenshots/renko_chart.png) | ![HeikinAshiChart](screenshots/heikin_ashi_chart.png) | ![PointFigureChart](screenshots/point_figure_chart.png) | ![YieldCurve](screenshots/yield_curve.png) |
+| [`RenkoChart`](reference/renko_chart.md) | [`HeikinAshiChart`](reference/heikin_ashi_chart.md) | [`PointFigureChart`](reference/point_figure_chart.md) | [`YieldCurve`](reference/yield_curve.md) |

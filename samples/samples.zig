@@ -410,6 +410,10 @@ pub const all: []const Sample = &.{
     .{ .name = "VarianceBridge", .size = .{ .width = 46, .height = 7 }, .draw = drawVarianceBridge },
     .{ .name = "DepthChart", .size = .{ .width = 46, .height = 8 }, .draw = drawDepthChart },
     .{ .name = "VolumeProfile", .size = .{ .width = 46, .height = 8 }, .draw = drawVolumeProfile },
+    .{ .name = "RenkoChart", .size = .{ .width = 46, .height = 8 }, .draw = drawRenkoChart },
+    .{ .name = "HeikinAshiChart", .size = .{ .width = 46, .height = 8 }, .draw = drawHeikinAshiChart },
+    .{ .name = "PointFigureChart", .size = .{ .width = 44, .height = 8 }, .draw = drawPointFigureChart },
+    .{ .name = "YieldCurve", .size = .{ .width = 46, .height = 8 }, .draw = drawYieldCurve },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -5159,6 +5163,59 @@ fn drawVolumeProfile(s: *Stage) !void {
             .{ .price = 240, .buy_vol = 46, .sell_vol = 36 },
             .{ .price = 238, .buy_vol = 28, .sell_vol = 22 },
             .{ .price = 236, .buy_vol = 14, .sell_vol = 11 },
+        },
+    });
+}
+
+fn drawRenkoChart(s: *Stage) !void {
+    try s.widget(zui.charts.RenkoChart{
+        .title = "Cocoa Futures Renko",
+        .brick_size = 2.0,
+        .selected = 7,
+        .prices = &.{ 88, 90.4, 92.6, 95.1, 96.8, 94.2, 91.8, 94.5, 97.2, 100.4, 103.1, 100.6, 98.1, 101.2, 104.5 },
+    });
+}
+
+fn drawHeikinAshiChart(s: *Stage) !void {
+    try s.widget(zui.charts.HeikinAshiChart{
+        .title = "Durum Wheat Heikin-Ashi",
+        .selected = 8,
+        .candles = &.{
+            .{ .open = 510, .high = 516, .low = 508, .close = 514 },
+            .{ .open = 514, .high = 522, .low = 513, .close = 520 },
+            .{ .open = 520, .high = 529, .low = 519, .close = 527 },
+            .{ .open = 527, .high = 535, .low = 526, .close = 533 },
+            .{ .open = 533, .high = 538, .low = 529, .close = 531 },
+            .{ .open = 531, .high = 533, .low = 521, .close = 523 },
+            .{ .open = 523, .high = 525, .low = 514, .close = 516 },
+            .{ .open = 516, .high = 524, .low = 515, .close = 523 },
+            .{ .open = 523, .high = 532, .low = 522, .close = 530 },
+            .{ .open = 530, .high = 540, .low = 529, .close = 538 },
+            .{ .open = 538, .high = 545, .low = 536, .close = 543 },
+        },
+    });
+}
+
+fn drawPointFigureChart(s: *Stage) !void {
+    try s.widget(zui.charts.PointFigureChart{
+        .title = "Olive Oil 3-Box P&F",
+        .box_size = 1.0,
+        .reversal_boxes = 3,
+        .selected = 4,
+        .prices = &.{ 60, 62, 65, 67, 63, 61, 64, 68, 70, 66, 63, 67, 71, 73, 69, 66, 70, 74 },
+    });
+}
+
+fn drawYieldCurve(s: *Stage) !void {
+    try s.widget(zui.charts.YieldCurve{
+        .title = "Agri Credit Term Curve",
+        .tenors = &.{ "3M", "6M", "1Y", "2Y", "5Y", "10Y", "30Y" },
+        .selected_curve = 0,
+        .selected_tenor = 5,
+        .curves = &.{
+            .{ .name = "Now", .rates = &.{ 3.95, 4.05, 4.18, 4.35, 4.62, 4.88, 5.15 } },
+            .{ .name = "-1M", .rates = &.{ 4.20, 4.22, 4.25, 4.32, 4.48, 4.68, 4.92 } },
+            .{ .name = "-1Y", .rates = &.{ 5.15, 5.05, 4.85, 4.60, 4.38, 4.30, 4.42 } },
         },
     });
 }
