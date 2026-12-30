@@ -182,3 +182,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`PolarChart`](reference/polar_chart.md) | [`RoseChart`](reference/rose_chart.md) | [`StreamGraph`](reference/stream_graph.md) | [`SpiderComparison`](reference/spider_comparison.md) |
 | ![BodePlot](screenshots/bode_plot.png) | ![NyquistPlot](screenshots/nyquist_plot.png) | ![SmithChart](screenshots/smith_chart.png) | ![Spectrogram](screenshots/spectrogram.png) |
 | [`BodePlot`](reference/bode_plot.md) | [`NyquistPlot`](reference/nyquist_plot.md) | [`SmithChart`](reference/smith_chart.md) | [`Spectrogram`](reference/spectrogram.md) |
+| ![PhasorDiagram](screenshots/phasor_diagram.png) | ![PhasePortrait](screenshots/phase_portrait.png) | ![AutocorrelationPlot](screenshots/autocorrelation_plot.png) | ![PowerSpectrum](screenshots/power_spectrum.png) |
+| [`PhasorDiagram`](reference/phasor_diagram.md) | [`PhasePortrait`](reference/phase_portrait.md) | [`AutocorrelationPlot`](reference/autocorrelation_plot.md) | [`PowerSpectrum`](reference/power_spectrum.md) |

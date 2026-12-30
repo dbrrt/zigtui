@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const power_spectrum = @import("power_spectrum.zig");
+const autocorrelation_plot = @import("autocorrelation_plot.zig");
+const phase_portrait = @import("phase_portrait.zig");
+const phasor_diagram = @import("phasor_diagram.zig");
 const spectrogram = @import("spectrogram.zig");
 const smith_chart = @import("smith_chart.zig");
 const nyquist_plot = @import("nyquist_plot.zig");
@@ -1037,6 +1041,13 @@ pub const charts = struct {
     pub const SmithChart = smith_chart.SmithChart;
     pub const ImpedancePoint = smith_chart.ImpedancePoint;
     pub const Spectrogram = spectrogram.Spectrogram;
+    pub const PhasorDiagram = phasor_diagram.PhasorDiagram;
+    pub const PhasorVector = phasor_diagram.PhasorVector;
+    pub const PhasePortrait = phase_portrait.PhasePortrait;
+    pub const PhaseState = phase_portrait.PhaseState;
+    pub const AutocorrelationPlot = autocorrelation_plot.AutocorrelationPlot;
+    pub const PowerSpectrum = power_spectrum.PowerSpectrum;
+    pub const PsdBin = power_spectrum.PsdBin;
 };
 
 pub const sys = struct {
@@ -1433,4 +1444,8 @@ test {
     _ = nyquist_plot;
     _ = smith_chart;
     _ = spectrogram;
+    _ = phasor_diagram;
+    _ = phase_portrait;
+    _ = autocorrelation_plot;
+    _ = power_spectrum;
 }

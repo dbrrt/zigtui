@@ -394,6 +394,10 @@ pub const all: []const Sample = &.{
     .{ .name = "NyquistPlot", .size = .{ .width = 44, .height = 9 }, .draw = drawNyquistPlot },
     .{ .name = "SmithChart", .size = .{ .width = 44, .height = 9 }, .draw = drawSmithChart },
     .{ .name = "Spectrogram", .size = .{ .width = 46, .height = 7 }, .draw = drawSpectrogram },
+    .{ .name = "PhasorDiagram", .size = .{ .width = 44, .height = 9 }, .draw = drawPhasorDiagram },
+    .{ .name = "PhasePortrait", .size = .{ .width = 44, .height = 8 }, .draw = drawPhasePortrait },
+    .{ .name = "AutocorrelationPlot", .size = .{ .width = 46, .height = 7 }, .draw = drawAutocorrelationPlot },
+    .{ .name = "PowerSpectrum", .size = .{ .width = 46, .height = 8 }, .draw = drawPowerSpectrum },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -4882,6 +4886,67 @@ fn drawSpectrogram(s: *Stage) !void {
             &.{ -49, -33, -17, -10, -19, -36 },
             &.{ -53, -39, -24, -16, -26, -42 },
             &.{ -56, -44, -31, -23, -33, -46 },
+        },
+    });
+}
+
+fn drawPhasorDiagram(s: *Stage) !void {
+    try s.widget(zui.charts.PhasorDiagram{
+        .title = "3-Phase Deck Oven",
+        .selected = 0,
+        .vectors = &.{
+            .{ .label = "L1", .amplitude = 232, .phase_deg = 0 },
+            .{ .label = "L2", .amplitude = 228, .phase_deg = 120 },
+            .{ .label = "L3", .amplitude = 230, .phase_deg = -120 },
+            .{ .label = "I1", .amplitude = 148, .phase_deg = -24 },
+        },
+    });
+}
+
+fn drawPhasePortrait(s: *Stage) !void {
+    try s.widget(zui.charts.PhasePortrait{
+        .title = "Sous-Vide Bath Orbit",
+        .equilibrium_x = 62.5,
+        .selected = 3,
+        .trajectory = &.{
+            .{ .x = 53.0, .dxdt = 4.6 },
+            .{ .x = 58.5, .dxdt = 4.1 },
+            .{ .x = 64.2, .dxdt = 1.8 },
+            .{ .x = 65.8, .dxdt = -0.9 },
+            .{ .x = 63.6, .dxdt = -1.7 },
+            .{ .x = 61.1, .dxdt = -0.6 },
+            .{ .x = 62.2, .dxdt = 0.4 },
+            .{ .x = 62.5, .dxdt = 0.0 },
+        },
+    });
+}
+
+fn drawAutocorrelationPlot(s: *Stage) !void {
+    try s.widget(zui.charts.AutocorrelationPlot{
+        .title = "Daily Ramen Covers ACF",
+        .confidence_bound = 0.24,
+        .selected = 7,
+        .lags = &.{ 1.0, 0.36, -0.08, -0.29, -0.24, -0.04, 0.31, 0.82, 0.28, -0.11, -0.27, -0.18, 0.09, 0.34, 0.74 },
+    });
+}
+
+fn drawPowerSpectrum(s: *Stage) !void {
+    try s.widget(zui.charts.PowerSpectrum{
+        .title = "Hood Blower PSD",
+        .peak_prominence_db = 12.0,
+        .selected = 3,
+        .bins = &.{
+            .{ .freq_hz = 10, .power_db = -72 },
+            .{ .freq_hz = 30, .power_db = -66 },
+            .{ .freq_hz = 50, .power_db = -58 },
+            .{ .freq_hz = 60, .power_db = -22 },
+            .{ .freq_hz = 85, .power_db = -64 },
+            .{ .freq_hz = 120, .power_db = -34 },
+            .{ .freq_hz = 150, .power_db = -68 },
+            .{ .freq_hz = 180, .power_db = -44 },
+            .{ .freq_hz = 215, .power_db = -71 },
+            .{ .freq_hz = 240, .power_db = -53 },
+            .{ .freq_hz = 280, .power_db = -74 },
         },
     });
 }
