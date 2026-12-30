@@ -1,5 +1,5 @@
-//! Source code in color: a small lexer interface, and lexers for Zig, JSON
-//! and shell.
+//! Source code in color: a small lexer interface, and built-in lexers for
+//! Zig, C, Rust, Go, Python, SQL, JSON, TOML, YAML, Markdown, diff and shell.
 //!
 //! A `Language` reads one line at a time. To add one, write its `next`:
 //!
@@ -42,9 +42,15 @@ pub const Language = struct {
     /// of a Markdown code block.
     pub fn named(name: []const u8) ?*const Language {
         const known = .{
-            .{ "zig", &zig },       .{ "zon", &zig },    .{ "json", &json }, .{ "jsonl", &json },
-            .{ "sh", &shell },      .{ "bash", &shell }, .{ "zsh", &shell }, .{ "shell", &shell },
-            .{ "console", &shell },
+            .{ "zig", &zig },           .{ "zon", &zig },        .{ "c", &c },         .{ "h", &c },
+            .{ "cpp", &c },             .{ "hpp", &c },          .{ "cc", &c },        .{ "cxx", &c },
+            .{ "rs", &rust },           .{ "rust", &rust },      .{ "go", &go },       .{ "golang", &go },
+            .{ "py", &python },         .{ "python", &python },  .{ "sql", &sql },     .{ "sqlite", &sql },
+            .{ "postgres", &sql },      .{ "postgresql", &sql }, .{ "mysql", &sql },   .{ "json", &json },
+            .{ "jsonl", &json },        .{ "toml", &toml },      .{ "ini", &toml },    .{ "cfg", &toml },
+            .{ "conf", &toml },         .{ "yaml", &yaml },      .{ "yml", &yaml },    .{ "md", &markdown },
+            .{ "markdown", &markdown }, .{ "diff", &diff },      .{ "patch", &diff },  .{ "sh", &shell },
+            .{ "bash", &shell },        .{ "zsh", &shell },      .{ "shell", &shell }, .{ "console", &shell },
         };
         inline for (known) |entry| if (std.ascii.eqlIgnoreCase(name, entry[0])) return entry[1];
         return null;
@@ -164,7 +170,16 @@ pub fn lineWidth(line: []const u8, tab_width: u16) usize {
 }
 
 pub const zig: Language = .{ .name = "zig", .next = nextZig };
+pub const c: Language = .{ .name = "c", .next = nextC, .multiline = true };
+pub const rust: Language = .{ .name = "rust", .next = nextRust, .multiline = true };
+pub const go: Language = .{ .name = "go", .next = nextGo, .multiline = true };
+pub const python: Language = .{ .name = "python", .next = nextPython, .multiline = true };
+pub const sql: Language = .{ .name = "sql", .next = nextSql, .multiline = true };
 pub const json: Language = .{ .name = "json", .next = nextJson };
+pub const toml: Language = .{ .name = "toml", .next = nextToml, .multiline = true };
+pub const yaml: Language = .{ .name = "yaml", .next = nextYaml };
+pub const markdown: Language = .{ .name = "markdown", .next = nextMarkdown, .multiline = true };
+pub const diff: Language = .{ .name = "diff", .next = nextDiff };
 pub const shell: Language = .{ .name = "shell", .next = nextShell, .multiline = true };
 
 fn isWord(b: u8) bool {
@@ -318,6 +333,428 @@ fn nextShell(line: []const u8, at: usize, state: *u32) Token {
     return .{ .end = end, .kind = kind };
 }
 
+/// Continues or starts a `/* ... */` comment using `state.* == 1`.
+fn blockComment(line: []const u8, at: usize, state: *u32) ?Token {
+    if (state.* == 1) {
+        if (std.mem.indexOfPos(u8, line, at, "*/")) |end| {
+            state.* = 0;
+            return .{ .end = end + 2, .kind = .comment };
+        }
+        return .{ .end = line.len, .kind = .comment };
+    }
+    if (std.mem.startsWith(u8, line[at..], "/*")) {
+        if (std.mem.indexOfPos(u8, line, at + 2, "*/")) |end| {
+            return .{ .end = end + 2, .kind = .comment };
+        }
+        state.* = 1;
+        return .{ .end = line.len, .kind = .comment };
+    }
+    return null;
+}
+
+/// Continues a triple-quoted `"""` or `'''` string using `state.*` as the quote byte.
+fn tripleQuoteRest(line: []const u8, from: usize, state: *u32) Token {
+    const q: u8 = @intCast(state.*);
+    var i = from;
+    while (i + 3 <= line.len) : (i += 1) {
+        if (line[i] == '\\') {
+            i += 1;
+            continue;
+        }
+        if (line[i] == q and line[i + 1] == q and line[i + 2] == q) {
+            state.* = 0;
+            return .{ .end = i + 3, .kind = .string };
+        }
+    }
+    return .{ .end = line.len, .kind = .string };
+}
+
+const c_keywords: std.StaticStringMap(void) = .initComptime(.{
+    .{"auto"},      .{"break"},         .{"case"},     .{"catch"},    .{"class"},    .{"const"},    .{"constexpr"},
+    .{"continue"},  .{"default"},       .{"delete"},   .{"do"},       .{"else"},     .{"enum"},     .{"explicit"},
+    .{"extern"},    .{"false"},         .{"for"},      .{"goto"},     .{"if"},       .{"inline"},   .{"namespace"},
+    .{"new"},       .{"noexcept"},      .{"nullptr"},  .{"NULL"},     .{"operator"}, .{"override"}, .{"private"},
+    .{"protected"}, .{"public"},        .{"register"}, .{"restrict"}, .{"return"},   .{"sizeof"},   .{"static"},
+    .{"struct"},    .{"static_assert"}, .{"switch"},   .{"template"}, .{"this"},     .{"throw"},    .{"true"},
+    .{"try"},       .{"typedef"},       .{"typename"}, .{"union"},    .{"using"},    .{"virtual"},  .{"volatile"},
+    .{"while"},
+});
+
+const c_types: std.StaticStringMap(void) = .initComptime(.{
+    .{"bool"},     .{"char"},      .{"double"}, .{"float"},   .{"int"},    .{"long"},    .{"short"},
+    .{"signed"},   .{"unsigned"},  .{"void"},   .{"wchar_t"}, .{"size_t"}, .{"ssize_t"}, .{"ptrdiff_t"},
+    .{"intptr_t"}, .{"uintptr_t"}, .{"FILE"},
+});
+
+fn nextC(line: []const u8, at: usize, state: *u32) Token {
+    if (blockComment(line, at, state)) |tok| return tok;
+    const b = line[at];
+    const rest = line[at..];
+    if (b == ' ' or b == '\t') return .{ .end = blankEnd(line, at) };
+    if (std.mem.startsWith(u8, rest, "//")) return .{ .end = line.len, .kind = .comment };
+    if (b == '#' and std.mem.trim(u8, line[0..at], " \t").len == 0) {
+        const after = blankEnd(line, at + 1);
+        return .{ .end = @max(wordEnd(line, after), at + 1), .kind = .builtin };
+    }
+    if (b == '"' or b == '\'') return .{ .end = quoteEnd(line, at + 1, b), .kind = .string };
+    if (std.ascii.isDigit(b)) return .{ .end = numberEnd(line, at), .kind = .number };
+    if (!isWord(b)) return .{ .end = at + 1, .kind = .punctuation };
+    const end = wordEnd(line, at);
+    const word = line[at..end];
+    const kind: Kind = if (c_keywords.has(word))
+        .keyword
+    else if (c_types.has(word) or std.mem.endsWith(u8, word, "_t"))
+        .type
+    else if (end < line.len and line[end] == '(')
+        .function
+    else if (std.ascii.isUpper(b))
+        .type
+    else
+        .plain;
+    return .{ .end = end, .kind = kind };
+}
+
+const rust_keywords: std.StaticStringMap(void) = .initComptime(.{
+    .{"as"},   .{"async"},  .{"await"},  .{"break"}, .{"const"},  .{"continue"}, .{"crate"}, .{"dyn"},
+    .{"else"}, .{"enum"},   .{"extern"}, .{"false"}, .{"fn"},     .{"for"},      .{"if"},    .{"impl"},
+    .{"in"},   .{"let"},    .{"loop"},   .{"match"}, .{"mod"},    .{"move"},     .{"mut"},   .{"pub"},
+    .{"ref"},  .{"return"}, .{"self"},   .{"Self"},  .{"static"}, .{"struct"},   .{"super"}, .{"trait"},
+    .{"true"}, .{"type"},   .{"unsafe"}, .{"use"},   .{"where"},  .{"while"},
+});
+
+const rust_types: std.StaticStringMap(void) = .initComptime(.{
+    .{"bool"}, .{"char"}, .{"str"}, .{"usize"}, .{"isize"}, .{"String"}, .{"Vec"}, .{"Option"}, .{"Result"}, .{"Box"},
+});
+
+fn nextRust(line: []const u8, at: usize, state: *u32) Token {
+    if (blockComment(line, at, state)) |tok| return tok;
+    const b = line[at];
+    const rest = line[at..];
+    if (b == ' ' or b == '\t') return .{ .end = blankEnd(line, at) };
+    if (std.mem.startsWith(u8, rest, "//")) return .{ .end = line.len, .kind = .comment };
+    if (b == '#' and rest.len > 1 and (rest[1] == '[' or (rest[1] == '!' and rest.len > 2 and rest[2] == '[')))
+        return .{ .end = if (std.mem.indexOfScalarPos(u8, line, at, ']')) |i| i + 1 else line.len, .kind = .builtin };
+    if ((b == 'r' or b == 'b') and rest.len > 1 and rest[1] == '"')
+        return .{ .end = quoteEnd(line, at + 2, '"'), .kind = .string };
+    if (b == '"') return .{ .end = quoteEnd(line, at + 1, '"'), .kind = .string };
+    if (b == '\'') {
+        if (rest.len > 1 and rest[1] == '\\') return .{ .end = quoteEnd(line, at + 1, '\''), .kind = .string };
+        const w_end = wordEnd(line, at + 1);
+        if (w_end > at + 1 and (w_end >= line.len or line[w_end] != '\''))
+            return .{ .end = w_end, .kind = .builtin };
+        return .{ .end = quoteEnd(line, at + 1, '\''), .kind = .string };
+    }
+    if (std.ascii.isDigit(b)) return .{ .end = numberEnd(line, at), .kind = .number };
+    if (!isWord(b)) return .{ .end = at + 1, .kind = .punctuation };
+    const end = wordEnd(line, at);
+    const word = line[at..end];
+    if (end < line.len and line[end] == '!') return .{ .end = end + 1, .kind = .builtin };
+    const kind: Kind = if (rust_keywords.has(word))
+        .keyword
+    else if (rust_types.has(word) or isIntOrFloat(word))
+        .type
+    else if (end < line.len and line[end] == '(')
+        .function
+    else if (std.ascii.isUpper(b))
+        .type
+    else
+        .plain;
+    return .{ .end = end, .kind = kind };
+}
+
+const go_keywords: std.StaticStringMap(void) = .initComptime(.{
+    .{"break"},  .{"case"},   .{"chan"},        .{"const"},   .{"continue"}, .{"default"}, .{"defer"},
+    .{"else"},   .{"for"},    .{"fallthrough"}, .{"func"},    .{"go"},       .{"goto"},    .{"if"},
+    .{"import"}, .{"map"},    .{"interface"},   .{"package"}, .{"range"},    .{"return"},  .{"select"},
+    .{"struct"}, .{"switch"}, .{"type"},        .{"var"},     .{"true"},     .{"false"},   .{"nil"},
+    .{"iota"},
+});
+
+const go_types: std.StaticStringMap(void) = .initComptime(.{
+    .{"any"},     .{"bool"},    .{"byte"}, .{"comparable"}, .{"complex64"}, .{"complex128"}, .{"error"},
+    .{"float32"}, .{"float64"}, .{"int"},  .{"int8"},       .{"int16"},     .{"int32"},      .{"int64"},
+    .{"rune"},    .{"string"},  .{"uint"}, .{"uint8"},      .{"uint16"},    .{"uint32"},     .{"uint64"},
+    .{"uintptr"},
+});
+
+const go_builtins: std.StaticStringMap(void) = .initComptime(.{
+    .{"append"}, .{"cap"},     .{"clear"}, .{"close"}, .{"complex"}, .{"copy"},  .{"delete"}, .{"imag"},
+    .{"len"},    .{"make"},    .{"max"},   .{"min"},   .{"new"},     .{"panic"}, .{"print"},  .{"println"},
+    .{"real"},   .{"recover"},
+});
+
+fn nextGo(line: []const u8, at: usize, state: *u32) Token {
+    if (state.* == '`') {
+        if (std.mem.indexOfScalarPos(u8, line, at, '`')) |end| {
+            state.* = 0;
+            return .{ .end = end + 1, .kind = .string };
+        }
+        return .{ .end = line.len, .kind = .string };
+    }
+    if (blockComment(line, at, state)) |tok| return tok;
+    const b = line[at];
+    const rest = line[at..];
+    if (b == ' ' or b == '\t') return .{ .end = blankEnd(line, at) };
+    if (std.mem.startsWith(u8, rest, "//")) return .{ .end = line.len, .kind = .comment };
+    if (b == '`') {
+        if (std.mem.indexOfScalarPos(u8, line, at + 1, '`')) |end| return .{ .end = end + 1, .kind = .string };
+        state.* = '`';
+        return .{ .end = line.len, .kind = .string };
+    }
+    if (b == '"' or b == '\'') return .{ .end = quoteEnd(line, at + 1, b), .kind = .string };
+    if (std.ascii.isDigit(b)) return .{ .end = numberEnd(line, at), .kind = .number };
+    if (!isWord(b)) return .{ .end = at + 1, .kind = .punctuation };
+    const end = wordEnd(line, at);
+    const word = line[at..end];
+    const kind: Kind = if (go_keywords.has(word))
+        .keyword
+    else if (go_types.has(word))
+        .type
+    else if (go_builtins.has(word) and end < line.len and line[end] == '(')
+        .builtin
+    else if (end < line.len and line[end] == '(')
+        .function
+    else if (std.ascii.isUpper(b))
+        .type
+    else
+        .plain;
+    return .{ .end = end, .kind = kind };
+}
+
+const python_keywords: std.StaticStringMap(void) = .initComptime(.{
+    .{"and"},      .{"as"},   .{"assert"},   .{"async"}, .{"await"},  .{"break"},  .{"case"},  .{"class"},
+    .{"continue"}, .{"def"},  .{"del"},      .{"elif"},  .{"else"},   .{"except"}, .{"False"}, .{"finally"},
+    .{"for"},      .{"from"}, .{"global"},   .{"if"},    .{"import"}, .{"in"},     .{"is"},    .{"lambda"},
+    .{"match"},    .{"None"}, .{"nonlocal"}, .{"not"},   .{"or"},     .{"pass"},   .{"raise"}, .{"return"},
+    .{"True"},     .{"try"},  .{"type"},     .{"while"}, .{"with"},   .{"yield"},  .{"self"},  .{"cls"},
+});
+
+const python_builtins: std.StaticStringMap(void) = .initComptime(.{
+    .{"bool"},  .{"bytes"},  .{"dict"}, .{"enumerate"}, .{"float"}, .{"int"}, .{"isinstance"}, .{"len"},
+    .{"list"},  .{"object"}, .{"open"}, .{"print"},     .{"range"}, .{"set"}, .{"str"},        .{"super"},
+    .{"tuple"}, .{"zip"},
+});
+
+fn nextPython(line: []const u8, at: usize, state: *u32) Token {
+    if (state.* == '"' or state.* == '\'') return tripleQuoteRest(line, at, state);
+    const b = line[at];
+    const rest = line[at..];
+    if (b == ' ' or b == '\t') return .{ .end = blankEnd(line, at) };
+    if (b == '#') return .{ .end = line.len, .kind = .comment };
+    if (b == '@') return .{ .end = @max(wordEnd(line, at + 1), at + 1), .kind = .builtin };
+    const prefix: usize = if (std.mem.indexOfScalar(u8, "fFrRbBuU", b) != null and rest.len > 1 and (rest[1] == '"' or rest[1] == '\'')) 1 else 0;
+    if (prefix == 1 or b == '"' or b == '\'') {
+        const q = line[at + prefix];
+        if (at + prefix + 3 <= line.len and line[at + prefix + 1] == q and line[at + prefix + 2] == q) {
+            state.* = q;
+            return tripleQuoteRest(line, at + prefix + 3, state);
+        }
+        return .{ .end = quoteEnd(line, at + prefix + 1, q), .kind = .string };
+    }
+    if (std.ascii.isDigit(b)) return .{ .end = numberEnd(line, at), .kind = .number };
+    if (!isWord(b)) return .{ .end = at + 1, .kind = .punctuation };
+    const end = wordEnd(line, at);
+    const word = line[at..end];
+    const kind: Kind = if (python_keywords.has(word))
+        .keyword
+    else if (python_builtins.has(word))
+        .builtin
+    else if (end < line.len and line[end] == '(')
+        .function
+    else if (std.ascii.isUpper(b))
+        .type
+    else
+        .plain;
+    return .{ .end = end, .kind = kind };
+}
+
+const sql_keywords: std.StaticStringMap(void) = .initComptime(.{
+    .{"select"},     .{"from"},        .{"where"},     .{"insert"},    .{"into"},       .{"values"}, .{"update"},
+    .{"set"},        .{"delete"},      .{"create"},    .{"drop"},      .{"alter"},      .{"table"},  .{"index"},
+    .{"view"},       .{"join"},        .{"inner"},     .{"left"},      .{"right"},      .{"full"},   .{"outer"},
+    .{"cross"},      .{"on"},          .{"as"},        .{"and"},       .{"or"},         .{"not"},    .{"null"},
+    .{"is"},         .{"in"},          .{"exists"},    .{"between"},   .{"like"},       .{"ilike"},  .{"group"},
+    .{"by"},         .{"order"},       .{"asc"},       .{"desc"},      .{"having"},     .{"limit"},  .{"offset"},
+    .{"union"},      .{"all"},         .{"distinct"},  .{"case"},      .{"when"},       .{"then"},   .{"else"},
+    .{"end"},        .{"with"},        .{"recursive"}, .{"returning"}, .{"primary"},    .{"key"},    .{"foreign"},
+    .{"references"}, .{"unique"},      .{"default"},   .{"check"},     .{"constraint"}, .{"begin"},  .{"commit"},
+    .{"rollback"},   .{"transaction"}, .{"explain"},   .{"analyze"},   .{"true"},       .{"false"},
+});
+
+const sql_types: std.StaticStringMap(void) = .initComptime(.{
+    .{"int"},    .{"integer"}, .{"bigint"},  .{"smallint"},  .{"serial"},      .{"real"}, .{"float"},
+    .{"double"}, .{"numeric"}, .{"decimal"}, .{"text"},      .{"varchar"},     .{"char"}, .{"boolean"},
+    .{"bool"},   .{"date"},    .{"time"},    .{"timestamp"}, .{"timestamptz"}, .{"uuid"}, .{"json"},
+    .{"jsonb"},  .{"blob"},    .{"bytea"},
+});
+
+fn sqlQuoteEnd(line: []const u8, from: usize, quote: u8) usize {
+    var i = from;
+    while (i < line.len) : (i += 1) {
+        if (line[i] == quote) {
+            if (i + 1 < line.len and line[i + 1] == quote) {
+                i += 1;
+                continue;
+            }
+            return i + 1;
+        }
+    }
+    return line.len;
+}
+
+fn nextSql(line: []const u8, at: usize, state: *u32) Token {
+    if (blockComment(line, at, state)) |tok| return tok;
+    const b = line[at];
+    const rest = line[at..];
+    if (b == ' ' or b == '\t') return .{ .end = blankEnd(line, at) };
+    if (std.mem.startsWith(u8, rest, "--")) return .{ .end = line.len, .kind = .comment };
+    if (b == '\'') return .{ .end = sqlQuoteEnd(line, at + 1, '\''), .kind = .string };
+    if (b == '"' or b == '`') return .{ .end = sqlQuoteEnd(line, at + 1, b), .kind = .key };
+    if ((b == '$' or b == ':') and rest.len > 1 and isWord(rest[1]))
+        return .{ .end = wordEnd(line, at + 1), .kind = .builtin };
+    if (b == '?') return .{ .end = at + 1, .kind = .builtin };
+    if (std.ascii.isDigit(b)) return .{ .end = numberEnd(line, at), .kind = .number };
+    if (!isWord(b)) return .{ .end = at + 1, .kind = .punctuation };
+    const end = wordEnd(line, at);
+    const word = line[at..end];
+    var lower_buf: [24]u8 = undefined;
+    const lower: ?[]const u8 = if (word.len <= lower_buf.len) blk: {
+        for (word, 0..) |ch, i| lower_buf[i] = std.ascii.toLower(ch);
+        break :blk lower_buf[0..word.len];
+    } else null;
+    const kind: Kind = if (lower != null and sql_keywords.has(lower.?))
+        .keyword
+    else if (lower != null and sql_types.has(lower.?))
+        .type
+    else if (end < line.len and line[end] == '(')
+        .function
+    else
+        .plain;
+    return .{ .end = end, .kind = kind };
+}
+
+fn nextToml(line: []const u8, at: usize, state: *u32) Token {
+    if (state.* == '"' or state.* == '\'') return tripleQuoteRest(line, at, state);
+    const b = line[at];
+    const rest = line[at..];
+    if (b == ' ' or b == '\t') return .{ .end = blankEnd(line, at) };
+    if (b == '#' or (b == ';' and (at == 0 or line[at - 1] == ' ' or line[at - 1] == '\t')))
+        return .{ .end = line.len, .kind = .comment };
+    if (b == '"' or b == '\'') {
+        if (rest.len >= 3 and rest[1] == b and rest[2] == b) {
+            state.* = b;
+            return tripleQuoteRest(line, at + 3, state);
+        }
+        return .{ .end = if (b == '"') quoteEnd(line, at + 1, '"') else sqlQuoteEnd(line, at + 1, '\''), .kind = .string };
+    }
+    if (b == '[' and std.mem.trim(u8, line[0..at], " \t").len == 0) {
+        const end = if (std.mem.indexOfScalarPos(u8, line, at, ']')) |i|
+            if (i + 1 < line.len and line[i + 1] == ']') i + 2 else i + 1
+        else
+            line.len;
+        return .{ .end = end, .kind = .type };
+    }
+    if (std.ascii.isDigit(b) or ((b == '-' or b == '+') and rest.len > 1 and std.ascii.isDigit(rest[1]))) {
+        var end = at + 1;
+        while (end < line.len and (isWord(line[end]) or std.mem.indexOfScalar(u8, ".-+:", line[end]) != null)) end += 1;
+        const after = blankEnd(line, end);
+        if (after < line.len and line[after] == '=') return .{ .end = end, .kind = .key };
+        return .{ .end = end, .kind = .number };
+    }
+    if (isWord(b) or b == '-') {
+        var end = at;
+        while (end < line.len and (isWord(line[end]) or line[end] == '-')) end += 1;
+        const word = line[at..end];
+        const after = blankEnd(line, end);
+        if (after < line.len and (line[after] == '=' or line[after] == '.')) return .{ .end = end, .kind = .key };
+        if (std.mem.eql(u8, word, "true") or std.mem.eql(u8, word, "false")) return .{ .end = end, .kind = .keyword };
+        return .{ .end = end };
+    }
+    return .{ .end = at + 1, .kind = .punctuation };
+}
+
+fn nextYaml(line: []const u8, at: usize, _: *u32) Token {
+    const b = line[at];
+    const rest = line[at..];
+    if (b == ' ' or b == '\t') return .{ .end = blankEnd(line, at) };
+    if (b == '#' and (at == 0 or line[at - 1] == ' ' or line[at - 1] == '\t'))
+        return .{ .end = line.len, .kind = .comment };
+    if (at == 0 and (std.mem.eql(u8, rest, "---") or std.mem.eql(u8, rest, "...") or std.mem.startsWith(u8, rest, "--- ") or std.mem.startsWith(u8, rest, "... ")))
+        return .{ .end = at + 3, .kind = .keyword };
+    if (b == '"' or b == '\'') {
+        const end = if (b == '"') quoteEnd(line, at + 1, '"') else sqlQuoteEnd(line, at + 1, '\'');
+        const after = blankEnd(line, end);
+        return .{ .end = end, .kind = if (after < line.len and line[after] == ':') .key else .string };
+    }
+    if ((b == '&' or b == '*' or b == '!') and rest.len > 1 and isWord(rest[1]))
+        return .{ .end = wordEnd(line, at + 1), .kind = .builtin };
+    if (!isWord(b) and b != '-' and b != '~') return .{ .end = at + 1, .kind = .punctuation };
+    if (b == '-' and (rest.len == 1 or rest[1] == ' ' or rest[1] == '\t'))
+        return .{ .end = at + 1, .kind = .punctuation };
+    var end = at + 1;
+    while (end < line.len and std.mem.indexOfScalar(u8, ":#[]{}, \t\"'", line[end]) == null) end += 1;
+    const word = line[at..end];
+    const after = blankEnd(line, end);
+    if (after < line.len and line[after] == ':' and (after + 1 == line.len or line[after + 1] == ' ' or line[after + 1] == '\t'))
+        return .{ .end = end, .kind = .key };
+    if (std.mem.eql(u8, word, "true") or std.mem.eql(u8, word, "false") or std.mem.eql(u8, word, "null") or std.mem.eql(u8, word, "~"))
+        return .{ .end = end, .kind = .keyword };
+    if (std.ascii.isDigit(b) or (b == '-' and word.len > 1 and std.ascii.isDigit(word[1])))
+        return .{ .end = end, .kind = .number };
+    return .{ .end = end };
+}
+
+fn nextMarkdown(line: []const u8, at: usize, state: *u32) Token {
+    const b = line[at];
+    const rest = line[at..];
+    const leading = std.mem.trim(u8, line[0..at], " \t").len == 0;
+    if (leading and std.mem.startsWith(u8, rest, "```")) {
+        state.* = @intFromBool(state.* == 0);
+        return .{ .end = line.len, .kind = .builtin };
+    }
+    if (state.* == 1) return .{ .end = line.len, .kind = .string };
+    if (b == ' ' or b == '\t') return .{ .end = blankEnd(line, at) };
+    if (leading and b == '#') return .{ .end = line.len, .kind = .type };
+    if (leading and b == '>') return .{ .end = at + 1, .kind = .comment };
+    if (leading and (b == '-' or b == '*' or b == '+') and rest.len > 1 and (rest[1] == ' ' or rest[1] == '\t'))
+        return .{ .end = at + 1, .kind = .keyword };
+    if (b == '`') {
+        const end = if (std.mem.indexOfScalarPos(u8, line, at + 1, '`')) |i| i + 1 else line.len;
+        return .{ .end = end, .kind = .string };
+    }
+    if (b == '[') {
+        if (std.mem.indexOfScalarPos(u8, line, at + 1, ']')) |close| {
+            return .{ .end = close + 1, .kind = .key };
+        }
+    }
+    if (b == '(' and at > 0 and line[at - 1] == ']') {
+        if (std.mem.indexOfScalarPos(u8, line, at + 1, ')')) |close| {
+            return .{ .end = close + 1, .kind = .builtin };
+        }
+    }
+    if (std.mem.startsWith(u8, rest, "**") or std.mem.startsWith(u8, rest, "__"))
+        return .{ .end = at + 2, .kind = .keyword };
+    var end = at + 1;
+    while (end < line.len and std.mem.indexOfScalar(u8, " \t`[]()*_", line[end]) == null) end += 1;
+    return .{ .end = end };
+}
+
+fn nextDiff(line: []const u8, at: usize, _: *u32) Token {
+    const rest = line[at..];
+    if (at == 0) {
+        if (std.mem.startsWith(u8, rest, "+++") or std.mem.startsWith(u8, rest, "---") or std.mem.startsWith(u8, rest, "diff ") or std.mem.startsWith(u8, rest, "index "))
+            return .{ .end = line.len, .kind = .key };
+        if (std.mem.startsWith(u8, rest, "@@")) {
+            if (std.mem.indexOfPos(u8, line, 2, "@@")) |end| return .{ .end = end + 2, .kind = .builtin };
+            return .{ .end = line.len, .kind = .builtin };
+        }
+        if (rest[0] == '+') return .{ .end = line.len, .kind = .string };
+        if (rest[0] == '-') return .{ .end = line.len, .kind = .keyword };
+        if (rest[0] == '\\') return .{ .end = line.len, .kind = .comment };
+    }
+    return .{ .end = line.len };
+}
+
 const testing = std.testing;
 
 fn expectKinds(language: *const Language, line: []const u8, expected: []const u8) !void {
@@ -348,12 +785,59 @@ test "shell, with a string over two lines" {
     try testing.expectEqual(0, stateAfter(&shell, "echo \"one\ntwo\""));
 }
 
+test "c, rust, go and python" {
+    try testing.expectEqual(&c, Language.named("cpp").?);
+    try expectKinds(&c, "  #include", "#include:builtin");
+    try expectKinds(&c, "static uint32_t run(int n) { return 0; } /* ok */", "static:keyword uint32_t:type run:function (:punctuation int:type n:plain ):punctuation {:punctuation return:keyword 0:number ;:punctuation }:punctuation /* ok */:comment");
+    try testing.expectEqual(1, stateAfter(&c, "/* open\nstill open"));
+    try testing.expectEqual(0, stateAfter(&c, "/* open\nclosed */"));
+
+    try testing.expectEqual(&rust, Language.named("rs").?);
+    try expectKinds(&rust, "#[test] pub fn f<'a>(x: &'a u32) { println!(\"x\"); }", "#[test]:builtin pub:keyword fn:keyword f:plain <:punctuation 'a:builtin >:punctuation (:punctuation x:plain ::punctuation &:punctuation 'a:builtin u32:type ):punctuation {:punctuation println!:builtin (:punctuation \"x\":string ):punctuation ;:punctuation }:punctuation");
+
+    try testing.expectEqual(&go, Language.named("golang").?);
+    try expectKinds(&go, "func main() { s := make([]byte, 8) }", "func:keyword main:function (:punctuation ):punctuation {:punctuation s:plain ::punctuation =:punctuation make:builtin (:punctuation [:punctuation ]:punctuation byte:type ,:punctuation 8:number ):punctuation }:punctuation");
+    try testing.expectEqual('`', stateAfter(&go, "s := `raw\nline"));
+    try testing.expectEqual(0, stateAfter(&go, "s := `raw\nline`"));
+
+    try testing.expectEqual(&python, Language.named("py").?);
+    try expectKinds(&python, "@cache", "@cache:builtin");
+    try expectKinds(&python, "def total(xs: list) -> int: return len(f\"hi\") # ok", "def:keyword total:function (:punctuation xs:plain ::punctuation list:builtin ):punctuation -:punctuation >:punctuation int:builtin ::punctuation return:keyword len:builtin (:punctuation f\"hi\":string ):punctuation # ok:comment");
+    try testing.expectEqual('"', stateAfter(&python, "doc = \"\"\"hello\nworld"));
+    try testing.expectEqual(0, stateAfter(&python, "doc = \"\"\"hello\nworld\"\"\""));
+}
+
+test "sql, toml, yaml, markdown and diff" {
+    try testing.expectEqual(&sql, Language.named("postgres").?);
+    try expectKinds(&sql, "SELECT count(\"id\"), 'it''s' FROM items WHERE qty >= $1 -- q", "SELECT:keyword count:function (:punctuation \"id\":key ):punctuation ,:punctuation 'it''s':string FROM:keyword items:plain WHERE:keyword qty:plain >:punctuation =:punctuation $1:builtin -- q:comment");
+
+    try testing.expectEqual(&toml, Language.named("ini").?);
+    try expectKinds(&toml, "[[servers]]", "[[servers]]:type");
+    try expectKinds(&toml, "port = 8080 # main", "port:key =:punctuation 8080:number # main:comment");
+
+    try testing.expectEqual(&yaml, Language.named("yml").?);
+    try expectKinds(&yaml, "host: \"db\" # primary", "host:key ::punctuation \"db\":string # primary:comment");
+    try expectKinds(&yaml, "enabled: true", "enabled:key ::punctuation true:keyword");
+
+    try testing.expectEqual(&markdown, Language.named("md").?);
+    try expectKinds(&markdown, "# Guide", "# Guide:type");
+    try expectKinds(&markdown, "- **See** `zui` at [docs](https://zig.guide)", "-:keyword **:keyword See:plain **:keyword `zui`:string at:plain [docs]:key (https://zig.guide):builtin");
+    try testing.expectEqual(1, stateAfter(&markdown, "```zig\nconst x = 1;"));
+    try testing.expectEqual(0, stateAfter(&markdown, "```zig\nconst x = 1;\n```"));
+
+    try testing.expectEqual(&diff, Language.named("patch").?);
+    try expectKinds(&diff, "@@ -1,2 +1,3 @@ fn main", "@@ -1,2 +1,3 @@:builtin  fn main:plain");
+    try expectKinds(&diff, "+added", "+added:string");
+    try expectKinds(&diff, "-removed", "-removed:keyword");
+}
+
 test "any bytes end in finite time" {
     var random: std.Random.DefaultPrng = .init(1);
     var line: [40]u8 = undefined;
+    const all_languages = [_]*const Language{ &zig, &c, &rust, &go, &python, &sql, &json, &toml, &yaml, &markdown, &diff, &shell };
     for (0..2000) |_| {
-        for (&line) |*b| b.* = "ab1.\"'\\$#{}@/ \t-e\xc3\xff"[random.random().uintLessThan(usize, 19)];
-        for ([_]*const Language{ &zig, &json, &shell }) |language| {
+        for (&line) |*b| b.* = "ab1.\"'`\\$#{}@[]()-+*:;/ \t\xc3\xff"[random.random().uintLessThan(usize, 27)];
+        for (all_languages) |language| {
             var state: u32 = 0;
             var lexer: Lexer = .{ .language = language, .line = &line, .state = &state };
             var total: usize = 0;

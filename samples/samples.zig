@@ -282,6 +282,90 @@ pub const all: []const Sample = &.{
     .{ .name = "FirewallRules", .size = .{ .width = 60, .height = 5 }, .draw = drawFirewallRules },
     .{ .name = "WebhookLog", .size = .{ .width = 58, .height = 5 }, .draw = drawWebhookLog },
     .{ .name = "NetworkInterfaces", .size = .{ .width = 60, .height = 5 }, .draw = drawNetworkInterfaces },
+    .{ .name = "BatchJobs", .size = .{ .width = 58, .height = 5 }, .draw = drawBatchJobs },
+    .{ .name = "SafetyScores", .size = .{ .width = 48, .height = 5 }, .draw = drawSafetyScores },
+    .{ .name = "TypeHierarchy", .size = .{ .width = 52, .height = 6 }, .draw = drawTypeHierarchy },
+    .{ .name = "TodoScanner", .size = .{ .width = 58, .height = 5 }, .draw = drawTodoScanner },
+    .{ .name = "SubmoduleList", .size = .{ .width = 54, .height = 5 }, .draw = drawSubmoduleList },
+    .{ .name = "ReflogView", .size = .{ .width = 58, .height = 5 }, .draw = drawReflogView },
+    .{ .name = "ProfilerList", .size = .{ .width = 54, .height = 6 }, .draw = drawProfilerList },
+    .{ .name = "HeapView", .size = .{ .width = 52, .height = 5 }, .draw = drawHeapView },
+    .{ .name = "DotPlot", .size = .{ .width = 50, .height = 6 }, .draw = drawDotPlot },
+    .{ .name = "RunbookSteps", .size = .{ .width = 56, .height = 5 }, .draw = drawRunbookSteps },
+    .{ .name = "AuditLog", .size = .{ .width = 58, .height = 5 }, .draw = drawAuditLog },
+    .{ .name = "TableSizes", .size = .{ .width = 50, .height = 5 }, .draw = drawTableSizes },
+    .{ .name = "PortList", .size = .{ .width = 56, .height = 5 }, .draw = drawPortList },
+    .{ .name = "ProxyUpstreams", .size = .{ .width = 56, .height = 5 }, .draw = drawProxyUpstreams },
+    .{ .name = "GpuMeter", .size = .{ .width = 56, .height = 4 }, .draw = drawGpuMeter },
+    .{ .name = "OpenFiles", .size = .{ .width = 54, .height = 5 }, .draw = drawOpenFiles },
+    .{ .name = "Banner", .size = .{ .width = 62, .height = 3 }, .draw = drawBanner },
+    .{ .name = "Callout", .size = .{ .width = 50, .height = 5 }, .draw = drawCallout },
+    .{ .name = "ShortcutBar", .size = .{ .width = 56, .height = 2 }, .draw = drawShortcutBar },
+    .{ .name = "CsvView", .size = .{ .width = 48, .height = 6 }, .draw = drawCsvView },
+    .{ .name = "ControlChart", .size = .{ .width = 52, .height = 7 }, .draw = drawControlChart },
+    .{ .name = "MarimekkoChart", .size = .{ .width = 50, .height = 8 }, .draw = drawMarimekkoChart },
+    .{ .name = "TraceTimeline", .size = .{ .width = 56, .height = 6 }, .draw = drawTraceTimeline },
+    .{ .name = "ReferencesView", .size = .{ .width = 58, .height = 6 }, .draw = drawReferencesView },
+    .{ .name = "BisectLog", .size = .{ .width = 56, .height = 6 }, .draw = drawBisectLog },
+    .{ .name = "StructLayout", .size = .{ .width = 52, .height = 6 }, .draw = drawStructLayout },
+    .{ .name = "TerraformPlan", .size = .{ .width = 58, .height = 6 }, .draw = drawTerraformPlan },
+    .{ .name = "SloMatrix", .size = .{ .width = 56, .height = 5 }, .draw = drawSloMatrix },
+    .{ .name = "ConsumerGroups", .size = .{ .width = 58, .height = 5 }, .draw = drawConsumerGroups },
+    .{ .name = "RateLimitMeter", .size = .{ .width = 54, .height = 4 }, .draw = drawRateLimitMeter },
+    .{ .name = "JwtInspector", .size = .{ .width = 48, .height = 7 }, .draw = drawJwtInspector },
+    .{ .name = "SmartHealth", .size = .{ .width = 60, .height = 5 }, .draw = drawSmartHealth },
+    .{ .name = "ChipList", .size = .{ .width = 44, .height = 3 }, .draw = drawChipList },
+    .{ .name = "AvatarGroup", .size = .{ .width = 38, .height = 2 }, .draw = drawAvatarGroup },
+    .{ .name = "DurationInput", .size = .{ .width = 28, .height = 2 }, .draw = drawDurationInput },
+    .{ .name = "SchemaView", .size = .{ .width = 54, .height = 6 }, .draw = drawSchemaView },
+    .{ .name = "IcicleChart", .size = .{ .width = 50, .height = 4 }, .draw = drawIcicleChart },
+    .{ .name = "OrderBook", .size = .{ .width = 46, .height = 7 }, .draw = drawOrderBook },
+    .{ .name = "SubagentBoard", .size = .{ .width = 58, .height = 5 }, .draw = drawSubagentBoard },
+    .{ .name = "ProblemSummary", .size = .{ .width = 48, .height = 5 }, .draw = drawProblemSummary },
+    .{ .name = "PullRequestList", .size = .{ .width = 56, .height = 5 }, .draw = drawPullRequestList },
+    .{ .name = "CherryPickQueue", .size = .{ .width = 54, .height = 5 }, .draw = drawCherryPickQueue },
+    .{ .name = "BitfieldView", .size = .{ .width = 48, .height = 5 }, .draw = drawBitfieldView },
+    .{ .name = "BackupStatus", .size = .{ .width = 60, .height = 4 }, .draw = drawBackupStatus },
+    .{ .name = "DeadLetterQueue", .size = .{ .width = 56, .height = 5 }, .draw = drawDeadLetterQueue },
+    .{ .name = "VulnerabilityList", .size = .{ .width = 58, .height = 5 }, .draw = drawVulnerabilityList },
+    .{ .name = "KernelLog", .size = .{ .width = 58, .height = 5 }, .draw = drawKernelLog },
+    .{ .name = "AudioMixer", .size = .{ .width = 46, .height = 5 }, .draw = drawAudioMixer },
+    .{ .name = "Carousel", .size = .{ .width = 42, .height = 6 }, .draw = drawCarousel },
+    .{ .name = "ComparisonTable", .size = .{ .width = 48, .height = 5 }, .draw = drawComparisonTable },
+    .{ .name = "FacetFilter", .size = .{ .width = 30, .height = 7 }, .draw = drawFacetFilter },
+    .{ .name = "OutlineView", .size = .{ .width = 38, .height = 5 }, .draw = drawOutlineView },
+    .{ .name = "StopwatchLap", .size = .{ .width = 48, .height = 5 }, .draw = drawStopwatchLap },
+    .{ .name = "TickerTape", .size = .{ .width = 42, .height = 4 }, .draw = drawTickerTape },
+    .{ .name = "RocCurve", .size = .{ .width = 46, .height = 9 }, .draw = drawRocCurve },
+    .{ .name = "ToolCatalog", .size = .{ .width = 54, .height = 5 }, .draw = drawToolCatalog },
+    .{ .name = "HandoffCard", .size = .{ .width = 50, .height = 6 }, .draw = drawHandoffCard },
+    .{ .name = "WorkspaceBuffers", .size = .{ .width = 48, .height = 4 }, .draw = drawWorkspaceBuffers },
+    .{ .name = "SnippetPicker", .size = .{ .width = 48, .height = 7 }, .draw = drawSnippetPicker },
+    .{ .name = "CodeOwnersView", .size = .{ .width = 54, .height = 5 }, .draw = drawCodeOwnersView },
+    .{ .name = "FuzzDashboard", .size = .{ .width = 58, .height = 5 }, .draw = drawFuzzDashboard },
+    .{ .name = "CostBreakdown", .size = .{ .width = 58, .height = 5 }, .draw = drawCostBreakdown },
+    .{ .name = "VacuumMonitor", .size = .{ .width = 56, .height = 5 }, .draw = drawVacuumMonitor },
+    .{ .name = "SshSessions", .size = .{ .width = 58, .height = 4 }, .draw = drawSshSessions },
+    .{ .name = "Masonry", .size = .{ .width = 48, .height = 6 }, .draw = drawMasonry },
+    .{ .name = "ResizableBox", .size = .{ .width = 42, .height = 6 }, .draw = drawResizableBox },
+    .{ .name = "XmlView", .size = .{ .width = 50, .height = 6 }, .draw = drawXmlView },
+    .{ .name = "InspectorPane", .size = .{ .width = 44, .height = 7 }, .draw = drawInspectorPane },
+    .{ .name = "ViolinPlot", .size = .{ .width = 46, .height = 8 }, .draw = drawViolinPlot },
+    .{ .name = "ChordMatrix", .size = .{ .width = 48, .height = 6 }, .draw = drawChordMatrix },
+    .{ .name = "Waveform", .size = .{ .width = 48, .height = 6 }, .draw = drawWaveform },
+    .{ .name = "PianoRoll", .size = .{ .width = 46, .height = 7 }, .draw = drawPianoRoll },
+    .{ .name = "CronBuilder", .size = .{ .width = 44, .height = 5 }, .draw = drawCronBuilder },
+    .{ .name = "FewShotList", .size = .{ .width = 52, .height = 7 }, .draw = drawFewShotList },
+    .{ .name = "SandboxMonitor", .size = .{ .width = 56, .height = 5 }, .draw = drawSandboxMonitor },
+    .{ .name = "MuxBar", .size = .{ .width = 60, .height = 1 }, .draw = drawMuxBar },
+    .{ .name = "JsonDiff", .size = .{ .width = 48, .height = 5 }, .draw = drawJsonDiff },
+    .{ .name = "SymbolBreadcrumb", .size = .{ .width = 50, .height = 5 }, .draw = drawSymbolBreadcrumb },
+    .{ .name = "PullRequestCard", .size = .{ .width = 52, .height = 5 }, .draw = drawPullRequestCard },
+    .{ .name = "SyscallTrace", .size = .{ .width = 56, .height = 5 }, .draw = drawSyscallTrace },
+    .{ .name = "RegionMap", .size = .{ .width = 52, .height = 5 }, .draw = drawRegionMap },
+    .{ .name = "BucketBrowser", .size = .{ .width = 56, .height = 5 }, .draw = drawBucketBrowser },
+    .{ .name = "TlsHandshake", .size = .{ .width = 54, .height = 6 }, .draw = drawTlsHandshake },
+    .{ .name = "SystemdUnitCard", .size = .{ .width = 58, .height = 6 }, .draw = drawSystemdUnitCard },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -3215,6 +3299,1110 @@ fn drawNetworkInterfaces(s: *Stage) !void {
             .{ .name = "wlan0", .kind = .wifi, .address = "10.0.2.8/24", .rx_bytes_per_s = 655_360, .tx_bytes_per_s = 131_072, .errors = 3 },
             .{ .name = "wg0", .kind = .vpn, .address = "100.64.0.4/32", .rx_bytes_per_s = 24_576, .tx_bytes_per_s = 8_192 },
             .{ .name = "en1", .kind = .eth, .state = .down },
+        },
+    });
+}
+
+fn drawBatchJobs(s: *Stage) !void {
+    try s.widget(zui.ai.BatchJobs{
+        .selected = 0,
+        .jobs = &.{
+            .{ .name = "menu-translations", .model = "sonnet", .state = .running, .done = 1_420, .total = 2_000 },
+            .{ .name = "allergen-audit", .model = "opus", .state = .completed, .done = 850, .total = 850 },
+            .{ .name = "review-sentiment", .model = "haiku", .state = .failed, .done = 3_100, .failed = 24, .total = 5_000 },
+            .{ .name = "photo-captions", .model = "sonnet", .state = .cancelled, .done = 180, .total = 600 },
+        },
+    });
+}
+
+fn drawSafetyScores(s: *Stage) !void {
+    try s.widget(zui.ai.SafetyScores{
+        .scores = &.{
+            .{ .category = "injection", .score = 0.78, .limit = 0.50 },
+            .{ .category = "pii-leak", .score = 0.34, .limit = 0.40 },
+            .{ .category = "billing", .score = 0.12, .limit = 0.50 },
+            .{ .category = "off-menu", .score = 0.21, .limit = 0.60 },
+        },
+    });
+}
+
+fn drawTypeHierarchy(s: *Stage) !void {
+    try s.widget(zui.code.TypeHierarchy{
+        .root = "MenuItem",
+        .selected = 1,
+        .nodes = &.{
+            .{ .name = "HotDish", .kind = .trait, .file = "menu.zig", .line = 18 },
+            .{ .name = "MisoRamen", .kind = .@"struct", .file = "ramen.zig", .line = 42, .depth = 1 },
+            .{ .name = "SpicyTonkotsu", .kind = .@"struct", .file = "ramen.zig", .line = 96, .depth = 1 },
+            .{ .name = "ColdSide", .kind = .@"enum", .file = "sides.zig", .line = 11 },
+        },
+    });
+}
+
+fn drawTodoScanner(s: *Stage) !void {
+    try s.widget(zui.code.TodoScanner{
+        .selected = 0,
+        .items = &.{
+            .{ .kind = .fixme, .text = "retry printer socket on EPIPE", .file = "ticket.zig", .line = 84, .author = "ken" },
+            .{ .kind = .hack, .text = "round split bill pennies last", .file = "pay.zig", .line = 129 },
+            .{ .kind = .todo, .text = "cache seasonal pairing list", .file = "wine.zig", .line = 37, .author = "mio" },
+            .{ .kind = .note, .text = "broth timer ticks in UTC", .file = "clock.zig", .line = 15 },
+        },
+    });
+}
+
+fn drawSubmoduleList(s: *Stage) !void {
+    try s.widget(zui.git.SubmoduleList{
+        .selected = 1,
+        .submodules = &.{
+            .{ .path = "vendor/tree-sitter", .branch = "v0.22", .hash = "8f3a1c2", .state = .synced },
+            .{ .path = "themes/kanagawa", .branch = "main", .hash = "41d9e0b", .state = .dirty },
+            .{ .path = "drivers/pos-thermal", .branch = "main", .hash = "c09e44a", .state = .ahead },
+            .{ .path = "grammars/zig", .state = .uninitialized },
+        },
+    });
+}
+
+fn drawReflogView(s: *Stage) !void {
+    try s.widget(zui.git.ReflogView{
+        .selected = 0,
+        .entries = &.{
+            .{ .index = 0, .hash = "9c4e1a2", .action = .commit, .message = "add winter ramen specials", .age_ms = 180_000 },
+            .{ .index = 1, .hash = "4b7d0f8", .action = .rebase, .message = "finish onto origin/main", .age_ms = 1_500_000 },
+            .{ .index = 2, .hash = "e12a903", .action = .checkout, .message = "moving from main to winter", .age_ms = 7_200_000 },
+            .{ .index = 3, .hash = "70f1c8d", .action = .reset, .message = "moving to HEAD~1", .age_ms = 86_400_000 },
+        },
+    });
+}
+
+fn drawProfilerList(s: *Stage) !void {
+    try s.widget(zui.dev.ProfilerList{
+        .total_samples = 2_400,
+        .selected = 0,
+        .symbols = &.{
+            .{ .name = "simmerBroth", .module = "kitchen", .self_samples = 1_080, .total_samples = 1_920 },
+            .{ .name = "matchFuzzyDish", .module = "search", .self_samples = 540, .total_samples = 780 },
+            .{ .name = "encodeReceipt", .module = "printer", .self_samples = 360, .total_samples = 420 },
+            .{ .name = "flushSocket", .module = "net", .self_samples = 210, .total_samples = 210 },
+        },
+    });
+}
+
+fn drawHeapView(s: *Stage) !void {
+    try s.widget(zui.dev.HeapView{
+        .selected = 0,
+        .sites = &.{
+            .{ .type_name = "OrderTicket", .live_bytes = 12_582_912, .live_count = 4_800, .delta_bytes = 1_572_864 },
+            .{ .type_name = "DishPhoto", .live_bytes = 8_388_608, .live_count = 64, .delta_bytes = -524_288 },
+            .{ .type_name = "TableSession", .live_bytes = 3_145_728, .live_count = 320, .delta_bytes = 262_144 },
+            .{ .type_name = "PriceCache", .live_bytes = 1_048_576, .live_count = 16 },
+        },
+    });
+}
+
+fn drawDotPlot(s: *Stage) !void {
+    try s.widget(zui.charts.DotPlot{
+        .series = &.{ "lunch", "dinner", "late" },
+        .groups = &.{
+            .{ .label = "ramen", .values = &.{ 45, 96, 72 } },
+            .{ .label = "gyoza", .values = &.{ 28, 84, 64 } },
+            .{ .label = "curry", .values = &.{ 62, 54, 18 } },
+            .{ .label = "mochi", .values = &.{ 15, 48, 30 } },
+        },
+    });
+}
+
+fn drawRunbookSteps(s: *Stage) !void {
+    try s.widget(zui.ops.RunbookSteps{
+        .selected = 1,
+        .steps = &.{
+            .{ .title = "Drain counter traffic", .command = "lb drain", .state = .done, .duration_ms = 4_000 },
+            .{ .title = "Confirm ticket queue empty", .manual = true, .state = .running },
+            .{ .title = "Apply schema migration", .command = "db migrate", .state = .pending },
+            .{ .title = "Reopen dining room pool", .command = "lb undrain", .state = .pending },
+        },
+    });
+}
+
+fn drawAuditLog(s: *Stage) !void {
+    try s.widget(zui.ops.AuditLog{
+        .selected = 0,
+        .entries = &.{
+            .{ .actor = "ken", .action = "secret.rotate", .target = "pos/stripe-key", .outcome = .elevated, .age_ms = 45_000 },
+            .{ .actor = "mio", .action = "menu.publish", .target = "winter-2026", .outcome = .allowed, .age_ms = 600_000 },
+            .{ .actor = "guest", .action = "refund.issue", .target = "order/9182", .outcome = .denied, .age_ms = 1_800_000 },
+            .{ .actor = "cron", .action = "backup.verify", .target = "orders-db", .outcome = .allowed, .age_ms = 7_200_000 },
+        },
+    });
+}
+
+fn drawTableSizes(s: *Stage) !void {
+    try s.widget(zui.db.TableSizes{
+        .selected = 0,
+        .tables = &.{
+            .{ .name = "orders", .data_bytes = 536_870_912, .index_bytes = 134_217_728, .bloat_bytes = 67_108_864, .row_count = 1_400_000 },
+            .{ .name = "line_items", .data_bytes = 268_435_456, .index_bytes = 100_663_296, .bloat_bytes = 16_777_216, .row_count = 4_200_000 },
+            .{ .name = "receipts", .data_bytes = 134_217_728, .index_bytes = 33_554_432, .row_count = 890_000 },
+            .{ .name = "dishes", .data_bytes = 8_388_608, .index_bytes = 2_097_152, .row_count = 420 },
+        },
+    });
+}
+
+fn drawPortList(s: *Stage) !void {
+    try s.widget(zui.net.PortList{
+        .selected = 0,
+        .ports = &.{
+            .{ .port = 3000, .protocol = .tcp, .bind = "0.0.0.0", .exposed = true, .process = "menu-web", .pid = 4120, .forwarded = "443" },
+            .{ .port = 5432, .protocol = .tcp, .bind = "127.0.0.1", .process = "postgres", .pid = 884 },
+            .{ .port = 9100, .protocol = .tcp, .bind = "10.0.2.4", .exposed = true, .process = "ticket-print", .pid = 1902 },
+            .{ .port = 8125, .protocol = .udp, .bind = "127.0.0.1", .process = "statsd", .pid = 612 },
+        },
+    });
+}
+
+fn drawProxyUpstreams(s: *Stage) !void {
+    try s.widget(zui.net.ProxyUpstreams{
+        .selected = 0,
+        .upstreams = &.{
+            .{ .address = "10.0.1.10:8080", .state = .healthy, .weight = 2, .active_reqs = 48, .p95_ms = 14 },
+            .{ .address = "10.0.1.11:8080", .state = .degraded, .weight = 2, .active_reqs = 31, .p95_ms = 240 },
+            .{ .address = "10.0.1.12:8080", .state = .draining, .weight = 1, .active_reqs = 4, .p95_ms = 19 },
+            .{ .address = "10.0.1.13:8080", .state = .down, .weight = 1 },
+        },
+    });
+}
+
+fn drawGpuMeter(s: *Stage) !void {
+    try s.widget(zui.sys.GpuMeter{
+        .devices = &.{
+            .{ .name = "gpu0", .utilization = 0.84, .vram_used = 20 * 1024 * 1024 * 1024, .vram_total = 24 * 1024 * 1024 * 1024, .temp_c = 76, .watts = 245 },
+            .{ .name = "gpu1", .utilization = 0.62, .vram_used = 14 * 1024 * 1024 * 1024, .vram_total = 24 * 1024 * 1024 * 1024, .temp_c = 68, .watts = 190 },
+            .{ .name = "gpu2", .utilization = 0.96, .vram_used = 23 * 1024 * 1024 * 1024, .vram_total = 24 * 1024 * 1024 * 1024, .temp_c = 83, .watts = 290 },
+        },
+    });
+}
+
+fn drawOpenFiles(s: *Stage) !void {
+    try s.widget(zui.sys.OpenFiles{
+        .selected = 0,
+        .files = &.{
+            .{ .fd = 3, .kind = .sock, .mode = .rw, .target = "127.0.0.1:5432 → postgres" },
+            .{ .fd = 7, .kind = .reg, .mode = .w, .target = "/var/log/kitchen/orders.log", .offset_bytes = 6_291_456 },
+            .{ .fd = 9, .kind = .pipe, .mode = .r, .target = "pipe:[49102] ← printer" },
+            .{ .fd = 14, .kind = .reg, .mode = .r, .target = "/etc/kitchen/menu.json", .offset_bytes = 32_768 },
+        },
+    });
+}
+
+fn drawBanner(s: *Stage) !void {
+    const banner = try s.on(s.at(0, 0, s.area.width, 1), zui.Banner{
+        .title = "Prep window",
+        .message = "Delivery queue paused for dinner stock",
+        .action_label = "Resume",
+        .level = .warning,
+    });
+    if (banner.is_open) {
+        s.text(0, 2, "18 tables seated · broth kettle at 91°C");
+    } else {
+        s.text(0, 0, "Banner dismissed · taking online orders");
+    }
+}
+
+fn drawCallout(s: *Stage) !void {
+    try s.widget(zui.Callout{
+        .kind = .warning,
+        .title = "Shellfish station",
+        .body = .{ .text = "Keep prawn tongs and sesame ladles on the lower rack away from vegetarian dashi." },
+    });
+}
+
+fn drawShortcutBar(s: *Stage) !void {
+    s.text(0, 0, "Table 12 · 2× Shoyu Ramen, 1× Crispy Gyoza");
+    _ = try s.on(s.at(0, 1, s.area.width, 1), zui.ShortcutBar{
+        .items = &.{
+            .{ .key_label = "F1", .label = "Help" },
+            .{ .key_label = "F2", .label = "Fire" },
+            .{ .key_label = "F5", .label = "Split" },
+            .{ .key_label = "F8", .label = "Comp", .enabled = false },
+            .{ .key_label = "F10", .label = "Close" },
+        },
+    });
+}
+
+fn drawCsvView(s: *Stage) !void {
+    try s.widget(zui.CsvView{
+        .selected = 0,
+        .source =
+        \\dish,station,covers,price,margin
+        \\shoyu ramen,noodle,142,15.50,68%
+        \\pork gyoza,fry,98,8.00,74%
+        \\katsu curry,hot,64,17.00,65%
+        \\matcha mochi,pastry,51,6.50,81%
+        ,
+    });
+}
+
+fn drawControlChart(s: *Stage) !void {
+    try s.widget(zui.charts.ControlChart{
+        .title = "Broth °C",
+        .mean = 90,
+        .lcl = 86,
+        .ucl = 94,
+        .values = &.{
+            90.2, 89.8, 90.5, 91.1, 89.4, 90.0, 95.8, 92.0,
+            90.3, 89.7, 88.9, 90.1, 84.2, 88.5, 90.4, 90.0,
+            91.2, 89.9, 90.6, 90.1, 89.5, 90.2, 90.8, 90.1,
+        },
+    });
+}
+
+fn drawMarimekkoChart(s: *Stage) !void {
+    try s.widget(zui.charts.MarimekkoChart{
+        .series = &.{ "dine-in", "takeout", "delivery" },
+        .columns = &.{
+            .{ .label = "dinner", .segments = &.{ 54, 24, 22 } },
+            .{ .label = "lunch", .segments = &.{ 28, 30, 12 } },
+            .{ .label = "late", .segments = &.{ 10, 14, 16 } },
+        },
+    });
+}
+
+fn drawTraceTimeline(s: *Stage) !void {
+    try s.widget(zui.ai.TraceTimeline{
+        .total_ms = 1_850,
+        .selected = 2,
+        .spans = &.{
+            .{ .name = "queue", .kind = .queue, .start_ms = 0, .duration_ms = 90 },
+            .{ .name = "ttft", .kind = .ttft, .start_ms = 90, .duration_ms = 210 },
+            .{ .name = "plan pairing", .kind = .thinking, .depth = 1, .start_ms = 300, .duration_ms = 520, .tokens = 380 },
+            .{ .name = "checkStock", .kind = .tool, .depth = 1, .start_ms = 820, .duration_ms = 410 },
+            .{ .name = "stream reply", .kind = .stream, .depth = 1, .start_ms = 1_230, .duration_ms = 620, .tokens = 245 },
+        },
+    });
+}
+
+fn drawReferencesView(s: *Stage) !void {
+    try s.widget(zui.code.ReferencesView{
+        .symbol = "Ticket.total_cents",
+        .selected = 1,
+        .items = &.{
+            .{ .kind = .decl, .file = "ticket.zig", .line = 18, .preview = "total_cents: u64 = 0," },
+            .{ .kind = .write, .file = "order.zig", .line = 74, .preview = "ticket.total_cents += line.subtotal();" },
+            .{ .kind = .write, .file = "discount.zig", .line = 31, .preview = "ticket.total_cents -|= coupon.off;" },
+            .{ .kind = .read, .file = "receipt.zig", .line = 112, .preview = "formatMoney(ticket.total_cents)" },
+        },
+    });
+}
+
+fn drawBisectLog(s: *Stage) !void {
+    try s.widget(zui.git.BisectLog{
+        .remaining_commits = 11,
+        .selected = 3,
+        .steps = &.{
+            .{ .hash = "c81e728", .verdict = .bad, .subject = "async thermal receipt flush", .author = "ken" },
+            .{ .hash = "e4da3b7", .verdict = .good, .subject = "tag v2.3 dinner service", .author = "mio" },
+            .{ .hash = "1679091", .verdict = .skip, .subject = "wip schema fixture", .author = "ken" },
+            .{ .hash = "8f14e45", .verdict = .current, .subject = "batch line-item taxes", .author = "ren" },
+        },
+    });
+}
+
+fn drawStructLayout(s: *Stage) !void {
+    try s.widget(zui.dev.StructLayout{
+        .type_name = "OrderHeader",
+        .align_bytes = 8,
+        .selected = 0,
+        .fields = &.{
+            .{ .name = "ticket_id", .type_name = "u64", .offset_bytes = 0, .size_bytes = 8 },
+            .{ .name = "station", .type_name = "u8", .offset_bytes = 8, .size_bytes = 1 },
+            .{ .name = "pad", .offset_bytes = 9, .size_bytes = 3, .is_padding = true },
+            .{ .name = "covers", .type_name = "u32", .offset_bytes = 12, .size_bytes = 4 },
+            .{ .name = "opened_ms", .type_name = "i64", .offset_bytes = 16, .size_bytes = 8 },
+        },
+    });
+}
+
+fn drawTerraformPlan(s: *Stage) !void {
+    try s.widget(zui.ops.TerraformPlan{
+        .selected = 0,
+        .resources = &.{
+            .{ .action = .create, .resource_type = "aws_rds", .name = "orders_read", .detail = "db.r7g.large" },
+            .{ .action = .update, .resource_type = "k8s_deploy", .name = "pos_api", .detail = "3 → 6 pods" },
+            .{ .action = .replace, .resource_type = "aws_cache", .name = "menu_kv", .detail = "engine 7.2" },
+            .{ .action = .destroy, .resource_type = "aws_sqs", .name = "fax_orders", .detail = "retired" },
+        },
+    });
+}
+
+fn drawSloMatrix(s: *Stage) !void {
+    try s.widget(zui.ops.SloMatrix{
+        .selected = 0,
+        .items = &.{
+            .{ .name = "pos-checkout", .window = "30d", .target_pct = 99.9, .current_pct = 99.96, .burn_1h = 0.4, .burn_6h = 0.5 },
+            .{ .name = "menu-search", .window = "30d", .target_pct = 99.5, .current_pct = 99.62, .burn_1h = 2.1, .burn_6h = 1.4 },
+            .{ .name = "ticket-print", .window = "7d", .target_pct = 99.9, .current_pct = 99.41, .burn_1h = 9.4, .burn_6h = 4.8 },
+            .{ .name = "table-sync", .window = "30d", .target_pct = 99.0, .current_pct = 99.88, .burn_1h = 0.2, .burn_6h = 0.3 },
+        },
+    });
+}
+
+fn drawConsumerGroups(s: *Stage) !void {
+    try s.widget(zui.db.ConsumerGroups{
+        .lag_warn = 500,
+        .selected = 1,
+        .groups = &.{
+            .{ .name = "kitchen-screen", .topic = "orders.placed", .state = .stable, .members = 4, .partitions = 12, .lag = 18 },
+            .{ .name = "receipt-archive", .topic = "orders.closed", .state = .rebalancing, .members = 2, .partitions = 12, .lag = 1_840 },
+            .{ .name = "loyalty-ledger", .topic = "guests.points", .state = .stable, .members = 3, .partitions = 6, .lag = 95 },
+            .{ .name = "nightly-export", .topic = "orders.closed", .state = .empty, .members = 0, .partitions = 12, .lag = 6_400 },
+        },
+    });
+}
+
+fn drawRateLimitMeter(s: *Stage) !void {
+    try s.widget(zui.net.RateLimitMeter{
+        .buckets = &.{
+            .{ .name = "pos-orders", .remaining = 840, .limit = 1_000, .reset_ms = 22_000 },
+            .{ .name = "delivery-hook", .remaining = 110, .limit = 500, .reset_ms = 9_000 },
+            .{ .name = "refund-api", .remaining = 0, .limit = 60, .reset_ms = 41_000, .throttled = 18 },
+        },
+    });
+}
+
+fn drawJwtInspector(s: *Stage) !void {
+    try s.widget(zui.net.JwtInspector{
+        .title = " pos-bearer ",
+        .algorithm = "ES256",
+        .signature = .verified,
+        .ttl_seconds = 1_420,
+        .focused = true,
+        .claims = &.{
+            .{ .key = "iss", .value = "auth.ramen.house" },
+            .{ .key = "sub", .value = "staff:ken" },
+            .{ .key = "role", .value = "expediter" },
+            .{ .key = "scope", .value = "orders:write comp:approve" },
+        },
+    });
+}
+
+fn drawSmartHealth(s: *Stage) !void {
+    try s.widget(zui.sys.SmartHealth{
+        .selected = 0,
+        .drives = &.{
+            .{ .device = "nvme0n1", .model = "Samsung 990 Pro", .status = .passed, .life_pct = 97, .temp_c = 42, .power_on_hours = 5_400 },
+            .{ .device = "nvme1n1", .model = "WD Black SN850", .status = .passed, .life_pct = 91, .temp_c = 46, .power_on_hours = 11_200 },
+            .{ .device = "sda", .model = "IronWolf 8TB", .status = .warning, .life_pct = 22, .temp_c = 57, .power_on_hours = 38_900, .bad_sectors = 6 },
+        },
+    });
+}
+
+fn drawChipList(s: *Stage) !void {
+    try s.widget(zui.ChipList{
+        .selected = 1,
+        .chips = &.{
+            .{ .label = "spicy", .active = true, .removable = true },
+            .{ .label = "rich broth", .active = true, .removable = true },
+            .{ .label = "gluten-free", .active = false },
+            .{ .label = "extra chashu", .active = true, .removable = true },
+            .{ .label = "patio", .active = false },
+        },
+    });
+}
+
+fn drawAvatarGroup(s: *Stage) !void {
+    try s.widget(zui.AvatarGroup{
+        .max_visible = 4,
+        .selected = 0,
+        .avatars = &.{
+            .{ .initials = "KM", .name = "ken", .status = .online },
+            .{ .initials = "MO", .name = "mio", .status = .busy },
+            .{ .initials = "RN", .name = "ren", .status = .away },
+            .{ .initials = "YU", .name = "yuki", .status = .offline },
+            .{ .initials = "TA", .name = "taro", .status = .online },
+            .{ .initials = "HN", .name = "hana", .status = .online },
+        },
+    });
+}
+
+fn drawDurationInput(s: *Stage) !void {
+    try s.widget(zui.DurationInput{
+        .total_seconds = 6 * 3_600 + 45 * 60 + 30,
+        .active = .hours,
+    });
+}
+
+fn drawSchemaView(s: *Stage) !void {
+    try s.widget(zui.SchemaView{
+        .title = "OrderTicket",
+        .selected = 2,
+        .fields = &.{
+            .{ .name = "table", .type_name = "u16", .required = true, .description = "Dining table" },
+            .{ .name = "items", .type_name = "[]LineItem", .required = true, .description = "Ordered bowls" },
+            .{ .name = "sku", .type_name = "string", .depth = 1, .required = true, .description = "Dish code" },
+            .{ .name = "qty", .type_name = "u8", .depth = 1, .default_value = "1", .description = "Portions" },
+            .{ .name = "spice", .type_name = "enum", .depth = 1, .default_value = "\"mild\"", .description = "Heat level" },
+        },
+    });
+}
+
+fn drawIcicleChart(s: *Stage) !void {
+    try s.widget(zui.charts.IcicleChart{
+        .selected = 1,
+        .nodes = &.{
+            .{ .label = "dinner", .value = 120, .depth = 0 },
+            .{ .label = "ramen", .value = 75, .depth = 1 },
+            .{ .label = "tonkotsu", .value = 45, .depth = 2 },
+            .{ .label = "miso", .value = 30, .depth = 2 },
+            .{ .label = "sides", .value = 45, .depth = 1 },
+            .{ .label = "gyoza", .value = 27, .depth = 2 },
+            .{ .label = "karaage", .value = 18, .depth = 2 },
+        },
+    });
+}
+
+fn drawOrderBook(s: *Stage) !void {
+    try s.widget(zui.charts.OrderBook{
+        .symbol = "FLOUR/25KG",
+        .asks = &.{
+            .{ .price = 34.50, .size = 40 },
+            .{ .price = 34.65, .size = 85 },
+            .{ .price = 34.80, .size = 120 },
+        },
+        .bids = &.{
+            .{ .price = 34.35, .size = 60 },
+            .{ .price = 34.20, .size = 95 },
+            .{ .price = 34.05, .size = 140 },
+        },
+    });
+}
+
+fn drawSubagentBoard(s: *Stage) !void {
+    try s.widget(zui.ai.SubagentBoard{
+        .selected = 0,
+        .lanes = &.{
+            .{ .name = "pantry", .state = .running, .task = "audit flour lots", .active_tool = "sql", .tokens = 1_840 },
+            .{ .name = "specials", .state = .thinking, .task = "cost autumn broth", .active_tool = "calc", .tokens = 920 },
+            .{ .name = "allergen", .state = .waiting, .task = "verify sesame trace", .active_tool = "rag", .tokens = 610 },
+            .{ .name = "prep-list", .state = .done, .task = "schedule morning prep", .tokens = 1_150 },
+        },
+    });
+}
+
+fn drawProblemSummary(s: *Stage) !void {
+    try s.widget(zui.code.ProblemSummary{
+        .selected = 0,
+        .entries = &.{
+            .{ .path = "src/order.zig", .errors = 3, .warnings = 1, .hints = 2 },
+            .{ .path = "src/receipt.zig", .errors = 1, .warnings = 4, .hints = 0 },
+            .{ .path = "src/menu.zig", .errors = 0, .warnings = 2, .hints = 5 },
+            .{ .path = "src/pantry.zig", .errors = 0, .warnings = 0, .hints = 3 },
+        },
+    });
+}
+
+fn drawPullRequestList(s: *Stage) !void {
+    try s.widget(zui.git.PullRequestList{
+        .selected = 0,
+        .items = &.{
+            .{ .number = 214, .title = "broth timer alerts", .author = "ken", .review = .approved, .added = 64, .removed = 11, .age_ms = 7_200_000 },
+            .{ .number = 218, .title = "split-check rounding", .author = "mio", .review = .changes_requested, .added = 38, .removed = 19, .age_ms = 18_000_000 },
+            .{ .number = 221, .title = "patio table layout", .author = "ren", .review = .pending, .added = 92, .removed = 8, .age_ms = 3_600_000 },
+            .{ .number = 223, .title = "wip tasting menu export", .author = "yuki", .review = .draft, .added = 25, .removed = 3, .age_ms = 1_200_000 },
+        },
+    });
+}
+
+fn drawCherryPickQueue(s: *Stage) !void {
+    try s.widget(zui.git.CherryPickQueue{
+        .selected = 1,
+        .commits = &.{
+            .{ .hash = "7f3a91c", .subject = "fix tax rounding on comps", .state = .applied },
+            .{ .hash = "2b8d40e", .subject = "backport KDS retry backoff", .state = .conflict, .conflicts = 2 },
+            .{ .hash = "5e0c18b", .subject = "guard empty modifier list", .state = .current },
+            .{ .hash = "9c1e55a", .subject = "bump receipt schema v4", .state = .queued },
+        },
+    });
+}
+
+fn drawBitfieldView(s: *Stage) !void {
+    try s.widget(zui.dev.BitfieldView{
+        .register_name = "OVEN_CTRL",
+        .bit_width = 8,
+        .value = 0b1101_0101,
+        .selected = 1,
+        .fields = &.{
+            .{ .name = "IGNITE", .lsb = 0, .width = 1, .decoded = "armed" },
+            .{ .name = "FAN_MODE", .lsb = 1, .width = 2, .decoded = "convect" },
+            .{ .name = "STEAM", .lsb = 3, .width = 1, .decoded = "off" },
+            .{ .name = "DECK_MASK", .lsb = 4, .width = 4, .decoded = "top+mid" },
+        },
+    });
+}
+
+fn drawBackupStatus(s: *Stage) !void {
+    try s.widget(zui.ops.BackupStatus{
+        .rpo_warn_ms = 14_400_000,
+        .selected = 0,
+        .targets = &.{
+            .{ .name = "orders-pg", .schedule = "15m", .rpo_age_ms = 720_000, .snapshots = 96, .size_bytes = 6 * 1024 * 1024 * 1024, .status = .verified },
+            .{ .name = "menu-blobs", .schedule = "hourly", .rpo_age_ms = 2_400_000, .snapshots = 48, .size_bytes = 840 * 1024 * 1024, .status = .pending },
+            .{ .name = "receipts-s3", .schedule = "daily", .rpo_age_ms = 93_600_000, .snapshots = 14, .size_bytes = 18 * 1024 * 1024 * 1024, .status = .failed },
+        },
+    });
+}
+
+fn drawDeadLetterQueue(s: *Stage) !void {
+    try s.widget(zui.db.DeadLetterQueue{
+        .selected = 0,
+        .items = &.{
+            .{ .id = "msg-401", .queue = "receipts", .reason = "thermal paper out", .retries = 5, .age_ms = 180_000 },
+            .{ .id = "msg-408", .queue = "kitchen-kds", .reason = "station timeout", .retries = 4, .age_ms = 95_000 },
+            .{ .id = "msg-412", .queue = "webhooks", .reason = "HTTP 502 upstream", .retries = 6, .age_ms = 42_000 },
+        },
+    });
+}
+
+fn drawVulnerabilityList(s: *Stage) !void {
+    try s.widget(zui.net.VulnerabilityList{
+        .selected = 0,
+        .items = &.{
+            .{ .id = "CVE-2026-1041", .package = "libtls", .version = "1.4.0", .fixed_in = "1.4.2", .severity = .critical, .cvss = 9.8 },
+            .{ .id = "CVE-2026-1732", .package = "pgwire", .version = "2.1.3", .fixed_in = "2.1.5", .severity = .high, .cvss = 7.9 },
+            .{ .id = "CVE-2026-2088", .package = "qrprint", .version = "0.8.1", .severity = .medium, .cvss = 5.3 },
+            .{ .id = "CVE-2026-2410", .package = "tzdata", .version = "2025c", .fixed_in = "2026a", .severity = .low, .cvss = 3.1 },
+        },
+    });
+}
+
+fn drawKernelLog(s: *Stage) !void {
+    try s.widget(zui.sys.KernelLog{
+        .selected = 2,
+        .entries = &.{
+            .{ .boot_ms = 3_410, .severity = .info, .subsystem = "nvme0", .message = "64 I/O queues online" },
+            .{ .boot_ms = 12_880, .severity = .notice, .subsystem = "usb1", .message = "Epson TM-T88 receipt printer" },
+            .{ .boot_ms = 84_250, .severity = .warn, .subsystem = "thermal", .message = "package temp 82C, throttling" },
+            .{ .boot_ms = 141_900, .severity = .err, .subsystem = "ext4", .message = "journal I/O retry on sda2" },
+        },
+    });
+}
+
+fn drawAudioMixer(s: *Stage) !void {
+    try s.widget(zui.sys.AudioMixer{
+        .selected = 0,
+        .channels = &.{
+            .{ .name = "dining", .level = 0.58, .peak = 0.82, .volume_pct = 75 },
+            .{ .name = "bar", .level = 0.76, .peak = 0.92, .volume_pct = 85, .solo = true },
+            .{ .name = "patio", .level = 0.40, .peak = 0.65, .volume_pct = 60, .muted = true },
+            .{ .name = "kitchen", .level = 0.32, .peak = 0.55, .volume_pct = 50 },
+        },
+    });
+}
+
+fn drawCarousel(s: *Stage) !void {
+    try s.widget(zui.Carousel{
+        .selected = 0,
+        .slides = &.{
+            .{ .title = "Shoyu Ramen", .tag = "chef pick", .body = "18-hour chicken & dashi broth\nhand-cut rye noodles, ajitama" },
+            .{ .title = "Yuzu Spritz", .tag = "seasonal", .body = "Fresh Kochi yuzu, soda, shiso\nzero-proof option at the bar" },
+            .{ .title = "Matcha Terrine", .tag = "dessert", .body = "Uji ceremonial matcha ganache\ntoasted black sesame cream" },
+        },
+    });
+}
+
+fn drawComparisonTable(s: *Stage) !void {
+    try s.widget(zui.ComparisonTable{
+        .selected = 0,
+        .selected_col = 1,
+        .options = &.{
+            .{ .name = "Counter" },
+            .{ .name = "Tasting", .recommended = true },
+            .{ .name = "Private" },
+        },
+        .features = &.{
+            .{ .label = "courses", .values = &.{ "3", "7", "9" } },
+            .{ .label = "pairing", .values = &.{ "-", "yes", "yes" } },
+            .{ .label = "patio", .values = &.{ "no", "yes", "yes" } },
+            .{ .label = "lead time", .values = &.{ "walk-in", "24h", "72h" } },
+        },
+    });
+}
+
+fn drawFacetFilter(s: *Stage) !void {
+    const folded = try s.once([_]bool{ false, false });
+    try s.widget(zui.FacetFilter{
+        .selected = 1,
+        .folded = folded,
+        .groups = &.{
+            .{ .name = "Course", .items = &.{
+                .{ .label = "Broth", .count = 14, .checked = true },
+                .{ .label = "Grill", .count = 9 },
+                .{ .label = "Sweets", .count = 5 },
+            } },
+            .{ .name = "Dietary", .items = &.{
+                .{ .label = "Vegan", .count = 8, .checked = true },
+                .{ .label = "Gluten-free", .count = 6 },
+            } },
+        },
+    });
+}
+
+fn drawOutlineView(s: *Stage) !void {
+    try s.widget(zui.OutlineView{
+        .selected = 1,
+        .headings = &.{
+            .{ .title = "Service Manual", .level = 1, .line = 1, .lines_count = 14 },
+            .{ .title = "Broth Station", .level = 2, .line = 15, .lines_count = 32, .active = true },
+            .{ .title = "Tare Ratios", .level = 3, .line = 47, .lines_count = 18 },
+            .{ .title = "Noodle Boil", .level = 3, .line = 65, .lines_count = 21 },
+            .{ .title = "Closing Checks", .level = 2, .line = 86, .lines_count = 26 },
+        },
+    });
+}
+
+fn drawStopwatchLap(s: *Stage) !void {
+    try s.widget(zui.StopwatchLap{
+        .running = true,
+        .elapsed_ms = 248_400,
+        .selected = 1,
+        .laps = &.{
+            .{ .number = 1, .lap_ms = 62_100, .label = "mise" },
+            .{ .number = 2, .lap_ms = 54_800, .label = "boil" },
+            .{ .number = 3, .lap_ms = 69_500, .label = "plate" },
+            .{ .number = 4, .lap_ms = 62_000, .label = "pass" },
+        },
+    });
+}
+
+fn drawTickerTape(s: *Stage) !void {
+    try s.widget(zui.charts.TickerTape{
+        .selected = 0,
+        .quotes = &.{
+            .{ .symbol = "WHEAT", .price = 612.50, .change_pct = 2.35, .history = &.{ 595, 598, 602, 601, 608, 612.5 } },
+            .{ .symbol = "NORI", .price = 48.20, .change_pct = -1.15, .history = &.{ 49.4, 49.1, 48.8, 48.9, 48.5, 48.2 } },
+            .{ .symbol = "YUZU", .price = 129.80, .change_pct = 4.10, .history = &.{ 121, 123, 124, 126, 128, 129.8 } },
+            .{ .symbol = "MATCHA", .price = 84.00, .change_pct = 0.00, .history = &.{ 84, 83.9, 84.1, 84, 84, 84 } },
+        },
+    });
+}
+
+fn drawRocCurve(s: *Stage) !void {
+    try s.widget(zui.charts.RocCurve{
+        .label = "cover-no-show",
+        .selected = 3,
+        .points = &.{
+            .{ .fpr = 0.00, .tpr = 0.00, .threshold = 0.99 },
+            .{ .fpr = 0.06, .tpr = 0.58, .threshold = 0.80 },
+            .{ .fpr = 0.14, .tpr = 0.81, .threshold = 0.62 },
+            .{ .fpr = 0.25, .tpr = 0.91, .threshold = 0.45 },
+            .{ .fpr = 0.50, .tpr = 0.97, .threshold = 0.25 },
+            .{ .fpr = 1.00, .tpr = 1.00, .threshold = 0.00 },
+        },
+    });
+}
+
+fn drawToolCatalog(s: *Stage) !void {
+    try s.widget(zui.ai.ToolCatalog{
+        .selected = 0,
+        .tools = &.{
+            .{ .name = "read_stock", .params = "(sku, depot)", .policy = .auto, .enabled = true },
+            .{ .name = "place_order", .params = "(vendor, qty)", .policy = .ask, .enabled = true },
+            .{ .name = "comp_table", .params = "(table, cents)", .policy = .ask, .enabled = false },
+            .{ .name = "purge_ledger", .params = "(before_date)", .policy = .deny, .enabled = false },
+        },
+    });
+}
+
+fn drawHandoffCard(s: *Stage) !void {
+    try s.widget(zui.ai.HandoffCard{
+        .from_agent = "maitre-d",
+        .to_agent = "sommelier",
+        .state = .done,
+        .duration_ms = 1_350,
+        .task = "pair 3 pours for mushroom tasting",
+        .context = &.{ "table 7, nut-free", "budget <= $48/guest" },
+        .answer = "Junmai Daiginjo -> Savagnin -> Hojicha",
+    });
+}
+
+fn drawWorkspaceBuffers(s: *Stage) !void {
+    try s.widget(zui.code.WorkspaceBuffers{
+        .selected = 1,
+        .buffers = &.{
+            .{ .path = "src/menu.zig", .language = "zig", .lines = 312, .pinned = true },
+            .{ .path = "src/order.zig", .language = "zig", .lines = 486, .dirty = true, .pinned = true },
+            .{ .path = "recipes/shoyu.toml", .language = "toml", .lines = 74, .dirty = true },
+            .{ .path = "sql/closing.sql", .language = "sql", .lines = 128 },
+        },
+    });
+}
+
+fn drawSnippetPicker(s: *Stage) !void {
+    try s.widget(zui.code.SnippetPicker{
+        .selected = 0,
+        .snippets = &.{
+            .{
+                .prefix = "testw",
+                .description = "widget expectRender test",
+                .body = "test \"${1:widget}\" {\n    try expectRender(alloc, $2, $3, w, \"$0\");\n}",
+            },
+            .{
+                .prefix = "rowit",
+                .description = "visible row loop",
+                .body = "var it = rows.visible(self, ${1:total}, area);\nwhile (it.next()) |row| { $0 }",
+            },
+            .{
+                .prefix = "hkey",
+                .description = "handleKey skeleton",
+                .body = "pub fn handleKey(self: *${1:Self}, key: Key) bool {\n    $0\n}",
+            },
+        },
+    });
+}
+
+fn drawCodeOwnersView(s: *Stage) !void {
+    try s.widget(zui.git.CodeOwnersView{
+        .selected = 1,
+        .rules = &.{
+            .{ .pattern = "src/pos/**", .owners = "@floor-eng @ken", .approvals = 2, .required = 2, .files_matched = 5 },
+            .{ .pattern = "src/billing/**", .owners = "@ledger-team", .approvals = 1, .required = 2, .files_matched = 3 },
+            .{ .pattern = "recipes/*.toml", .owners = "@head-chef", .approvals = 1, .required = 1, .files_matched = 4 },
+            .{ .pattern = "deploy/**", .owners = "@sre-oncall", .approvals = 0, .required = 1, .files_matched = 2 },
+        },
+    });
+}
+
+fn drawFuzzDashboard(s: *Stage) !void {
+    try s.widget(zui.dev.FuzzDashboard{
+        .selected = 1,
+        .targets = &.{
+            .{ .name = "parse_receipt", .execs_per_sec = 48_200, .coverage_pct = 86.4, .corpus = 940, .crashes = 0 },
+            .{ .name = "split_bill", .execs_per_sec = 31_500, .coverage_pct = 74.1, .corpus = 612, .crashes = 2 },
+            .{ .name = "qr_payload", .execs_per_sec = 19_800, .coverage_pct = 91.0, .corpus = 1_280, .crashes = 0 },
+            .{ .name = "ansi_escape", .execs_per_sec = 0, .coverage_pct = 68.5, .corpus = 430, .crashes = 0, .running = false },
+        },
+    });
+}
+
+fn drawCostBreakdown(s: *Stage) !void {
+    try s.widget(zui.ops.CostBreakdown{
+        .selected = 0,
+        .items = &.{
+            .{ .service = "pos-cluster", .mtd_usd = 1_420, .forecast_usd = 1_890, .budget_usd = 2_000 },
+            .{ .service = "orders-pg", .mtd_usd = 980, .forecast_usd = 1_340, .budget_usd = 1_200 },
+            .{ .service = "menu-cdn", .mtd_usd = 210, .forecast_usd = 275, .budget_usd = 500 },
+            .{ .service = "audit-s3", .mtd_usd = 340, .forecast_usd = 410, .budget_usd = 450 },
+        },
+    });
+}
+
+fn drawVacuumMonitor(s: *Stage) !void {
+    try s.widget(zui.db.VacuumMonitor{
+        .selected = 0,
+        .tables = &.{
+            .{ .name = "orders", .dead_ratio = 0.28, .bloat_bytes = 420 * 1024 * 1024, .analyze_age_ms = 5_400_000, .vacuuming = true },
+            .{ .name = "line_items", .dead_ratio = 0.17, .bloat_bytes = 190 * 1024 * 1024, .analyze_age_ms = 1_800_000 },
+            .{ .name = "reservations", .dead_ratio = 0.04, .bloat_bytes = 24 * 1024 * 1024, .analyze_age_ms = 600_000 },
+            .{ .name = "stock_moves", .dead_ratio = 0.34, .bloat_bytes = 610 * 1024 * 1024, .analyze_age_ms = 14_400_000 },
+        },
+    });
+}
+
+fn drawSshSessions(s: *Stage) !void {
+    try s.widget(zui.net.SshSessions{
+        .selected = 0,
+        .sessions = &.{
+            .{ .target = "ken@pos-tokyo-1", .forward = "L5432->db:5432", .cipher = "chacha20", .bytes_tx = 48 * 1024 * 1024, .rtt_ms = 14 },
+            .{ .target = "mio@kds-osaka-2", .cipher = "aes256-gcm", .bytes_tx = 6 * 1024 * 1024, .rtt_ms = 28 },
+            .{ .target = "ren@bastion-eu", .forward = "D1080", .cipher = "chacha20", .bytes_tx = 192 * 1024 * 1024, .rtt_ms = 165 },
+        },
+    });
+}
+
+fn drawMasonry(s: *Stage) !void {
+    try s.widget(zui.Masonry{
+        .columns = 2,
+        .gap = 2,
+        .selected = 0,
+        .cards = &.{
+            .{ .title = "Broth Station", .tag = "3", .body = "pork stock 8h\nshoyu tare\naroma oil" },
+            .{ .title = "Grill", .tag = "2", .body = "chashu torch" },
+            .{ .title = "Pass", .tag = "4", .body = "table 7 · 2 bowls\ntable 3 · gyoza" },
+            .{ .title = "Cold Prep", .tag = "1", .body = "ajitama eggs" },
+        },
+    });
+}
+
+fn drawResizableBox(s: *Stage) !void {
+    try s.widget(zui.ResizableBox{
+        .title = "Ticket #42",
+        .width = 36,
+        .height = 5,
+        .content = "2x Tonkotsu Ramen\n1x Gyoza (6pc)\nTable 7 · no scallions",
+    });
+}
+
+fn drawXmlView(s: *Stage) !void {
+    const folded = try s.once([_]bool{false} ** 5);
+    try s.widget(zui.XmlView{
+        .selected = 2,
+        .folded = folded,
+        .nodes = &.{
+            .{ .tag = "menu", .attrs = "season=\"autumn\"", .depth = 0 },
+            .{ .tag = "course", .attrs = "name=\"ramen\"", .depth = 1 },
+            .{ .tag = "dish", .attrs = "id=\"shoyu\" price=\"16\"", .text = "Shoyu Ramen", .depth = 2 },
+            .{ .tag = "dish", .attrs = "id=\"miso\" price=\"17\"", .text = "Miso Ramen", .depth = 2 },
+            .{ .tag = "pairing", .attrs = "pour=\"junmai\"", .depth = 1 },
+        },
+    });
+}
+
+fn drawInspectorPane(s: *Stage) !void {
+    try s.widget(zui.InspectorPane{
+        .title = "Order #1084",
+        .properties = &.{
+            .{ .key = "table", .value = "7 (counter)" },
+            .{ .key = "items", .value = "2x Shoyu, 1x Gyoza" },
+            .{ .key = "total", .value = "$43.00" },
+            .{ .key = "payment", .value = "card ··4821" },
+        },
+        .payload = "{\n  \"id\": 1084,\n  \"table\": 7,\n  \"paid\": true\n}",
+        .events = &.{
+            .{ .time = "19:12", .message = "ticket fired to broth" },
+            .{ .time = "19:19", .message = "served at counter" },
+        },
+    });
+}
+
+fn drawViolinPlot(s: *Stage) !void {
+    try s.widget(zui.charts.ViolinPlot{
+        .title = "Ticket Time (min)",
+        .groups = &.{
+            .{ .label = "Ramen", .min = 4, .q1 = 6, .median = 7.5, .q3 = 9, .max = 12, .density = &.{ 0.2, 0.7, 1.0, 0.6, 0.2 } },
+            .{ .label = "Grill", .min = 5, .q1 = 8, .median = 10, .q3 = 12, .max = 15, .density = &.{ 0.2, 0.5, 1.0, 0.8, 0.3 } },
+            .{ .label = "Gyoza", .min = 3, .q1 = 5, .median = 6, .q3 = 7, .max = 9, .density = &.{ 0.3, 0.9, 1.0, 0.4, 0.1 } },
+        },
+    });
+}
+
+fn drawChordMatrix(s: *Stage) !void {
+    try s.widget(zui.charts.ChordMatrix{
+        .labels = &.{ "Prep", "Broth", "Grill", "Pass" },
+        .selected_row = 1,
+        .selected_col = 3,
+        .flows = &.{
+            0, 28, 16, 4,
+            0, 0,  6,  38,
+            0, 4,  0,  22,
+            2, 0,  0,  0,
+        },
+    });
+}
+
+fn drawWaveform(s: *Stage) !void {
+    try s.widget(zui.Waveform{
+        .title = "pass_bell.wav",
+        .playhead = 0.38,
+        .duration_ms = 2_400,
+        .playing = true,
+        .samples = &.{
+            0.08, 0.25, 0.92, 1.00, 0.84, 0.72, 0.61, 0.53,
+            0.46, 0.40, 0.35, 0.30, 0.78, 0.88, 0.68, 0.52,
+            0.39, 0.29, 0.21, 0.15, 0.11, 0.08, 0.05, 0.03,
+        },
+        .markers = &.{
+            .{ .position = 0.10, .label = "Strike" },
+            .{ .position = 0.52, .label = "Chime" },
+        },
+    });
+}
+
+fn drawPianoRoll(s: *Stage) !void {
+    try s.widget(zui.PianoRoll{
+        .title = "Service Chime",
+        .steps = 32,
+        .steps_per_bar = 8,
+        .base_pitch = 60,
+        .playhead = 8,
+        .notes = &.{
+            .{ .pitch = 65, .start = 16, .length = 10, .velocity = 112 },
+            .{ .pitch = 64, .start = 8, .length = 8, .velocity = 104 },
+            .{ .pitch = 62, .start = 4, .length = 4, .velocity = 78 },
+            .{ .pitch = 60, .start = 0, .length = 8, .velocity = 110 },
+            .{ .pitch = 60, .start = 24, .length = 6, .velocity = 72 },
+        },
+    });
+}
+
+fn drawCronBuilder(s: *Stage) !void {
+    try s.widget(zui.CronBuilder{
+        .minute = "30",
+        .hour = "5",
+        .day = "*",
+        .month = "*",
+        .weekday = "2-6",
+        .active_field = .hour,
+    });
+}
+
+fn drawFewShotList(s: *Stage) !void {
+    try s.widget(zui.ai.FewShotList{
+        .selected = 0,
+        .examples = &.{
+            .{ .label = "allergy-note", .input = "no sesame on table 4", .output = "{\"omit\":[\"sesame_oil\",\"goma\"]}", .tokens = 42, .enabled = true },
+            .{ .label = "split-course", .input = "fire gyoza first, hold ramen", .output = "{\"course_1\":[\"gyoza\"],\"hold\":[\"ramen\"]}", .tokens = 58, .enabled = true },
+            .{ .label = "comp-tea", .input = "birthday green tea on house", .output = "{\"comp\":[\"sencha\"],\"reason\":\"bday\"}", .tokens = 46, .enabled = false },
+            .{ .label = "rush-mod", .input = "extra chashu + soft egg", .output = "{\"add\":[\"chashu\",\"ajitama\"]}", .tokens = 39, .enabled = true },
+        },
+    });
+}
+
+fn drawSandboxMonitor(s: *Stage) !void {
+    try s.widget(zui.ai.SandboxMonitor{
+        .name = "recipe-cost-sbx",
+        .state = .running,
+        .network_policy = "isolated",
+        .fs_policy = "rw:/menus",
+        .selected = 0,
+        .commands = &.{
+            .{ .cmd = "zig test src/costing.zig", .touched_path = "menus/autumn.toml", .exit_code = 0, .duration_ms = 420 },
+            .{ .cmd = "sqlite3 pantry.db .dump", .touched_path = "menus/stock.sql", .exit_code = 0, .duration_ms = 85 },
+            .{ .cmd = "curl https://fx.example/jpy", .touched_path = "net:443", .exit_code = 7, .duration_ms = 12 },
+        },
+    });
+}
+
+fn drawMuxBar(s: *Stage) !void {
+    try s.widget(zui.sys.MuxBar{
+        .session = "kitchen",
+        .active = 1,
+        .host = "pos-01",
+        .clock = "19:42",
+        .windows = &.{
+            .{ .index = 0, .name = "orders", .last = true },
+            .{ .index = 1, .name = "kds", .zoomed = true },
+            .{ .index = 2, .name = "printer", .bell = true },
+            .{ .index = 3, .name = "stock", .activity = true },
+        },
+    });
+}
+
+fn drawJsonDiff(s: *Stage) !void {
+    try s.widget(zui.JsonDiff{
+        .title = "autumn_menu.json",
+        .selected = 0,
+        .entries = &.{
+            .{ .path = "$.ramen.shoyu.price", .kind = .changed, .before = "1500", .after = "1650" },
+            .{ .path = "$.ramen.miso.ajitama", .kind = .added, .after = "true" },
+            .{ .path = "$.drinks.plum_soda", .kind = .removed, .before = "\"seasonal\"" },
+            .{ .path = "$.tax_pct", .kind = .unchanged, .after = "10" },
+        },
+    });
+}
+
+fn drawSymbolBreadcrumb(s: *Stage) !void {
+    try s.widget(zui.code.SymbolBreadcrumb{
+        .active_step = 2,
+        .open = true,
+        .selected = 1,
+        .steps = &.{
+            .{ .kind = "file", .name = "ticket.zig" },
+            .{ .kind = "struct", .name = "Ticket", .siblings = &.{ "Course", "Ticket", "SeatSplit" } },
+            .{ .kind = "fn", .name = "totalYen", .siblings = &.{ "fireCourse", "totalYen", "applyTax", "voidLine" } },
+        },
+    });
+}
+
+fn drawPullRequestCard(s: *Stage) !void {
+    try s.widget(zui.git.PullRequestCard{
+        .number = 214,
+        .title = "split counter bill by seat",
+        .author = "mio",
+        .source_branch = "feat/seat-split",
+        .target_branch = "main",
+        .additions = 148,
+        .deletions = 32,
+        .checks_passed = 6,
+        .checks_failed = 0,
+        .checks_pending = 0,
+        .reviewers = &.{
+            .{ .handle = "ken", .verdict = .approved },
+            .{ .handle = "ren", .verdict = .commented },
+        },
+    });
+}
+
+fn drawSyscallTrace(s: *Stage) !void {
+    try s.widget(zui.dev.SyscallTrace{
+        .selected = 2,
+        .entries = &.{
+            .{ .name = "openat", .args = "\"menus/autumn.toml\"", .result = "4", .duration_us = 95 },
+            .{ .name = "read", .args = "fd=4, 4096", .result = "1842", .duration_us = 60 },
+            .{ .name = "connect", .args = "printer:9100", .result = "-ECONNREFUSED", .is_error = true, .duration_us = 640 },
+            .{ .name = "write", .args = "fd=2, \"retry kds\"", .result = "9", .duration_us = 35 },
+        },
+    });
+}
+
+fn drawRegionMap(s: *Stage) !void {
+    try s.widget(zui.ops.RegionMap{
+        .title = "pos edge regions",
+        .selected = 0,
+        .zones = &.{
+            .{ .code = "ap-ne-1", .label = "tokyo", .health = .healthy, .latency_ms = 12, .traffic_pct = 62, .primary = true },
+            .{ .code = "ap-ne-3", .label = "osaka", .health = .healthy, .latency_ms = 19, .traffic_pct = 28, .failover = true },
+            .{ .code = "us-w-2", .label = "oregon", .health = .degraded, .latency_ms = 164, .traffic_pct = 10 },
+            .{ .code = "eu-c-1", .label = "frankfurt", .health = .down, .latency_ms = 0, .traffic_pct = 0 },
+        },
+    });
+}
+
+fn drawBucketBrowser(s: *Stage) !void {
+    try s.widget(zui.db.BucketBrowser{
+        .bucket = "pos-archives",
+        .prefix = "2025-04/",
+        .selected = 1,
+        .objects = &.{
+            .{ .key = "wal/", .is_prefix = true },
+            .{ .key = "orders-0418.parquet", .storage_class = .standard, .etag = "9f4c2a1", .size_bytes = 18 * 1024 * 1024, .modified = "2h ago" },
+            .{ .key = "receipts-0417.tar.zst", .storage_class = .infrequent, .etag = "4c10e7b", .size_bytes = 84 * 1024 * 1024, .modified = "1d ago" },
+            .{ .key = "ledger-q1.tar.zst", .storage_class = .archive, .etag = "31b8e0d", .size_bytes = 412 * 1024 * 1024, .modified = "18d ago" },
+        },
+    });
+}
+
+fn drawTlsHandshake(s: *Stage) !void {
+    try s.widget(zui.net.TlsHandshake{
+        .host = "pay.pos-tokyo.jp",
+        .version = "TLS 1.3",
+        .cipher = "AES_256_GCM",
+        .alpn = "h2",
+        .cert_chain = "ISRG Root X1 › R11 › *.pos-tokyo.jp",
+        .cert_days_left = 73,
+        .selected = 1,
+        .steps = &.{
+            .{ .phase = "ClientHello", .detail = "SNI pay.pos-tokyo.jp", .offset_ms = 0 },
+            .{ .phase = "ServerHello", .detail = "x25519 + PSK", .offset_ms = 6 },
+            .{ .phase = "CertificateVerify", .detail = "ECDSA-P256 ok", .offset_ms = 11 },
+            .{ .phase = "Finished", .detail = "1-RTT session", .offset_ms = 14 },
+        },
+    });
+}
+
+fn drawSystemdUnitCard(s: *Stage) !void {
+    try s.widget(zui.sys.SystemdUnitCard{
+        .unit = "kds-broker.service",
+        .state = .active,
+        .sub_state = "running",
+        .pid = 4120,
+        .memory_bytes = 68 * 1024 * 1024,
+        .restarts = 1,
+        .unit_path = "/etc/systemd/system/kds-broker.service",
+        .drop_in = "10-lan.conf",
+        .dependencies = "After=network-online.target postgres.service",
+        .journal = &.{
+            "19:38:04 connected 6 kitchen display tablets",
+            "19:41:12 WARN ticket #1084 printer paper low",
+            "19:42:01 flushed 42 events to audit sink",
         },
     });
 }
