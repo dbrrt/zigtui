@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const raincloud_plot = @import("raincloud_plot.zig");
+const beeswarm_plot = @import("beeswarm_plot.zig");
+const ecdf_plot = @import("ecdf_plot.zig");
+const qq_plot = @import("qq_plot.zig");
 const sunburst_chart = @import("sunburst_chart.zig");
 const parallel_coords = @import("parallel_coords.zig");
 const vector_field = @import("vector_field.zig");
@@ -966,6 +970,14 @@ pub const charts = struct {
     pub const ParallelRecord = parallel_coords.ParallelRecord;
     pub const SunburstChart = sunburst_chart.SunburstChart;
     pub const SunburstNode = sunburst_chart.SunburstNode;
+    pub const QqPlot = qq_plot.QqPlot;
+    pub const QqPoint = qq_plot.QqPoint;
+    pub const EcdfPlot = ecdf_plot.EcdfPlot;
+    pub const EcdfSeries = ecdf_plot.EcdfSeries;
+    pub const BeeswarmPlot = beeswarm_plot.BeeswarmPlot;
+    pub const BeeswarmGroup = beeswarm_plot.BeeswarmGroup;
+    pub const RaincloudPlot = raincloud_plot.RaincloudPlot;
+    pub const RaincloudGroup = raincloud_plot.RaincloudGroup;
 };
 
 pub const sys = struct {
@@ -1338,4 +1350,8 @@ test {
     _ = vector_field;
     _ = parallel_coords;
     _ = sunburst_chart;
+    _ = qq_plot;
+    _ = ecdf_plot;
+    _ = beeswarm_plot;
+    _ = raincloud_plot;
 }

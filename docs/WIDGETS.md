@@ -170,3 +170,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`RegionMap`](reference/region_map.md) | [`BucketBrowser`](reference/bucket_browser.md) | [`TlsHandshake`](reference/tls_handshake.md) | [`SystemdUnitCard`](reference/systemd_unit_card.md) |
 | ![ContourPlot](screenshots/contour_plot.png) | ![VectorField](screenshots/vector_field.png) | ![ParallelCoords](screenshots/parallel_coords.png) | ![SunburstChart](screenshots/sunburst_chart.png) |
 | [`ContourPlot`](reference/contour_plot.md) | [`VectorField`](reference/vector_field.md) | [`ParallelCoords`](reference/parallel_coords.md) | [`SunburstChart`](reference/sunburst_chart.md) |
+| ![QqPlot](screenshots/qq_plot.png) | ![EcdfPlot](screenshots/ecdf_plot.png) | ![BeeswarmPlot](screenshots/beeswarm_plot.png) | ![RaincloudPlot](screenshots/raincloud_plot.png) |
+| [`QqPlot`](reference/qq_plot.md) | [`EcdfPlot`](reference/ecdf_plot.md) | [`BeeswarmPlot`](reference/beeswarm_plot.md) | [`RaincloudPlot`](reference/raincloud_plot.md) |

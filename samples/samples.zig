@@ -370,6 +370,10 @@ pub const all: []const Sample = &.{
     .{ .name = "VectorField", .size = .{ .width = 44, .height = 6 }, .draw = drawVectorField },
     .{ .name = "ParallelCoords", .size = .{ .width = 48, .height = 7 }, .draw = drawParallelCoords },
     .{ .name = "SunburstChart", .size = .{ .width = 44, .height = 8 }, .draw = drawSunburstChart },
+    .{ .name = "QqPlot", .size = .{ .width = 44, .height = 8 }, .draw = drawQqPlot },
+    .{ .name = "EcdfPlot", .size = .{ .width = 46, .height = 8 }, .draw = drawEcdfPlot },
+    .{ .name = "BeeswarmPlot", .size = .{ .width = 46, .height = 7 }, .draw = drawBeeswarmPlot },
+    .{ .name = "RaincloudPlot", .size = .{ .width = 48, .height = 7 }, .draw = drawRaincloudPlot },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -4473,6 +4477,76 @@ fn drawSunburstChart(s: *Stage) !void {
             .{ .label = "Small", .value = 220, .depth = 1 },
             .{ .label = "Sake", .value = 200, .depth = 1 },
             .{ .label = "Tea", .value = 120, .depth = 1 },
+        },
+    });
+}
+
+fn drawQqPlot(s: *Stage) !void {
+    try s.widget(zui.charts.QqPlot{
+        .title = "Wait Time Q-Q",
+        .selected = 6,
+        .points = &.{
+            .{ .theoretical = -2.0, .sample = -1.8 },
+            .{ .theoretical = -1.4, .sample = -1.3 },
+            .{ .theoretical = -0.8, .sample = -0.8 },
+            .{ .theoretical = -0.3, .sample = -0.2 },
+            .{ .theoretical = 0.0, .sample = 0.1 },
+            .{ .theoretical = 0.4, .sample = 0.4 },
+            .{ .theoretical = 0.9, .sample = 1.1 },
+            .{ .theoretical = 1.5, .sample = 2.0 },
+            .{ .theoretical = 2.0, .sample = 2.9 },
+        },
+    });
+}
+
+fn drawEcdfPlot(s: *Stage) !void {
+    try s.widget(zui.charts.EcdfPlot{
+        .title = "Ticket Latency (m)",
+        .percentile_pct = 80,
+        .series = &.{
+            .{ .name = "Counter", .values = &.{ 3.5, 4.2, 5.0, 5.5, 6.1, 7.0, 8.2, 9.5 } },
+            .{ .name = "Patio", .values = &.{ 5.0, 6.2, 7.4, 8.5, 9.8, 11.2, 13.0, 15.5 } },
+        },
+    });
+}
+
+fn drawBeeswarmPlot(s: *Stage) !void {
+    try s.widget(zui.charts.BeeswarmPlot{
+        .title = "Turnaround (m)",
+        .selected = 0,
+        .groups = &.{
+            .{ .label = "Ramen", .values = &.{ 5.2, 6.0, 6.1, 6.5, 6.8, 7.0, 7.2, 8.4, 9.1 } },
+            .{ .label = "Grill", .values = &.{ 7.5, 8.2, 8.9, 9.0, 9.2, 10.1, 11.0, 12.4 } },
+            .{ .label = "Gyoza", .values = &.{ 4.0, 4.5, 4.8, 4.9, 5.3, 5.8, 6.2 } },
+        },
+    });
+}
+
+fn drawRaincloudPlot(s: *Stage) !void {
+    try s.widget(zui.charts.RaincloudPlot{
+        .title = "Noodle Boil (s)",
+        .selected = 0,
+        .groups = &.{
+            .{
+                .label = "Hakata",
+                .min = 35,
+                .q1 = 42,
+                .median = 46,
+                .q3 = 51,
+                .max = 60,
+                .density = &.{ 0.2, 0.7, 1.0, 0.8, 0.3 },
+                .samples = &.{ 37, 42, 45, 46, 49, 52, 58 },
+            },
+            .{
+                .label = "Sapporo",
+                .min = 65,
+                .q1 = 74,
+                .median = 80,
+                .q3 = 87,
+                .max = 98,
+                .density = &.{ 0.2, 0.5, 1.0, 0.7, 0.3 },
+                .samples = &.{ 68, 74, 79, 81, 86, 94 },
+            },
         },
     });
 }
