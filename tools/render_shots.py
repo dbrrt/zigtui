@@ -294,22 +294,6 @@ def paint_braille(draw: ImageDraw.ImageDraw, x: int, y: int, cw: int, ch: int, g
     return True
 
 
-def paint_symbol(draw: ImageDraw.ImageDraw, x: int, y: int, cw: int, ch: int, glyph: str, fg) -> bool:
-    if glyph == "●":
-        m = max(2, min(cw, ch) // 4)
-        draw.ellipse((x + m, y + m, x + cw - m - 1, y + ch - m - 1), fill=fg)
-        return True
-    if glyph == "○":
-        m = max(2, min(cw, ch) // 4)
-        draw.ellipse((x + m, y + m, x + cw - m - 1, y + ch - m - 1), outline=fg)
-        return True
-    if glyph == "•":
-        m = max(3, min(cw, ch) // 3)
-        draw.ellipse((x + m, y + m, x + cw - m - 1, y + ch - m - 1), fill=fg)
-        return True
-    return False
-
-
 def render_frame(frame: dict, font: ImageFont.FreeTypeFont, bold: ImageFont.FreeTypeFont) -> Image.Image:
     cw = int(round(font.getlength("M")))
     ascent, descent = font.getmetrics()
@@ -344,7 +328,6 @@ def render_frame(frame: dict, font: ImageFont.FreeTypeFont, bold: ImageFont.Free
                 paint_block(draw, x, y, cw * span, ch, glyph, fg)
                 or paint_box(draw, x, y, cw * span, ch, glyph, fg)
                 or paint_braille(draw, x, y, cw * span, ch, glyph, fg)
-                or paint_symbol(draw, x, y, cw * span, ch, glyph, fg)
             )
             if not painted:
                 draw.text((x, y + 1), glyph, font=face, fill=fg)
