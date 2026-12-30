@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const arc_diagram = @import("arc_diagram.zig");
+const alluvial_chart = @import("alluvial_chart.zig");
+const calibration_curve = @import("calibration_curve.zig");
+const residual_plot = @import("residual_plot.zig");
 const stem_leaf_plot = @import("stem_leaf_plot.zig");
 const kernel_density = @import("kernel_density.zig");
 const confidence_band = @import("confidence_band.zig");
@@ -989,6 +993,15 @@ pub const charts = struct {
     pub const KernelDensity = kernel_density.KernelDensity;
     pub const KdeSeries = kernel_density.KdeSeries;
     pub const StemLeafPlot = stem_leaf_plot.StemLeafPlot;
+    pub const ResidualPlot = residual_plot.ResidualPlot;
+    pub const ResidualPoint = residual_plot.ResidualPoint;
+    pub const CalibrationCurve = calibration_curve.CalibrationCurve;
+    pub const CalibrationBin = calibration_curve.CalibrationBin;
+    pub const AlluvialChart = alluvial_chart.AlluvialChart;
+    pub const AlluvialStage = alluvial_chart.AlluvialStage;
+    pub const AlluvialFlow = alluvial_chart.AlluvialFlow;
+    pub const ArcDiagram = arc_diagram.ArcDiagram;
+    pub const ArcLink = arc_diagram.ArcLink;
 };
 
 pub const sys = struct {
@@ -1369,4 +1382,8 @@ test {
     _ = confidence_band;
     _ = kernel_density;
     _ = stem_leaf_plot;
+    _ = residual_plot;
+    _ = calibration_curve;
+    _ = alluvial_chart;
+    _ = arc_diagram;
 }

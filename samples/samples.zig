@@ -378,6 +378,10 @@ pub const all: []const Sample = &.{
     .{ .name = "ConfidenceBand", .size = .{ .width = 46, .height = 7 }, .draw = drawConfidenceBand },
     .{ .name = "KernelDensity", .size = .{ .width = 46, .height = 8 }, .draw = drawKernelDensity },
     .{ .name = "StemLeafPlot", .size = .{ .width = 40, .height = 6 }, .draw = drawStemLeafPlot },
+    .{ .name = "ResidualPlot", .size = .{ .width = 46, .height = 7 }, .draw = drawResidualPlot },
+    .{ .name = "CalibrationCurve", .size = .{ .width = 46, .height = 8 }, .draw = drawCalibrationCurve },
+    .{ .name = "AlluvialChart", .size = .{ .width = 48, .height = 8 }, .draw = drawAlluvialChart },
+    .{ .name = "ArcDiagram", .size = .{ .width = 48, .height = 7 }, .draw = drawArcDiagram },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -4600,5 +4604,72 @@ fn drawStemLeafPlot(s: *Stage) !void {
         .title = "Bake Temp (+200C)",
         .stem_unit = 10,
         .values = &.{ 12, 15, 18, 20, 22, 24, 24, 27, 31, 33, 35, 38, 40, 45 },
+    });
+}
+
+fn drawResidualPlot(s: *Stage) !void {
+    try s.widget(zui.charts.ResidualPlot{
+        .title = "Prep Time Residuals",
+        .selected = 5,
+        .points = &.{
+            .{ .fitted = 6, .residual = 0.3, .leverage = 0.12 },
+            .{ .fitted = 9, .residual = -0.5, .leverage = 0.10 },
+            .{ .fitted = 12, .residual = 0.4, .leverage = 0.14 },
+            .{ .fitted = 15, .residual = -0.2, .leverage = 0.11 },
+            .{ .fitted = 18, .residual = 0.7, .leverage = 0.16 },
+            .{ .fitted = 21, .residual = 3.9, .leverage = 0.24 },
+            .{ .fitted = 25, .residual = -0.8, .leverage = 0.19 },
+            .{ .fitted = 30, .residual = 0.6, .leverage = 0.52 },
+        },
+    });
+}
+
+fn drawCalibrationCurve(s: *Stage) !void {
+    try s.widget(zui.charts.CalibrationCurve{
+        .title = "No-Show Calibration",
+        .selected = 3,
+        .bins = &.{
+            .{ .predicted = 0.08, .observed = 0.07, .count = 90 },
+            .{ .predicted = 0.24, .observed = 0.22, .count = 75 },
+            .{ .predicted = 0.42, .observed = 0.46, .count = 60 },
+            .{ .predicted = 0.62, .observed = 0.54, .count = 48 },
+            .{ .predicted = 0.80, .observed = 0.78, .count = 34 },
+            .{ .predicted = 0.94, .observed = 0.91, .count = 20 },
+        },
+    });
+}
+
+fn drawAlluvialChart(s: *Stage) !void {
+    try s.widget(zui.charts.AlluvialChart{
+        .title = "Diner Cohort Flow",
+        .selected = 0,
+        .stages = &.{
+            .{ .name = "Channel", .categories = &.{ "Walk-in", "Booking", "Delivery" } },
+            .{ .name = "Order", .categories = &.{ "Ramen", "Tasting" } },
+            .{ .name = "Loyalty", .categories = &.{ "Member", "Casual" } },
+        },
+        .flows = &.{
+            .{ .nodes = &.{ 1, 1, 0 }, .weight = 38 },
+            .{ .nodes = &.{ 0, 0, 0 }, .weight = 26 },
+            .{ .nodes = &.{ 0, 0, 1 }, .weight = 18 },
+            .{ .nodes = &.{ 2, 0, 1 }, .weight = 22 },
+            .{ .nodes = &.{ 1, 0, 0 }, .weight = 14 },
+        },
+    });
+}
+
+fn drawArcDiagram(s: *Stage) !void {
+    try s.widget(zui.charts.ArcDiagram{
+        .title = "Kitchen Handoffs",
+        .selected = 4,
+        .nodes = &.{ "Prep", "Broth", "Noodle", "Grill", "Pass" },
+        .links = &.{
+            .{ .source = 0, .target = 1, .weight = 14 },
+            .{ .source = 0, .target = 2, .weight = 11 },
+            .{ .source = 1, .target = 4, .weight = 19 },
+            .{ .source = 2, .target = 4, .weight = 17 },
+            .{ .source = 0, .target = 3, .weight = 13 },
+            .{ .source = 3, .target = 4, .weight = 15 },
+        },
     });
 }

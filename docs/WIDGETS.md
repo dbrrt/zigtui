@@ -174,3 +174,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`QqPlot`](reference/qq_plot.md) | [`EcdfPlot`](reference/ecdf_plot.md) | [`BeeswarmPlot`](reference/beeswarm_plot.md) | [`RaincloudPlot`](reference/raincloud_plot.md) |
 | ![ErrorBarChart](screenshots/error_bar_chart.png) | ![ConfidenceBand](screenshots/confidence_band.png) | ![KernelDensity](screenshots/kernel_density.png) | ![StemLeafPlot](screenshots/stem_leaf_plot.png) |
 | [`ErrorBarChart`](reference/error_bar_chart.md) | [`ConfidenceBand`](reference/confidence_band.md) | [`KernelDensity`](reference/kernel_density.md) | [`StemLeafPlot`](reference/stem_leaf_plot.md) |
+| ![ResidualPlot](screenshots/residual_plot.png) | ![CalibrationCurve](screenshots/calibration_curve.png) | ![AlluvialChart](screenshots/alluvial_chart.png) | ![ArcDiagram](screenshots/arc_diagram.png) |
+| [`ResidualPlot`](reference/residual_plot.md) | [`CalibrationCurve`](reference/calibration_curve.md) | [`AlluvialChart`](reference/alluvial_chart.md) | [`ArcDiagram`](reference/arc_diagram.md) |
