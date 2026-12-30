@@ -172,3 +172,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`ContourPlot`](reference/contour_plot.md) | [`VectorField`](reference/vector_field.md) | [`ParallelCoords`](reference/parallel_coords.md) | [`SunburstChart`](reference/sunburst_chart.md) |
 | ![QqPlot](screenshots/qq_plot.png) | ![EcdfPlot](screenshots/ecdf_plot.png) | ![BeeswarmPlot](screenshots/beeswarm_plot.png) | ![RaincloudPlot](screenshots/raincloud_plot.png) |
 | [`QqPlot`](reference/qq_plot.md) | [`EcdfPlot`](reference/ecdf_plot.md) | [`BeeswarmPlot`](reference/beeswarm_plot.md) | [`RaincloudPlot`](reference/raincloud_plot.md) |
+| ![ErrorBarChart](screenshots/error_bar_chart.png) | ![ConfidenceBand](screenshots/confidence_band.png) | ![KernelDensity](screenshots/kernel_density.png) | ![StemLeafPlot](screenshots/stem_leaf_plot.png) |
+| [`ErrorBarChart`](reference/error_bar_chart.md) | [`ConfidenceBand`](reference/confidence_band.md) | [`KernelDensity`](reference/kernel_density.md) | [`StemLeafPlot`](reference/stem_leaf_plot.md) |

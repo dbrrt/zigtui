@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const stem_leaf_plot = @import("stem_leaf_plot.zig");
+const kernel_density = @import("kernel_density.zig");
+const confidence_band = @import("confidence_band.zig");
+const error_bar_chart = @import("error_bar_chart.zig");
 const raincloud_plot = @import("raincloud_plot.zig");
 const beeswarm_plot = @import("beeswarm_plot.zig");
 const ecdf_plot = @import("ecdf_plot.zig");
@@ -978,6 +982,13 @@ pub const charts = struct {
     pub const BeeswarmGroup = beeswarm_plot.BeeswarmGroup;
     pub const RaincloudPlot = raincloud_plot.RaincloudPlot;
     pub const RaincloudGroup = raincloud_plot.RaincloudGroup;
+    pub const ErrorBarChart = error_bar_chart.ErrorBarChart;
+    pub const ErrorBarItem = error_bar_chart.ErrorBarItem;
+    pub const ConfidenceBand = confidence_band.ConfidenceBand;
+    pub const ForecastBandPoint = confidence_band.ForecastBandPoint;
+    pub const KernelDensity = kernel_density.KernelDensity;
+    pub const KdeSeries = kernel_density.KdeSeries;
+    pub const StemLeafPlot = stem_leaf_plot.StemLeafPlot;
 };
 
 pub const sys = struct {
@@ -1354,4 +1365,8 @@ test {
     _ = ecdf_plot;
     _ = beeswarm_plot;
     _ = raincloud_plot;
+    _ = error_bar_chart;
+    _ = confidence_band;
+    _ = kernel_density;
+    _ = stem_leaf_plot;
 }

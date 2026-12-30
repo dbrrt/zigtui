@@ -374,6 +374,10 @@ pub const all: []const Sample = &.{
     .{ .name = "EcdfPlot", .size = .{ .width = 46, .height = 8 }, .draw = drawEcdfPlot },
     .{ .name = "BeeswarmPlot", .size = .{ .width = 46, .height = 7 }, .draw = drawBeeswarmPlot },
     .{ .name = "RaincloudPlot", .size = .{ .width = 48, .height = 7 }, .draw = drawRaincloudPlot },
+    .{ .name = "ErrorBarChart", .size = .{ .width = 46, .height = 5 }, .draw = drawErrorBarChart },
+    .{ .name = "ConfidenceBand", .size = .{ .width = 46, .height = 7 }, .draw = drawConfidenceBand },
+    .{ .name = "KernelDensity", .size = .{ .width = 46, .height = 8 }, .draw = drawKernelDensity },
+    .{ .name = "StemLeafPlot", .size = .{ .width = 40, .height = 6 }, .draw = drawStemLeafPlot },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -4548,5 +4552,53 @@ fn drawRaincloudPlot(s: *Stage) !void {
                 .samples = &.{ 68, 74, 79, 81, 86, 94 },
             },
         },
+    });
+}
+
+fn drawErrorBarChart(s: *Stage) !void {
+    try s.widget(zui.charts.ErrorBarChart{
+        .title = "Menu Lift (95% CI)",
+        .baseline = 0,
+        .items = &.{
+            .{ .label = "Tasting", .estimate = 4.2, .low = 1.8, .high = 6.6 },
+            .{ .label = "Omakase", .estimate = 2.6, .low = 0.5, .high = 4.7 },
+            .{ .label = "Lunch", .estimate = 0.4, .low = -1.4, .high = 2.2 },
+            .{ .label = "Late Bar", .estimate = -2.1, .low = -4.0, .high = -0.3 },
+        },
+    });
+}
+
+fn drawConfidenceBand(s: *Stage) !void {
+    try s.widget(zui.charts.ConfidenceBand{
+        .title = "Covers Forecast",
+        .selected = 5,
+        .points = &.{
+            .{ .mean = 110, .lo50 = 104, .hi50 = 116, .lo95 = 98, .hi95 = 122 },
+            .{ .mean = 118, .lo50 = 110, .hi50 = 126, .lo95 = 101, .hi95 = 135 },
+            .{ .mean = 126, .lo50 = 115, .hi50 = 137, .lo95 = 104, .hi95 = 148 },
+            .{ .mean = 135, .lo50 = 122, .hi50 = 148, .lo95 = 108, .hi95 = 162 },
+            .{ .mean = 142, .lo50 = 126, .hi50 = 158, .lo95 = 110, .hi95 = 174 },
+            .{ .mean = 154, .lo50 = 136, .hi50 = 172, .lo95 = 118, .hi95 = 190 },
+            .{ .mean = 162, .lo50 = 140, .hi50 = 184, .lo95 = 120, .hi95 = 204 },
+        },
+    });
+}
+
+fn drawKernelDensity(s: *Stage) !void {
+    try s.widget(zui.charts.KernelDensity{
+        .title = "Check Size ($)",
+        .cursor_ratio = 0.55,
+        .series = &.{
+            .{ .name = "Lunch", .samples = &.{ 18, 21, 22, 24, 25, 26, 28, 31, 34 } },
+            .{ .name = "Dinner", .samples = &.{ 36, 40, 42, 45, 46, 49, 52, 56, 62 } },
+        },
+    });
+}
+
+fn drawStemLeafPlot(s: *Stage) !void {
+    try s.widget(zui.charts.StemLeafPlot{
+        .title = "Bake Temp (+200C)",
+        .stem_unit = 10,
+        .values = &.{ 12, 15, 18, 20, 22, 24, 24, 27, 31, 33, 35, 38, 40, 45 },
     });
 }
