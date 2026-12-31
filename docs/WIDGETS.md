@@ -236,3 +236,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`ExtractPreview`](reference/extract_preview.md) | [`StructuralSearch`](reference/structural_search.md) | [`ComplexityTable`](reference/complexity_table.md) | [`CloneDetector`](reference/clone_detector.md) |
 | ![DeadCodeList](screenshots/dead_code_list.png) | ![ImportOrganizer](screenshots/import_organizer.png) | ![ApiDiffView](screenshots/api_diff_view.png) | ![TraitMatrix](screenshots/trait_matrix.png) |
 | [`DeadCodeList`](reference/dead_code_list.md) | [`ImportOrganizer`](reference/import_organizer.md) | [`ApiDiffView`](reference/api_diff_view.md) | [`TraitMatrix`](reference/trait_matrix.md) |
+| ![CouplingMatrix](screenshots/coupling_matrix.png) | ![CodeMetricsCard](screenshots/code_metrics_card.png) | ![LintRuleBrowser](screenshots/lint_rule_browser.png) | ![FormatDiffCard](screenshots/format_diff_card.png) |
+| [`CouplingMatrix`](reference/coupling_matrix.md) | [`CodeMetricsCard`](reference/code_metrics_card.md) | [`LintRuleBrowser`](reference/lint_rule_browser.md) | [`FormatDiffCard`](reference/format_diff_card.md) |

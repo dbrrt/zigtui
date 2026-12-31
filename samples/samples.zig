@@ -502,6 +502,10 @@ pub const all: []const Sample = &.{
     .{ .name = "ImportOrganizer", .size = .{ .width = 56, .height = 5 }, .draw = drawImportOrganizer },
     .{ .name = "ApiDiffView", .size = .{ .width = 56, .height = 5 }, .draw = drawApiDiffView },
     .{ .name = "TraitMatrix", .size = .{ .width = 56, .height = 6 }, .draw = drawTraitMatrix },
+    .{ .name = "CouplingMatrix", .size = .{ .width = 56, .height = 5 }, .draw = drawCouplingMatrix },
+    .{ .name = "CodeMetricsCard", .size = .{ .width = 56, .height = 5 }, .draw = drawCodeMetricsCard },
+    .{ .name = "LintRuleBrowser", .size = .{ .width = 56, .height = 6 }, .draw = drawLintRuleBrowser },
+    .{ .name = "FormatDiffCard", .size = .{ .width = 56, .height = 6 }, .draw = drawFormatDiffCard },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -6540,6 +6544,81 @@ fn drawTraitMatrix(s: *Stage) !void {
             .{ .type_name = "StockGauge", .cells = &.{ .implemented, .partial, .missing, .blanket } },
             .{ .type_name = "MenuTable", .cells = &.{ .implemented, .implemented, .implemented, .implemented } },
             .{ .type_name = "HerbBadge", .cells = &.{ .implemented, .missing, .missing, .blanket } },
+        },
+    });
+}
+
+fn drawCouplingMatrix(s: *Stage) !void {
+    try s.widget(zui.code.CouplingMatrix{
+        .title = "Package Coupling",
+        .selected = 1,
+        .modules = &.{
+            .{ .module = "stock", .afferent_ca = 14, .efferent_ce = 2, .edges = &.{ 0, 1, 1, 0 } },
+            .{ .module = "sauce", .afferent_ca = 6, .efferent_ce = 8, .cycle = true, .edges = &.{ 4, 0, 6, 1 } },
+            .{ .module = "pastry", .afferent_ca = 7, .efferent_ce = 3, .edges = &.{ 2, 1, 0, 0 } },
+            .{ .module = "menu_ui", .afferent_ca = 1, .efferent_ce = 11, .edges = &.{ 3, 5, 2, 0 } },
+        },
+    });
+}
+
+fn drawCodeMetricsCard(s: *Stage) !void {
+    try s.widget(zui.code.CodeMetricsCard{
+        .title = "Codebase Metrics",
+        .selected = 0,
+        .languages = &.{
+            .{ .language = "Zig", .files = 142, .code_lines = 28400, .comment_lines = 4200, .blank_lines = 3100, .churn_samples = &.{ 3, 5, 8, 6, 9, 7 } },
+            .{ .language = "Python", .files = 6, .code_lines = 840, .comment_lines = 120, .blank_lines = 110, .churn_samples = &.{ 1, 2, 1, 3, 2, 1 } },
+            .{ .language = "SQL", .files = 11, .code_lines = 1620, .comment_lines = 290, .blank_lines = 240, .churn_samples = &.{ 2, 2, 5, 4, 3, 4 } },
+            .{ .language = "Markdown", .files = 18, .code_lines = 2100, .comment_lines = 0, .blank_lines = 420, .churn_samples = &.{ 2, 4, 6, 5, 4, 8 } },
+        },
+    });
+}
+
+fn drawLintRuleBrowser(s: *Stage) !void {
+    try s.widget(zui.code.LintRuleBrowser{
+        .title = "Lint Rules",
+        .query = "clamp",
+        .selected = 0,
+        .rules = &.{
+            .{
+                .id = "Z014",
+                .category = "compat",
+                .severity = .deny,
+                .summary = "prefer std.math.clamp",
+                .bad_example = "@clamp(t, 0, 100)",
+                .good_example = "std.math.clamp(t, 0, 100)",
+            },
+            .{
+                .id = "S008",
+                .category = "naming",
+                .severity = .warn,
+                .summary = "avoid shadowing int types",
+                .bad_example = "const i0 = 0;",
+                .good_example = "const idx = 0;",
+            },
+            .{
+                .id = "F003",
+                .category = "style",
+                .severity = .hint,
+                .summary = "explicit usize on @min",
+                .bad_example = "const c = @min(n, 3);",
+                .good_example = "const c: usize = @min(n, 3);",
+            },
+        },
+    });
+}
+
+fn drawFormatDiffCard(s: *Stage) !void {
+    try s.widget(zui.code.FormatDiffCard{
+        .title = "Formatter Preview",
+        .line_width = 100,
+        .indent_spaces = 4,
+        .wrap_mode = .compact,
+        .selected = 0,
+        .lines = &.{
+            .{ .before = "const r={.salt=2,.butter=18};", .after = "const r = .{ .salt = 2, .butter = 18 };", .changed = true },
+            .{ .before = "if(t>62){return error.Split;}", .after = "if (t > 62) return error.Split;", .changed = true },
+            .{ .before = "return whisk(r);", .after = "return whisk(r);", .changed = false },
         },
     });
 }

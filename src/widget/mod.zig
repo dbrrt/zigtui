@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const format_diff_card = @import("format_diff_card.zig");
+const lint_rule_browser = @import("lint_rule_browser.zig");
+const code_metrics_card = @import("code_metrics_card.zig");
+const coupling_matrix = @import("coupling_matrix.zig");
 const trait_matrix = @import("trait_matrix.zig");
 const api_diff_view = @import("api_diff_view.zig");
 const import_organizer = @import("import_organizer.zig");
@@ -991,6 +995,16 @@ pub const code = struct {
     pub const TraitTypeRow = trait_matrix.TraitTypeRow;
     pub const TraitCellState = trait_matrix.TraitCellState;
     pub const TraitCellPos = trait_matrix.TraitCellPos;
+    pub const CouplingMatrix = coupling_matrix.CouplingMatrix;
+    pub const ModuleCoupling = coupling_matrix.ModuleCoupling;
+    pub const CodeMetricsCard = code_metrics_card.CodeMetricsCard;
+    pub const LangMetrics = code_metrics_card.LangMetrics;
+    pub const LintRuleBrowser = lint_rule_browser.LintRuleBrowser;
+    pub const LintRuleEntry = lint_rule_browser.LintRuleEntry;
+    pub const LintSeverity = lint_rule_browser.LintSeverity;
+    pub const FormatDiffCard = format_diff_card.FormatDiffCard;
+    pub const FormatPairLine = format_diff_card.FormatPairLine;
+    pub const FormatWrapMode = format_diff_card.FormatWrapMode;
 };
 
 pub const git = struct {
@@ -1891,4 +1905,8 @@ test {
     _ = import_organizer;
     _ = api_diff_view;
     _ = trait_matrix;
+    _ = coupling_matrix;
+    _ = code_metrics_card;
+    _ = lint_rule_browser;
+    _ = format_diff_card;
 }

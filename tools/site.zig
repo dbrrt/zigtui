@@ -154,6 +154,10 @@ pub const categories = [_]Category{
         "ImportOrganizer",
         "ApiDiffView",
         "TraitMatrix",
+        "CouplingMatrix",
+        "CodeMetricsCard",
+        "LintRuleBrowser",
+        "FormatDiffCard",
     } },
     .{ .name = "Git and review", .widgets = &.{
         "StagingView",
