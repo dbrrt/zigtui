@@ -288,6 +288,10 @@ pub const categories = [_]Category{
         "GpuKernelTimeline",
         "CacheStatsCard",
         "BuildWorkerList",
+        "CompilerTimings",
+        "FlakyTestTable",
+        "SnapshotReview",
+        "MutationScoreCard",
     } },
     .{ .name = "Operations", .widgets = &.{
         "UptimeBar",

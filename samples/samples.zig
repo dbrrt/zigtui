@@ -594,6 +594,10 @@ pub const all: []const Sample = &.{
     .{ .name = "GpuKernelTimeline", .size = .{ .width = 56, .height = 5 }, .draw = drawGpuKernelTimeline },
     .{ .name = "CacheStatsCard", .size = .{ .width = 56, .height = 5 }, .draw = drawCacheStatsCard },
     .{ .name = "BuildWorkerList", .size = .{ .width = 56, .height = 5 }, .draw = drawBuildWorkerList },
+    .{ .name = "CompilerTimings", .size = .{ .width = 56, .height = 6 }, .draw = drawCompilerTimings },
+    .{ .name = "FlakyTestTable", .size = .{ .width = 56, .height = 5 }, .draw = drawFlakyTestTable },
+    .{ .name = "SnapshotReview", .size = .{ .width = 56, .height = 6 }, .draw = drawSnapshotReview },
+    .{ .name = "MutationScoreCard", .size = .{ .width = 56, .height = 5 }, .draw = drawMutationScoreCard },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -7876,6 +7880,56 @@ fn drawBuildWorkerList(s: *Stage) !void {
             .{ .worker_id = "wk-mac", .os_triple = "arm64-mac", .active_target = "bistro-tui", .cpu_pct = 97, .queue_depth = 12, .state = .overloaded },
             .{ .worker_id = "wk-us2", .os_triple = "arm64-lnx", .active_target = "-", .cpu_pct = 4, .queue_depth = 0, .state = .idle },
             .{ .worker_id = "wk-win", .os_triple = "x86_64-win", .active_target = "timeout", .cpu_pct = 0, .queue_depth = 5, .state = .offline },
+        },
+    });
+}
+
+fn drawCompilerTimings(s: *Stage) !void {
+    try s.widget(zui.dev.CompilerTimings{
+        .title = "Compiler Timings: bistro",
+        .units = &.{
+            .{ .unit_name = "libsauce", .parse_ms = 22, .sema_ms = 145, .codegen_ms = 95, .backend_ms = 410, .link_ms = 40 },
+            .{ .unit_name = "bistro-tui", .parse_ms = 18, .sema_ms = 210, .codegen_ms = 110, .backend_ms = 180, .link_ms = 115 },
+            .{ .unit_name = "oven_driver", .parse_ms = 14, .sema_ms = 68, .codegen_ms = 54, .backend_ms = 220, .link_ms = 28 },
+            .{ .unit_name = "menu_parser", .parse_ms = 35, .sema_ms = 92, .codegen_ms = 44, .backend_ms = 80, .link_ms = 15 },
+        },
+    });
+}
+
+fn drawFlakyTestTable(s: *Stage) !void {
+    try s.widget(zui.dev.FlakyTestTable{
+        .suite_name = "Flaky Suite: bistro-ci",
+        .tests = &.{
+            .{ .test_name = "oven_timer_race", .history_mask = 0b10110101, .flake_pct = 38, .quarantined = true, .last_error = "ETIMEDOUT" },
+            .{ .test_name = "pos_sync_retry", .history_mask = 0b11101101, .flake_pct = 25, .quarantined = false, .last_error = "ECONNRESET" },
+            .{ .test_name = "broth_pid_settle", .history_mask = 0b11110111, .flake_pct = 12, .quarantined = false, .last_error = "overshoot" },
+            .{ .test_name = "printer_cut_ack", .history_mask = 0b01111101, .flake_pct = 25, .quarantined = true, .last_error = "EAGAIN" },
+        },
+    });
+}
+
+fn drawSnapshotReview(s: *Stage) !void {
+    try s.widget(zui.dev.SnapshotReview{
+        .snapshot_name = "golden/receipt_ramen.snap",
+        .verdict = .pending,
+        .lines = &.{
+            .{ .expected = "BISTRO TONKOTSU", .actual = "BISTRO TONKOTSU", .changed = false },
+            .{ .expected = "Broth:   $14.00", .actual = "Broth:   $15.00", .changed = true },
+            .{ .expected = "Ajitama:  $2.00", .actual = "Ajitama:  $2.50", .changed = true },
+            .{ .expected = "Nori x3:  $1.50", .actual = "Nori x3:  $1.50", .changed = false },
+            .{ .expected = "Total:   $17.50", .actual = "Total:   $19.00", .changed = true },
+        },
+    });
+}
+
+fn drawMutationScoreCard(s: *Stage) !void {
+    try s.widget(zui.dev.MutationScoreCard{
+        .target_module = "Mutations: sauce.zig",
+        .mutants = &.{
+            .{ .location = "sauce.zig:42", .operator = "boundary", .diff_preview = "brix < 65 -> <=", .outcome = .survived },
+            .{ .location = "sauce.zig:58", .operator = "arith", .diff_preview = "ppm + dx -> -", .outcome = .killed },
+            .{ .location = "sauce.zig:71", .operator = "negate", .diff_preview = "== .boil -> !=", .outcome = .killed },
+            .{ .location = "sauce.zig:94", .operator = "step", .diff_preview = "tick += 1 -> 0", .outcome = .timed_out },
         },
     });
 }

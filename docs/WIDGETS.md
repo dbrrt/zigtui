@@ -282,3 +282,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`OffCpuFlame`](reference/off_cpu_flame.md) | [`IoLatencyGrid`](reference/io_latency_grid.md) | [`ArenaInspector`](reference/arena_inspector.md) | [`LeakSuspects`](reference/leak_suspects.md) |
 | ![FramePacingBar](screenshots/frame_pacing_bar.png) | ![GpuKernelTimeline](screenshots/gpu_kernel_timeline.png) | ![CacheStatsCard](screenshots/cache_stats_card.png) | ![BuildWorkerList](screenshots/build_worker_list.png) |
 | [`FramePacingBar`](reference/frame_pacing_bar.md) | [`GpuKernelTimeline`](reference/gpu_kernel_timeline.md) | [`CacheStatsCard`](reference/cache_stats_card.md) | [`BuildWorkerList`](reference/build_worker_list.md) |
+| ![CompilerTimings](screenshots/compiler_timings.png) | ![FlakyTestTable](screenshots/flaky_test_table.png) | ![SnapshotReview](screenshots/snapshot_review.png) | ![MutationScoreCard](screenshots/mutation_score_card.png) |
+| [`CompilerTimings`](reference/compiler_timings.md) | [`FlakyTestTable`](reference/flaky_test_table.md) | [`SnapshotReview`](reference/snapshot_review.md) | [`MutationScoreCard`](reference/mutation_score_card.md) |

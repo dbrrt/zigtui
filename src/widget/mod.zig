@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const mutation_score_card = @import("mutation_score_card.zig");
+const snapshot_review = @import("snapshot_review.zig");
+const flaky_test_table = @import("flaky_test_table.zig");
+const compiler_timings = @import("compiler_timings.zig");
 const build_worker_list = @import("build_worker_list.zig");
 const cache_stats_card = @import("cache_stats_card.zig");
 const gpu_kernel_timeline = @import("gpu_kernel_timeline.zig");
@@ -1431,6 +1435,16 @@ pub const dev = struct {
     pub const BuildWorkerList = build_worker_list.BuildWorkerList;
     pub const WorkerPoolState = build_worker_list.WorkerPoolState;
     pub const BuildWorkerRow = build_worker_list.BuildWorkerRow;
+    pub const CompilerTimings = compiler_timings.CompilerTimings;
+    pub const CompileUnitTiming = compiler_timings.CompileUnitTiming;
+    pub const FlakyTestTable = flaky_test_table.FlakyTestTable;
+    pub const FlakyTestRow = flaky_test_table.FlakyTestRow;
+    pub const SnapshotReview = snapshot_review.SnapshotReview;
+    pub const SnapshotVerdict = snapshot_review.SnapshotVerdict;
+    pub const SnapshotLinePair = snapshot_review.SnapshotLinePair;
+    pub const MutationScoreCard = mutation_score_card.MutationScoreCard;
+    pub const MutantOutcome = mutation_score_card.MutantOutcome;
+    pub const MutantEntry = mutation_score_card.MutantEntry;
 };
 
 pub const ops = struct {
@@ -2331,4 +2345,8 @@ test {
     _ = gpu_kernel_timeline;
     _ = cache_stats_card;
     _ = build_worker_list;
+    _ = compiler_timings;
+    _ = flaky_test_table;
+    _ = snapshot_review;
+    _ = mutation_score_card;
 }
