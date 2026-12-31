@@ -578,6 +578,10 @@ pub const all: []const Sample = &.{
     .{ .name = "SymbolDemangler", .size = .{ .width = 56, .height = 6 }, .draw = drawSymbolDemangler },
     .{ .name = "RelocationTable", .size = .{ .width = 56, .height = 5 }, .draw = drawRelocationTable },
     .{ .name = "DwarfBrowser", .size = .{ .width = 56, .height = 5 }, .draw = drawDwarfBrowser },
+    .{ .name = "LinkerMapView", .size = .{ .width = 56, .height = 6 }, .draw = drawLinkerMapView },
+    .{ .name = "AbiCheckTable", .size = .{ .width = 56, .height = 5 }, .draw = drawAbiCheckTable },
+    .{ .name = "PropertyShrinkView", .size = .{ .width = 56, .height = 5 }, .draw = drawPropertyShrinkView },
+    .{ .name = "ProofObligations", .size = .{ .width = 56, .height = 5 }, .draw = drawProofObligations },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -7660,6 +7664,55 @@ fn drawDwarfBrowser(s: *Stage) !void {
             .{ .die_offset = 0x032, .tag = "DW_TAG_member", .name = "temp_c", .src_loc = "L15", .byte_size = 4, .depth = 1 },
             .{ .die_offset = 0x048, .tag = "DW_TAG_member", .name = "brix_q8", .src_loc = "L16", .byte_size = 2, .depth = 1 },
             .{ .die_offset = 0x064, .tag = "DW_TAG_subprog", .name = "whiskSimd", .src_loc = "L42", .byte_size = 96, .depth = 0 },
+        },
+    });
+}
+
+fn drawLinkerMapView(s: *Stage) !void {
+    try s.widget(zui.dev.LinkerMapView{
+        .binary_name = "bistro-daemon",
+        .entries = &.{
+            .{ .unit_name = "libsauce.a(whisk.o)", .section = ".text", .size_kb = 340, .share_pct = 42 },
+            .{ .unit_name = "libmenu.a(brix_lut.o)", .section = ".rodata", .size_kb = 230, .share_pct = 28 },
+            .{ .unit_name = "oven_state.o", .section = ".data", .size_kb = 145, .share_pct = 18 },
+            .{ .unit_name = "libc.a(printf.o)", .section = ".text", .size_kb = 95, .share_pct = 12 },
+        },
+    });
+}
+
+fn drawAbiCheckTable(s: *Stage) !void {
+    try s.widget(zui.dev.AbiCheckTable{
+        .soname = "libsauce.so.1 -> .so.2",
+        .findings = &.{
+            .{ .symbol = "SauceBatch", .change_kind = "size-shift", .detail = "24->32B", .severity = .breaking },
+            .{ .symbol = "OvenVtable", .change_kind = "slot-swap", .detail = "#2<->#3", .severity = .breaking },
+            .{ .symbol = "brixClamp", .change_kind = "align-grow", .detail = "4->8B", .severity = .warning },
+            .{ .symbol = "whiskSimd_v2", .change_kind = "symver-add", .detail = "SAUCE_2", .severity = .compatible },
+        },
+    });
+}
+
+fn drawPropertyShrinkView(s: *Stage) !void {
+    try s.widget(zui.dev.PropertyShrinkView{
+        .property_name = "prop_brine_equilibrium",
+        .seed = 0xcafe9e37,
+        .steps = &.{
+            .{ .step_no = 0, .input_repr = "[8402, 0, 192, 44]", .outcome = .failed_shrunk, .complexity = 98 },
+            .{ .step_no = 3, .input_repr = "[120, 0, 12]", .outcome = .failed_shrunk, .complexity = 24 },
+            .{ .step_no = 5, .input_repr = "[0, 1]", .outcome = .passed_discarded, .complexity = 2 },
+            .{ .step_no = 7, .input_repr = "[1, 0]", .outcome = .minimal_repro, .complexity = 2 },
+        },
+    });
+}
+
+fn drawProofObligations(s: *Stage) !void {
+    try s.widget(zui.dev.ProofObligations{
+        .title = "Proof Obligations: sauce.zig",
+        .obligations = &.{
+            .{ .kind = "precond", .goal = "batch.len > 0", .solver = "z3", .verdict = .proven, .solve_ms = 9 },
+            .{ .kind = "inv", .goal = "brix_sum <= MAX_BRIX", .solver = "z3", .verdict = .proven, .solve_ms = 24 },
+            .{ .kind = "bounds", .goal = "lane_idx < 16", .solver = "cvc5", .verdict = .counterexample, .solve_ms = 41 },
+            .{ .kind = "no-ovf", .goal = "temp_c * gain < 32767", .solver = "cvc5", .verdict = .timeout, .solve_ms = 500 },
         },
     });
 }

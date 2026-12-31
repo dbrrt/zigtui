@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const proof_obligations = @import("proof_obligations.zig");
+const property_shrink_view = @import("property_shrink_view.zig");
+const abi_check_table = @import("abi_check_table.zig");
+const linker_map_view = @import("linker_map_view.zig");
 const dwarf_browser = @import("dwarf_browser.zig");
 const relocation_table = @import("relocation_table.zig");
 const symbol_demangler = @import("symbol_demangler.zig");
@@ -1373,6 +1377,17 @@ pub const dev = struct {
     pub const RelocationEntry = relocation_table.RelocationEntry;
     pub const DwarfBrowser = dwarf_browser.DwarfBrowser;
     pub const DwarfDieRow = dwarf_browser.DwarfDieRow;
+    pub const LinkerMapView = linker_map_view.LinkerMapView;
+    pub const LinkerSectionEntry = linker_map_view.LinkerSectionEntry;
+    pub const AbiCheckTable = abi_check_table.AbiCheckTable;
+    pub const AbiBreakSeverity = abi_check_table.AbiBreakSeverity;
+    pub const AbiFindingRow = abi_check_table.AbiFindingRow;
+    pub const PropertyShrinkView = property_shrink_view.PropertyShrinkView;
+    pub const ShrinkStepOutcome = property_shrink_view.ShrinkStepOutcome;
+    pub const ShrinkTrailStep = property_shrink_view.ShrinkTrailStep;
+    pub const ProofObligations = proof_obligations.ProofObligations;
+    pub const SolverVerdict = proof_obligations.SolverVerdict;
+    pub const ProofObligationRow = proof_obligations.ProofObligationRow;
 };
 
 pub const ops = struct {
@@ -2257,4 +2272,8 @@ test {
     _ = symbol_demangler;
     _ = relocation_table;
     _ = dwarf_browser;
+    _ = linker_map_view;
+    _ = abi_check_table;
+    _ = property_shrink_view;
+    _ = proof_obligations;
 }

@@ -272,6 +272,10 @@ pub const categories = [_]Category{
         "SymbolDemangler",
         "RelocationTable",
         "DwarfBrowser",
+        "LinkerMapView",
+        "AbiCheckTable",
+        "PropertyShrinkView",
+        "ProofObligations",
     } },
     .{ .name = "Operations", .widgets = &.{
         "UptimeBar",
