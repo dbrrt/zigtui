@@ -454,6 +454,10 @@ pub const categories = [_]Category{
         "RetryBudgetMeter",
         "LoadBalancerPools",
         "SseEventViewer",
+        "WebsocketFrames",
+        "OpenapiExplorer",
+        "GraphqlTraceCard",
+        "MockRoutesList",
     } },
     .{ .name = "System", .widgets = &.{
         "ProcessList",

@@ -334,3 +334,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`QosQueues`](reference/qos_queues.md) | [`MulticastGroups`](reference/multicast_groups.md) | [`QuicStreamsView`](reference/quic_streams_view.md) | [`CdnCacheCard`](reference/cdn_cache_card.md) |
 | ![MeshMtlsMatrix](screenshots/mesh_mtls_matrix.png) | ![RetryBudgetMeter](screenshots/retry_budget_meter.png) | ![LoadBalancerPools](screenshots/load_balancer_pools.png) | ![SseEventViewer](screenshots/sse_event_viewer.png) |
 | [`MeshMtlsMatrix`](reference/mesh_mtls_matrix.md) | [`RetryBudgetMeter`](reference/retry_budget_meter.md) | [`LoadBalancerPools`](reference/load_balancer_pools.md) | [`SseEventViewer`](reference/sse_event_viewer.md) |
+| ![WebsocketFrames](screenshots/websocket_frames.png) | ![OpenapiExplorer](screenshots/openapi_explorer.png) | ![GraphqlTraceCard](screenshots/graphql_trace_card.png) | ![MockRoutesList](screenshots/mock_routes_list.png) |
+| [`WebsocketFrames`](reference/websocket_frames.md) | [`OpenapiExplorer`](reference/openapi_explorer.md) | [`GraphqlTraceCard`](reference/graphql_trace_card.md) | [`MockRoutesList`](reference/mock_routes_list.md) |

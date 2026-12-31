@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const mock_routes_list = @import("mock_routes_list.zig");
+const graphql_trace_card = @import("graphql_trace_card.zig");
+const openapi_explorer = @import("openapi_explorer.zig");
+const websocket_frames = @import("websocket_frames.zig");
 const sse_event_viewer = @import("sse_event_viewer.zig");
 const load_balancer_pools = @import("load_balancer_pools.zig");
 const retry_budget_meter = @import("retry_budget_meter.zig");
@@ -1947,6 +1951,17 @@ pub const net = struct {
     pub const LbPoolMemberRow = load_balancer_pools.LbPoolMemberRow;
     pub const SseEventViewer = sse_event_viewer.SseEventViewer;
     pub const SseFrameEntry = sse_event_viewer.SseFrameEntry;
+    pub const WebsocketFrames = websocket_frames.WebsocketFrames;
+    pub const WsDirection = websocket_frames.WsDirection;
+    pub const WsOpcodeKind = websocket_frames.WsOpcodeKind;
+    pub const WebsocketFrameRow = websocket_frames.WebsocketFrameRow;
+    pub const OpenapiExplorer = openapi_explorer.OpenapiExplorer;
+    pub const HttpVerbKind = openapi_explorer.HttpVerbKind;
+    pub const OpenapiEndpointRow = openapi_explorer.OpenapiEndpointRow;
+    pub const GraphqlTraceCard = graphql_trace_card.GraphqlTraceCard;
+    pub const GraphqlResolverSpan = graphql_trace_card.GraphqlResolverSpan;
+    pub const MockRoutesList = mock_routes_list.MockRoutesList;
+    pub const MockStubRuleRow = mock_routes_list.MockStubRuleRow;
 };
 
 pub const charts = struct {
@@ -2819,4 +2834,8 @@ test {
     _ = retry_budget_meter;
     _ = load_balancer_pools;
     _ = sse_event_viewer;
+    _ = websocket_frames;
+    _ = openapi_explorer;
+    _ = graphql_trace_card;
+    _ = mock_routes_list;
 }

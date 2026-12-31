@@ -698,6 +698,10 @@ pub const all: []const Sample = &.{
     .{ .name = "RetryBudgetMeter", .size = .{ .width = 56, .height = 5 }, .draw = drawRetryBudgetMeter },
     .{ .name = "LoadBalancerPools", .size = .{ .width = 56, .height = 5 }, .draw = drawLoadBalancerPools },
     .{ .name = "SseEventViewer", .size = .{ .width = 56, .height = 5 }, .draw = drawSseEventViewer },
+    .{ .name = "WebsocketFrames", .size = .{ .width = 56, .height = 5 }, .draw = drawWebsocketFrames },
+    .{ .name = "OpenapiExplorer", .size = .{ .width = 56, .height = 5 }, .draw = drawOpenapiExplorer },
+    .{ .name = "GraphqlTraceCard", .size = .{ .width = 56, .height = 5 }, .draw = drawGraphqlTraceCard },
+    .{ .name = "MockRoutesList", .size = .{ .width = 56, .height = 5 }, .draw = drawMockRoutesList },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -9223,6 +9227,51 @@ fn drawSseEventViewer(s: *Stage) !void {
             .{ .event_id = "901", .event_type = "ticket.fire", .data_preview = "{\"table\":12,\"course\":\"duck\"}", .retry_ms = 3000 },
             .{ .event_id = "902", .event_type = "pass.ready", .data_preview = "{\"table\":4,\"garnish\":\"truffle\"}", .retry_ms = 0 },
             .{ .event_id = "903", .event_type = "oven.fault", .data_preview = "{\"deck\":2,\"tempC\":312}", .retry_ms = 5000, .is_error = true },
+        },
+    });
+}
+
+fn drawWebsocketFrames(s: *Stage) !void {
+    try s.widget(zui.net.WebsocketFrames{
+        .socket_title = "WS: wss://pos.bistro.paris/v2/pass",
+        .frames = &.{
+            .{ .direction = .client_tx, .opcode = .text_frame, .masked = true, .payload_bytes = 46, .payload_preview = "{\"op\":\"sub\",\"station\":\"saucier\"}" },
+            .{ .direction = .server_rx, .opcode = .text_frame, .masked = false, .payload_bytes = 88, .payload_preview = "{\"ticket\":418,\"status\":\"plated\"}" },
+            .{ .direction = .server_rx, .opcode = .ping_frame, .masked = false, .payload_bytes = 4, .payload_preview = "hb42" },
+        },
+    });
+}
+
+fn drawOpenapiExplorer(s: *Stage) !void {
+    try s.widget(zui.net.OpenapiExplorer{
+        .spec_title = "OpenAPI 3.1: Bistro POS v2.4",
+        .endpoints = &.{
+            .{ .verb = .get, .route_path = "/v2/menus/{date}", .params_summary = "date", .auth_scope = "menu:r" },
+            .{ .verb = .post, .route_path = "/v2/orders", .params_summary = "table,items", .auth_scope = "pos:w" },
+            .{ .verb = .delete, .route_path = "/v1/tabs/{id}", .params_summary = "id", .auth_scope = "pos:void", .deprecated = true },
+        },
+    });
+}
+
+fn drawGraphqlTraceCard(s: *Stage) !void {
+    try s.widget(zui.net.GraphqlTraceCard{
+        .operation_title = "GQL DinnerTicketDetail (46ms)",
+        .total_duration_ms = 46,
+        .spans = &.{
+            .{ .field_path = "Query.ticket", .subgraph_name = "orders", .start_ms = 0, .duration_ms = 7, .fanout_calls = 1 },
+            .{ .field_path = "Course.winePairing", .subgraph_name = "cellar", .start_ms = 7, .duration_ms = 31, .fanout_calls = 14 },
+            .{ .field_path = "Ticket.allergenCheck", .subgraph_name = "pantry", .start_ms = 38, .duration_ms = 8, .fanout_calls = 2, .has_error = true },
+        },
+    });
+}
+
+fn drawMockRoutesList(s: *Stage) !void {
+    try s.widget(zui.net.MockRoutesList{
+        .server_title = "Stub HTTP: 127.0.0.1:4010",
+        .rules = &.{
+            .{ .method_and_pattern = "GET /v2/menus/*", .status_code = 200, .fixed_delay_ms = 15, .fixture_name = "menu.json", .hit_count = 42 },
+            .{ .method_and_pattern = "POST /v2/cards/auth", .status_code = 503, .fixed_delay_ms = 1200, .fixture_name = "timeout.json", .hit_count = 8 },
+            .{ .method_and_pattern = "GET /v2/cellar/stock", .status_code = 429, .fixed_delay_ms = 120, .fixture_name = "quota.json", .hit_count = 19 },
         },
     });
 }
