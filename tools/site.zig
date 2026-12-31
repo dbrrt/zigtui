@@ -438,6 +438,10 @@ pub const categories = [_]Category{
         "VulnerabilityList",
         "SshSessions",
         "TlsHandshake",
+        "RoutingTable",
+        "BgpPeersList",
+        "WireguardPeers",
+        "ArpNeighborTable",
     } },
     .{ .name = "System", .widgets = &.{
         "ProcessList",

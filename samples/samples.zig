@@ -682,6 +682,10 @@ pub const all: []const Sample = &.{
     .{ .name = "MaskingRulesList", .size = .{ .width = 56, .height = 5 }, .draw = drawMaskingRulesList },
     .{ .name = "SavedQueriesTree", .size = .{ .width = 56, .height = 5 }, .draw = drawSavedQueriesTree },
     .{ .name = "TransactionBar", .size = .{ .width = 56, .height = 3 }, .draw = drawTransactionBar },
+    .{ .name = "RoutingTable", .size = .{ .width = 56, .height = 5 }, .draw = drawRoutingTable },
+    .{ .name = "BgpPeersList", .size = .{ .width = 56, .height = 5 }, .draw = drawBgpPeersList },
+    .{ .name = "WireguardPeers", .size = .{ .width = 56, .height = 5 }, .draw = drawWireguardPeers },
+    .{ .name = "ArpNeighborTable", .size = .{ .width = 56, .height = 5 }, .draw = drawArpNeighborTable },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -9031,5 +9035,49 @@ fn drawTransactionBar(s: *Stage) !void {
         .dirty_rows = 14,
         .open_seconds = 9,
         .selected = 1,
+    });
+}
+
+fn drawRoutingTable(s: *Stage) !void {
+    try s.widget(zui.net.RoutingTable{
+        .vrf_title = "RIB/FIB: vrf-bistro (LPM 10.44.8.12)",
+        .routes = &.{
+            .{ .prefix_cidr = "10.44.8.0/24", .gateway = "10.44.0.2", .iface = "wg0", .metric = 20, .proto = .wireguard, .lpm_matched = true },
+            .{ .prefix_cidr = "10.44.0.0/16", .gateway = "direct", .iface = "eth0", .metric = 10, .proto = .connected },
+            .{ .prefix_cidr = "0.0.0.0/0", .gateway = "198.51.100.1", .iface = "wan0", .metric = 100, .proto = .bgp },
+        },
+    });
+}
+
+fn drawBgpPeersList(s: *Stage) !void {
+    try s.widget(zui.net.BgpPeersList{
+        .router_title = "BGP Neighbors (AS65042)",
+        .peers = &.{
+            .{ .neighbor_ip = "198.51.100.1", .remote_asn = 64512, .state = .established, .pfx_rx = 420, .pfx_tx = 12, .uptime_label = "21d04h" },
+            .{ .neighbor_ip = "198.51.100.5", .remote_asn = 64515, .state = .established, .pfx_rx = 185, .pfx_tx = 12, .uptime_label = "09d17h" },
+            .{ .neighbor_ip = "198.51.100.9", .remote_asn = 64519, .state = .active_retry, .pfx_rx = 0, .pfx_tx = 0, .uptime_label = "00m19s" },
+        },
+    });
+}
+
+fn drawWireguardPeers(s: *Stage) !void {
+    try s.widget(zui.net.WireguardPeers{
+        .interface_title = "wg0: bistro-mesh (:51820)",
+        .peers = &.{
+            .{ .peer_alias = "lyon-cellar", .pubkey_short = "xK9a..2P", .allowed_ips = "10.44.2.0/24", .handshake_age_s = 38, .rx_mib = 142, .tx_mib = 89 },
+            .{ .peer_alias = "paris-pos", .pubkey_short = "vH2c..9R", .allowed_ips = "10.44.8.0/24", .handshake_age_s = 61, .rx_mib = 310, .tx_mib = 204 },
+            .{ .peer_alias = "roastery-van", .pubkey_short = "mQ4e..8L", .allowed_ips = "10.44.9.2/32", .handshake_age_s = 410, .rx_mib = 12, .tx_mib = 4 },
+        },
+    });
+}
+
+fn drawArpNeighborTable(s: *Stage) !void {
+    try s.widget(zui.net.ArpNeighborTable{
+        .title = "ARP / IPv6 NDP Neighbors",
+        .neighbors = &.{
+            .{ .ip_addr = "10.44.1.10", .mac_vendor = "dc:a6:32(RPi)", .iface = "eth0", .nud_state = .reachable },
+            .{ .ip_addr = "10.44.1.22", .mac_vendor = "f0:9f:c2(Ubnt)", .iface = "eth0", .nud_state = .reachable },
+            .{ .ip_addr = "10.44.1.45", .mac_vendor = "00:1b:44(Epson)", .iface = "vlan20", .nud_state = .stale },
+        },
     });
 }

@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const arp_neighbor_table = @import("arp_neighbor_table.zig");
+const wireguard_peers = @import("wireguard_peers.zig");
+const bgp_peers_list = @import("bgp_peers_list.zig");
+const routing_table = @import("routing_table.zig");
 const transaction_bar = @import("transaction_bar.zig");
 const saved_queries_tree = @import("saved_queries_tree.zig");
 const masking_rules_list = @import("masking_rules_list.zig");
@@ -1888,6 +1892,17 @@ pub const net = struct {
     pub const TlsHandshake = tls_handshake.TlsHandshake;
     pub const HandshakeStep = tls_handshake.HandshakeStep;
     pub const HandshakeStepState = tls_handshake.HandshakeStepState;
+    pub const RoutingTable = routing_table.RoutingTable;
+    pub const RouteOriginProto = routing_table.RouteOriginProto;
+    pub const FibRouteRow = routing_table.FibRouteRow;
+    pub const BgpPeersList = bgp_peers_list.BgpPeersList;
+    pub const BgpSessionState = bgp_peers_list.BgpSessionState;
+    pub const BgpNeighborRow = bgp_peers_list.BgpNeighborRow;
+    pub const WireguardPeers = wireguard_peers.WireguardPeers;
+    pub const WgPeerEntry = wireguard_peers.WgPeerEntry;
+    pub const ArpNeighborTable = arp_neighbor_table.ArpNeighborTable;
+    pub const NeighborNudState = arp_neighbor_table.NeighborNudState;
+    pub const ArpNeighborRow = arp_neighbor_table.ArpNeighborRow;
 };
 
 pub const charts = struct {
@@ -2744,4 +2759,8 @@ test {
     _ = masking_rules_list;
     _ = saved_queries_tree;
     _ = transaction_bar;
+    _ = routing_table;
+    _ = bgp_peers_list;
+    _ = wireguard_peers;
+    _ = arp_neighbor_table;
 }

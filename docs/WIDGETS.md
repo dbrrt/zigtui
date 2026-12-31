@@ -326,3 +326,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`ResultDiffView`](reference/result_diff_view.md) | [`JoinBuilder`](reference/join_builder.md) | [`ImportWizardCard`](reference/import_wizard_card.md) | [`ExportFormatBar`](reference/export_format_bar.md) |
 | ![DataDictionary](screenshots/data_dictionary.png) | ![MaskingRulesList](screenshots/masking_rules_list.png) | ![SavedQueriesTree](screenshots/saved_queries_tree.png) | ![TransactionBar](screenshots/transaction_bar.png) |
 | [`DataDictionary`](reference/data_dictionary.md) | [`MaskingRulesList`](reference/masking_rules_list.md) | [`SavedQueriesTree`](reference/saved_queries_tree.md) | [`TransactionBar`](reference/transaction_bar.md) |
+| ![RoutingTable](screenshots/routing_table.png) | ![BgpPeersList](screenshots/bgp_peers_list.png) | ![WireguardPeers](screenshots/wireguard_peers.png) | ![ArpNeighborTable](screenshots/arp_neighbor_table.png) |
+| [`RoutingTable`](reference/routing_table.md) | [`BgpPeersList`](reference/bgp_peers_list.md) | [`WireguardPeers`](reference/wireguard_peers.md) | [`ArpNeighborTable`](reference/arp_neighbor_table.md) |
