@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const blue_green_switch = @import("blue_green_switch.zig");
+const traffic_split_bar = @import("traffic_split_bar.zig");
+const canary_scorecard = @import("canary_scorecard.zig");
+const gitops_sync_tree = @import("gitops_sync_tree.zig");
 const pager_silence_list = @import("pager_silence_list.zig");
 const maintenance_calendar = @import("maintenance_calendar.zig");
 const dependency_health_graph = @import("dependency_health_graph.zig");
@@ -1584,6 +1588,18 @@ pub const ops = struct {
     pub const MaintenanceWindowRow = maintenance_calendar.MaintenanceWindowRow;
     pub const PagerSilenceList = pager_silence_list.PagerSilenceList;
     pub const PagerSilenceRow = pager_silence_list.PagerSilenceRow;
+    pub const GitopsSyncTree = gitops_sync_tree.GitopsSyncTree;
+    pub const GitopsSyncState = gitops_sync_tree.GitopsSyncState;
+    pub const GitopsHealthState = gitops_sync_tree.GitopsHealthState;
+    pub const GitopsResourceNode = gitops_sync_tree.GitopsResourceNode;
+    pub const CanaryScorecard = canary_scorecard.CanaryScorecard;
+    pub const CanaryMetricVerdict = canary_scorecard.CanaryMetricVerdict;
+    pub const CanaryDecision = canary_scorecard.CanaryDecision;
+    pub const CanaryMetricRow = canary_scorecard.CanaryMetricRow;
+    pub const TrafficSplitBar = traffic_split_bar.TrafficSplitBar;
+    pub const BlueGreenSwitch = blue_green_switch.BlueGreenSwitch;
+    pub const DeployColorSlot = blue_green_switch.DeployColorSlot;
+    pub const SlotEnvironment = blue_green_switch.SlotEnvironment;
 };
 
 pub const db = struct {
@@ -2465,4 +2481,8 @@ test {
     _ = dependency_health_graph;
     _ = maintenance_calendar;
     _ = pager_silence_list;
+    _ = gitops_sync_tree;
+    _ = canary_scorecard;
+    _ = traffic_split_bar;
+    _ = blue_green_switch;
 }

@@ -622,6 +622,10 @@ pub const all: []const Sample = &.{
     .{ .name = "DependencyHealthGraph", .size = .{ .width = 56, .height = 5 }, .draw = drawDependencyHealthGraph },
     .{ .name = "MaintenanceCalendar", .size = .{ .width = 56, .height = 5 }, .draw = drawMaintenanceCalendar },
     .{ .name = "PagerSilenceList", .size = .{ .width = 56, .height = 5 }, .draw = drawPagerSilenceList },
+    .{ .name = "GitopsSyncTree", .size = .{ .width = 56, .height = 5 }, .draw = drawGitopsSyncTree },
+    .{ .name = "CanaryScorecard", .size = .{ .width = 56, .height = 5 }, .draw = drawCanaryScorecard },
+    .{ .name = "TrafficSplitBar", .size = .{ .width = 56, .height = 4 }, .draw = drawTrafficSplitBar },
+    .{ .name = "BlueGreenSwitch", .size = .{ .width = 56, .height = 4 }, .draw = drawBlueGreenSwitch },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -8261,6 +8265,54 @@ fn drawPagerSilenceList(s: *Stage) !void {
             .{ .matcher_expr = "env=canary-tacos", .creator = "mateo", .ticket_ref = "OPS-24", .expires_in = "45m", .muted_alerts = 1, .expiring_soon = false },
             .{ .matcher_expr = "queue=loyalty-dlq", .creator = "camille", .ticket_ref = "OPS-25", .expires_in = "4h", .muted_alerts = 4, .expiring_soon = false },
         },
+    });
+}
+
+
+fn drawGitopsSyncTree(s: *Stage) !void {
+    try s.widget(zui.ops.GitopsSyncTree{
+        .app_name = "GitOps: bistro-prod",
+        .target_rev = "a4f91c2",
+        .nodes = &.{
+            .{ .kind = "App", .name = "bistro-order", .depth = 0, .sync = .out_of_sync, .health = .progressing, .revision = "a4f91c2" },
+            .{ .kind = "Deploy", .name = "order-api", .depth = 1, .sync = .synced, .health = .healthy, .revision = "a4f91c2" },
+            .{ .kind = "CM", .name = "menu-flags", .depth = 1, .sync = .out_of_sync, .health = .healthy, .revision = "8d12e4b" },
+            .{ .kind = "Sts", .name = "pg-recipes", .depth = 1, .sync = .synced, .health = .healthy, .revision = "a4f91c2" },
+        },
+    });
+}
+
+fn drawCanaryScorecard(s: *Stage) !void {
+    try s.widget(zui.ops.CanaryScorecard{
+        .rollout_name = "Canary: order-api v2.9",
+        .score_pct = 93,
+        .metrics = &.{
+            .{ .metric_name = "HTTP 5xx", .baseline_val = "0.14%", .canary_val = "0.11%", .delta_label = "-0.03%", .weight_pct = 40, .verdict = .pass },
+            .{ .metric_name = "Order p99", .baseline_val = "44ms", .canary_val = "49ms", .delta_label = "+5ms", .weight_pct = 30, .verdict = .warn },
+            .{ .metric_name = "Pod CPU", .baseline_val = "41%", .canary_val = "39%", .delta_label = "-2%", .weight_pct = 15, .verdict = .pass },
+            .{ .metric_name = "PG Pool Wait", .baseline_val = "2.1ms", .canary_val = "2.0ms", .delta_label = "-0.1ms", .weight_pct = 15, .verdict = .pass },
+        },
+    });
+}
+
+fn drawTrafficSplitBar(s: *Stage) !void {
+    try s.widget(zui.ops.TrafficSplitBar{
+        .route_name = "Route: api.bistro.io/orders",
+        .stable_label = "stable v2.8",
+        .canary_label = "canary v2.9",
+        .canary_weight_pct = 20,
+        .shadow_weight_pct = 5,
+        .total_rps = 2450,
+    });
+}
+
+fn drawBlueGreenSwitch(s: *Stage) !void {
+    try s.widget(zui.ops.BlueGreenSwitch{
+        .service_name = "Blue/Green: kds-router",
+        .active_slot = .blue,
+        .focused_slot = .green,
+        .blue = .{ .version = "v2.8.4", .ready_pods = 6, .desired_pods = 6, .probe_ok = true, .smoke_passed = true, .p95_ms = 19 },
+        .green = .{ .version = "v2.9.0", .ready_pods = 6, .desired_pods = 6, .probe_ok = true, .smoke_passed = true, .p95_ms = 17 },
     });
 }
 

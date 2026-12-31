@@ -338,6 +338,10 @@ pub const categories = [_]Category{
         "DependencyHealthGraph",
         "MaintenanceCalendar",
         "PagerSilenceList",
+        "GitopsSyncTree",
+        "CanaryScorecard",
+        "TrafficSplitBar",
+        "BlueGreenSwitch",
     } },
     .{ .name = "Databases", .widgets = &.{
         "ExplainPlan",
