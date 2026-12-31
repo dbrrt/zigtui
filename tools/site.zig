@@ -346,6 +346,10 @@ pub const categories = [_]Category{
         "FreezeBanner",
         "ArtifactPromotion",
         "StateLockList",
+        "DriftReportList",
+        "SecretRotationTable",
+        "RbacMatrix",
+        "IamPolicyView",
     } },
     .{ .name = "Databases", .widgets = &.{
         "ExplainPlan",

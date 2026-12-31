@@ -630,6 +630,10 @@ pub const all: []const Sample = &.{
     .{ .name = "FreezeBanner", .size = .{ .width = 56, .height = 3 }, .draw = drawFreezeBanner },
     .{ .name = "ArtifactPromotion", .size = .{ .width = 56, .height = 5 }, .draw = drawArtifactPromotion },
     .{ .name = "StateLockList", .size = .{ .width = 56, .height = 5 }, .draw = drawStateLockList },
+    .{ .name = "DriftReportList", .size = .{ .width = 56, .height = 5 }, .draw = drawDriftReportList },
+    .{ .name = "SecretRotationTable", .size = .{ .width = 56, .height = 5 }, .draw = drawSecretRotationTable },
+    .{ .name = "RbacMatrix", .size = .{ .width = 56, .height = 5 }, .draw = drawRbacMatrix },
+    .{ .name = "IamPolicyView", .size = .{ .width = 56, .height = 5 }, .draw = drawIamPolicyView },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -8363,6 +8367,55 @@ fn drawStateLockList(s: *Stage) !void {
             .{ .workspace = "tf/eu-eks-kitchen", .holder = "mateo", .operation = "plan", .age_label = "2m", .stale = false },
             .{ .workspace = "pulumi/edge-cdn", .holder = "camille", .operation = "up", .age_label = "5m", .stale = false },
             .{ .workspace = "tf/iam-bastion", .holder = "ci-390", .operation = "refresh", .age_label = "1m", .stale = false },
+        },
+    });
+}
+
+
+fn drawDriftReportList(s: *Stage) !void {
+    try s.widget(zui.ops.DriftReportList{
+        .report_title = "IaC Drift: bistro-aws",
+        .drifts = &.{
+            .{ .resource_addr = "aws_sg.kitchen_api", .attribute_name = "cidr", .declared_val = "10.0/16", .live_val = "0.0/0", .kind = .modified },
+            .{ .resource_addr = "aws_s3.menu_snaps", .attribute_name = "bucket", .declared_val = "present", .live_val = "absent", .kind = .deleted_live },
+            .{ .resource_addr = "aws_rds.pg_recipes", .attribute_name = "iops", .declared_val = "6000", .live_val = "12000", .kind = .modified },
+            .{ .resource_addr = "aws_iam.temp_chef", .attribute_name = "role", .declared_val = "none", .live_val = "manual", .kind = .unmanaged },
+        },
+    });
+}
+
+fn drawSecretRotationTable(s: *Stage) !void {
+    try s.widget(zui.ops.SecretRotationTable{
+        .title = "Secrets: vault/bistro",
+        .secrets = &.{
+            .{ .secret_path = "prod/pg-recipes-rw", .cadence_days = 30, .age_days = 1, .next_window = "29d", .state = .dual_key_overlap },
+            .{ .secret_path = "prod/pos-stripe-key", .cadence_days = 90, .age_days = 96, .next_window = "-6d", .state = .overdue },
+            .{ .secret_path = "prod/kds-jwt-hmac", .cadence_days = 30, .age_days = 27, .next_window = "3d", .state = .due_soon },
+            .{ .secret_path = "prod/cdn-edge-token", .cadence_days = 60, .age_days = 14, .next_window = "46d", .state = .healthy },
+        },
+    });
+}
+
+fn drawRbacMatrix(s: *Stage) !void {
+    try s.widget(zui.ops.RbacMatrix{
+        .title = "RBAC: bistro (R│W│D│A)",
+        .roles = &.{
+            .{ .role_name = "sre-breakglass", .scope = "global", .read = .inherited, .write = .direct, .delete = .direct, .admin = .direct },
+            .{ .role_name = "menu-publisher", .scope = "prod", .read = .inherited, .write = .direct, .delete = .none, .admin = .none },
+            .{ .role_name = "kitchen-kds-ro", .scope = "eu", .read = .direct, .write = .none, .delete = .none, .admin = .none },
+            .{ .role_name = "finops-auditor", .scope = "org", .read = .inherited, .write = .none, .delete = .none, .admin = .none },
+        },
+    });
+}
+
+fn drawIamPolicyView(s: *Stage) !void {
+    try s.widget(zui.ops.IamPolicyView{
+        .policy_name = "IAM: role/order-api",
+        .statements = &.{
+            .{ .sid = "MenuBucketRead", .effect = .allow, .action_pattern = "s3:Get*", .resource_pattern = "s3:menu/*", .condition_key = "Vpc" },
+            .{ .sid = "LegacyKmsWild", .effect = .allow, .action_pattern = "kms:*", .resource_pattern = "*" },
+            .{ .sid = "DenyPublicAcl", .effect = .deny, .action_pattern = "s3:PutAcl", .resource_pattern = "s3:*", .condition_key = "Pub" },
+            .{ .sid = "OrderQueuePub", .effect = .allow, .action_pattern = "sqs:Send", .resource_pattern = "sqs:kds" },
         },
     });
 }

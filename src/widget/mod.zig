@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const iam_policy_view = @import("iam_policy_view.zig");
+const rbac_matrix = @import("rbac_matrix.zig");
+const secret_rotation_table = @import("secret_rotation_table.zig");
+const drift_report_list = @import("drift_report_list.zig");
 const state_lock_list = @import("state_lock_list.zig");
 const artifact_promotion = @import("artifact_promotion.zig");
 const freeze_banner = @import("freeze_banner.zig");
@@ -1612,6 +1616,18 @@ pub const ops = struct {
     pub const PromotionStageRow = artifact_promotion.PromotionStageRow;
     pub const StateLockList = state_lock_list.StateLockList;
     pub const StateLockRow = state_lock_list.StateLockRow;
+    pub const DriftReportList = drift_report_list.DriftReportList;
+    pub const DriftKind = drift_report_list.DriftKind;
+    pub const ResourceDriftRow = drift_report_list.ResourceDriftRow;
+    pub const SecretRotationTable = secret_rotation_table.SecretRotationTable;
+    pub const RotationHealth = secret_rotation_table.RotationHealth;
+    pub const SecretRotationRow = secret_rotation_table.SecretRotationRow;
+    pub const RbacMatrix = rbac_matrix.RbacMatrix;
+    pub const GrantOrigin = rbac_matrix.GrantOrigin;
+    pub const RbacRoleRow = rbac_matrix.RbacRoleRow;
+    pub const IamPolicyView = iam_policy_view.IamPolicyView;
+    pub const IamEffect = iam_policy_view.IamEffect;
+    pub const IamStatementRow = iam_policy_view.IamStatementRow;
 };
 
 pub const db = struct {
@@ -2501,4 +2517,8 @@ test {
     _ = freeze_banner;
     _ = artifact_promotion;
     _ = state_lock_list;
+    _ = drift_report_list;
+    _ = secret_rotation_table;
+    _ = rbac_matrix;
+    _ = iam_policy_view;
 }

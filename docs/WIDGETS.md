@@ -300,3 +300,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`GitopsSyncTree`](reference/gitops_sync_tree.md) | [`CanaryScorecard`](reference/canary_scorecard.md) | [`TrafficSplitBar`](reference/traffic_split_bar.md) | [`BlueGreenSwitch`](reference/blue_green_switch.md) |
 | ![EnvironmentMatrix](screenshots/environment_matrix.png) | ![FreezeBanner](screenshots/freeze_banner.png) | ![ArtifactPromotion](screenshots/artifact_promotion.png) | ![StateLockList](screenshots/state_lock_list.png) |
 | [`EnvironmentMatrix`](reference/environment_matrix.md) | [`FreezeBanner`](reference/freeze_banner.md) | [`ArtifactPromotion`](reference/artifact_promotion.md) | [`StateLockList`](reference/state_lock_list.md) |
+| ![DriftReportList](screenshots/drift_report_list.png) | ![SecretRotationTable](screenshots/secret_rotation_table.png) | ![RbacMatrix](screenshots/rbac_matrix.png) | ![IamPolicyView](screenshots/iam_policy_view.png) |
+| [`DriftReportList`](reference/drift_report_list.md) | [`SecretRotationTable`](reference/secret_rotation_table.md) | [`RbacMatrix`](reference/rbac_matrix.md) | [`IamPolicyView`](reference/iam_policy_view.md) |
