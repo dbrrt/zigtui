@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const sse_event_viewer = @import("sse_event_viewer.zig");
+const load_balancer_pools = @import("load_balancer_pools.zig");
+const retry_budget_meter = @import("retry_budget_meter.zig");
+const mesh_mtls_matrix = @import("mesh_mtls_matrix.zig");
 const cdn_cache_card = @import("cdn_cache_card.zig");
 const quic_streams_view = @import("quic_streams_view.zig");
 const multicast_groups = @import("multicast_groups.zig");
@@ -1933,6 +1937,16 @@ pub const net = struct {
     pub const QuicStreamRow = quic_streams_view.QuicStreamRow;
     pub const CdnCacheCard = cdn_cache_card.CdnCacheCard;
     pub const CdnPopRow = cdn_cache_card.CdnPopRow;
+    pub const MeshMtlsMatrix = mesh_mtls_matrix.MeshMtlsMatrix;
+    pub const MtlsPolicyVerdict = mesh_mtls_matrix.MtlsPolicyVerdict;
+    pub const SpiffeEdgeRow = mesh_mtls_matrix.SpiffeEdgeRow;
+    pub const RetryBudgetMeter = retry_budget_meter.RetryBudgetMeter;
+    pub const UpstreamRetryRow = retry_budget_meter.UpstreamRetryRow;
+    pub const LoadBalancerPools = load_balancer_pools.LoadBalancerPools;
+    pub const LbMemberState = load_balancer_pools.LbMemberState;
+    pub const LbPoolMemberRow = load_balancer_pools.LbPoolMemberRow;
+    pub const SseEventViewer = sse_event_viewer.SseEventViewer;
+    pub const SseFrameEntry = sse_event_viewer.SseFrameEntry;
 };
 
 pub const charts = struct {
@@ -2801,4 +2815,8 @@ test {
     _ = multicast_groups;
     _ = quic_streams_view;
     _ = cdn_cache_card;
+    _ = mesh_mtls_matrix;
+    _ = retry_budget_meter;
+    _ = load_balancer_pools;
+    _ = sse_event_viewer;
 }

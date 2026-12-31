@@ -694,6 +694,10 @@ pub const all: []const Sample = &.{
     .{ .name = "MulticastGroups", .size = .{ .width = 56, .height = 5 }, .draw = drawMulticastGroups },
     .{ .name = "QuicStreamsView", .size = .{ .width = 56, .height = 5 }, .draw = drawQuicStreamsView },
     .{ .name = "CdnCacheCard", .size = .{ .width = 56, .height = 5 }, .draw = drawCdnCacheCard },
+    .{ .name = "MeshMtlsMatrix", .size = .{ .width = 56, .height = 5 }, .draw = drawMeshMtlsMatrix },
+    .{ .name = "RetryBudgetMeter", .size = .{ .width = 56, .height = 5 }, .draw = drawRetryBudgetMeter },
+    .{ .name = "LoadBalancerPools", .size = .{ .width = 56, .height = 5 }, .draw = drawLoadBalancerPools },
+    .{ .name = "SseEventViewer", .size = .{ .width = 56, .height = 5 }, .draw = drawSseEventViewer },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -9175,6 +9179,50 @@ fn drawCdnCacheCard(s: *Stage) !void {
             .{ .pop_code = "CDG", .hit_pct = 95, .stale_pct = 3, .miss_pct = 2, .median_ttl_label = "8h", .surrogate_tag = "menu-v4" },
             .{ .pop_code = "FRA", .hit_pct = 91, .stale_pct = 4, .miss_pct = 5, .median_ttl_label = "6h", .surrogate_tag = "menu-v4" },
             .{ .pop_code = "NRT", .hit_pct = 71, .stale_pct = 9, .miss_pct = 20, .median_ttl_label = "2h", .surrogate_tag = "wine-v2" },
+        },
+    });
+}
+
+fn drawMeshMtlsMatrix(s: *Stage) !void {
+    try s.widget(zui.net.MeshMtlsMatrix{
+        .mesh_title = "SPIFFE mTLS: bistro.mesh",
+        .edges = &.{
+            .{ .caller_spiffe = "pos-gw", .callee_spiffe = "orders", .wire_proto = "h2/mTLS", .cert_ttl_label = "18h", .verdict = .strict_mtls },
+            .{ .caller_spiffe = "orders", .callee_spiffe = "sommelier", .wire_proto = "gRPC/mTLS", .cert_ttl_label = "14h", .verdict = .strict_mtls },
+            .{ .caller_spiffe = "kiosk-ui", .callee_spiffe = "cellar-db", .wire_proto = "h2c", .cert_ttl_label = "0h", .verdict = .denied_rbac },
+        },
+    });
+}
+
+fn drawRetryBudgetMeter(s: *Stage) !void {
+    try s.widget(zui.net.RetryBudgetMeter{
+        .title = "Client Retry Budgets",
+        .upstreams = &.{
+            .{ .upstream_name = "orders-rpc", .primary_rps = 340, .retry_ratio_pct = 3, .budget_cap_pct = 20, .circuit_trips = 0 },
+            .{ .upstream_name = "sommelier-ai", .primary_rps = 95, .retry_ratio_pct = 18, .budget_cap_pct = 20, .circuit_trips = 0 },
+            .{ .upstream_name = "card-gateway", .primary_rps = 62, .retry_ratio_pct = 26, .budget_cap_pct = 20, .circuit_trips = 3 },
+        },
+    });
+}
+
+fn drawLoadBalancerPools(s: *Stage) !void {
+    try s.widget(zui.net.LoadBalancerPools{
+        .pool_title = "L7 Pool: kds-orders (ewma)",
+        .members = &.{
+            .{ .backend_endpoint = "10.44.4.11:8080", .algo_tag = "ewma", .active_conns = 84, .weight = 100, .state = .healthy_up },
+            .{ .backend_endpoint = "10.44.4.12:8080", .algo_tag = "ewma", .active_conns = 79, .weight = 100, .state = .healthy_up },
+            .{ .backend_endpoint = "10.44.4.13:8080", .algo_tag = "ewma", .active_conns = 11, .weight = 25, .state = .draining },
+        },
+    });
+}
+
+fn drawSseEventViewer(s: *Stage) !void {
+    try s.widget(zui.net.SseEventViewer{
+        .endpoint_title = "SSE: /v1/kds/tickets/stream",
+        .events = &.{
+            .{ .event_id = "901", .event_type = "ticket.fire", .data_preview = "{\"table\":12,\"course\":\"duck\"}", .retry_ms = 3000 },
+            .{ .event_id = "902", .event_type = "pass.ready", .data_preview = "{\"table\":4,\"garnish\":\"truffle\"}", .retry_ms = 0 },
+            .{ .event_id = "903", .event_type = "oven.fault", .data_preview = "{\"deck\":2,\"tempC\":312}", .retry_ms = 5000, .is_error = true },
         },
     });
 }

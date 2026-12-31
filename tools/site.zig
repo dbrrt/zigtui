@@ -450,6 +450,10 @@ pub const categories = [_]Category{
         "MulticastGroups",
         "QuicStreamsView",
         "CdnCacheCard",
+        "MeshMtlsMatrix",
+        "RetryBudgetMeter",
+        "LoadBalancerPools",
+        "SseEventViewer",
     } },
     .{ .name = "System", .widgets = &.{
         "ProcessList",

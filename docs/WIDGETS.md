@@ -332,3 +332,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`VlanTrunkMap`](reference/vlan_trunk_map.md) | [`SubnetMap`](reference/subnet_map.md) | [`DhcpLeases`](reference/dhcp_leases.md) | [`WifiScanner`](reference/wifi_scanner.md) |
 | ![QosQueues](screenshots/qos_queues.png) | ![MulticastGroups](screenshots/multicast_groups.png) | ![QuicStreamsView](screenshots/quic_streams_view.png) | ![CdnCacheCard](screenshots/cdn_cache_card.png) |
 | [`QosQueues`](reference/qos_queues.md) | [`MulticastGroups`](reference/multicast_groups.md) | [`QuicStreamsView`](reference/quic_streams_view.md) | [`CdnCacheCard`](reference/cdn_cache_card.md) |
+| ![MeshMtlsMatrix](screenshots/mesh_mtls_matrix.png) | ![RetryBudgetMeter](screenshots/retry_budget_meter.png) | ![LoadBalancerPools](screenshots/load_balancer_pools.png) | ![SseEventViewer](screenshots/sse_event_viewer.png) |
+| [`MeshMtlsMatrix`](reference/mesh_mtls_matrix.md) | [`RetryBudgetMeter`](reference/retry_budget_meter.md) | [`LoadBalancerPools`](reference/load_balancer_pools.md) | [`SseEventViewer`](reference/sse_event_viewer.md) |
