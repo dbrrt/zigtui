@@ -232,3 +232,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`MarkList`](reference/mark_list.md) | [`JumpStack`](reference/jump_stack.md) | [`UndoTree`](reference/undo_tree.md) | [`MultiCursorBar`](reference/multi_cursor_bar.md) |
 | ![FoldMap](screenshots/fold_map.png) | ![IndentGuides](screenshots/indent_guides.png) | ![HoverCard](screenshots/hover_card.png) | ![CodeLensBar](screenshots/code_lens_bar.png) |
 | [`FoldMap`](reference/fold_map.md) | [`IndentGuides`](reference/indent_guides.md) | [`HoverCard`](reference/hover_card.md) | [`CodeLensBar`](reference/code_lens_bar.md) |
+| ![ExtractPreview](screenshots/extract_preview.png) | ![StructuralSearch](screenshots/structural_search.png) | ![ComplexityTable](screenshots/complexity_table.png) | ![CloneDetector](screenshots/clone_detector.png) |
+| [`ExtractPreview`](reference/extract_preview.md) | [`StructuralSearch`](reference/structural_search.md) | [`ComplexityTable`](reference/complexity_table.md) | [`CloneDetector`](reference/clone_detector.md) |

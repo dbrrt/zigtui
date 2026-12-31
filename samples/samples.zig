@@ -494,6 +494,10 @@ pub const all: []const Sample = &.{
     .{ .name = "IndentGuides", .size = .{ .width = 56, .height = 5 }, .draw = drawIndentGuides },
     .{ .name = "HoverCard", .size = .{ .width = 56, .height = 6 }, .draw = drawHoverCard },
     .{ .name = "CodeLensBar", .size = .{ .width = 56, .height = 3 }, .draw = drawCodeLensBar },
+    .{ .name = "ExtractPreview", .size = .{ .width = 56, .height = 6 }, .draw = drawExtractPreview },
+    .{ .name = "StructuralSearch", .size = .{ .width = 56, .height = 6 }, .draw = drawStructuralSearch },
+    .{ .name = "ComplexityTable", .size = .{ .width = 56, .height = 5 }, .draw = drawComplexityTable },
+    .{ .name = "CloneDetector", .size = .{ .width = 56, .height = 6 }, .draw = drawCloneDetector },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -6401,6 +6405,82 @@ fn drawCodeLensBar(s: *Stage) !void {
             .{ .label = "Debug", .kind = .debug },
             .{ .label = "5 references", .kind = .references },
             .{ .label = "2 impls", .kind = .implementations },
+        },
+    });
+}
+
+fn drawExtractPreview(s: *Stage) !void {
+    try s.widget(zui.code.ExtractPreview{
+        .title = "Extract Function",
+        .fn_name = "temperYolks",
+        .params = &.{ "yolks: u8", "butter_c: f32" },
+        .return_type = "!Emulsion",
+        .selected = 1,
+        .diff_lines = &.{
+            .{ .kind = .removed, .text = "const base = try whiskRaw(yolks, butter_c);" },
+            .{ .kind = .added, .text = "const base = try temperYolks(yolks, butter_c);" },
+            .{ .kind = .context, .text = "return season(base, .lemon);" },
+            .{ .kind = .added, .text = "fn temperYolks(yolks: u8, butter_c: f32) !Emulsion" },
+        },
+    });
+}
+
+fn drawStructuralSearch(s: *Stage) !void {
+    try s.widget(zui.code.StructuralSearch{
+        .title = "Structural Search",
+        .pattern = "@clamp($X, $LO, $HI)",
+        .rewrite = "std.math.clamp($X, $LO, $HI)",
+        .selected = 1,
+        .matches = &.{
+            .{ .file = "sauce.zig", .line = 29, .matched = "@clamp(t, 50, 64)", .rewritten = "std.math.clamp(t, 50, 64)", .applied = true },
+            .{ .file = "stock.zig", .line = 71, .matched = "@clamp(v, 10, 90)", .rewritten = "std.math.clamp(v, 10, 90)" },
+            .{ .file = "menu.zig", .line = 44, .matched = "@clamp(n, 1, 12)", .rewritten = "std.math.clamp(n, 1, 12)" },
+        },
+    });
+}
+
+fn drawComplexityTable(s: *Stage) !void {
+    try s.widget(zui.code.ComplexityTable{
+        .title = "Complexity Hotspots",
+        .selected = 0,
+        .functions = &.{
+            .{ .name = "reconcileExpediter", .cyclomatic = 21, .cognitive = 34, .max_depth = 6, .lines = 142, .risk = .critical },
+            .{ .name = "balanceCourses", .cyclomatic = 13, .cognitive = 18, .max_depth = 4, .lines = 84, .risk = .high },
+            .{ .name = "reduceDemiGlace", .cyclomatic = 8, .cognitive = 10, .max_depth = 3, .lines = 51, .risk = .moderate },
+            .{ .name = "whiskEmulsion", .cyclomatic = 4, .cognitive = 3, .max_depth = 2, .lines = 26, .risk = .low },
+        },
+    });
+}
+
+fn drawCloneDetector(s: *Stage) !void {
+    try s.widget(zui.code.CloneDetector{
+        .title = "Clone Detector",
+        .selected = 0,
+        .pairs = &.{
+            .{
+                .left_loc = "hollandaise.zig:14..28",
+                .right_loc = "bearnaise.zig:19..33",
+                .similarity_pct = 97.0,
+                .tokens = 86,
+                .left_snippet = "whisk(yolks, lemon_ml)",
+                .right_snippet = "whisk(yolks, vinegar_ml)",
+            },
+            .{
+                .left_loc = "stock.zig:40..52",
+                .right_loc = "broth.zig:22..34",
+                .similarity_pct = 88.0,
+                .tokens = 61,
+                .left_snippet = "simmer(bones, 240)",
+                .right_snippet = "simmer(mirepoix, 90)",
+            },
+            .{
+                .left_loc = "pastry.zig:61..74",
+                .right_loc = "tart.zig:35..48",
+                .similarity_pct = 95.0,
+                .tokens = 74,
+                .left_snippet = "foldButter(layers, 6)",
+                .right_snippet = "foldButter(layers, 4)",
+            },
         },
     });
 }

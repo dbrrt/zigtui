@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const clone_detector = @import("clone_detector.zig");
+const complexity_table = @import("complexity_table.zig");
+const structural_search = @import("structural_search.zig");
+const extract_preview = @import("extract_preview.zig");
 const code_lens_bar = @import("code_lens_bar.zig");
 const hover_card = @import("hover_card.zig");
 const indent_guides = @import("indent_guides.zig");
@@ -959,6 +963,16 @@ pub const code = struct {
     pub const CodeLensBar = code_lens_bar.CodeLensBar;
     pub const CodeLensItem = code_lens_bar.CodeLensItem;
     pub const CodeLensKind = code_lens_bar.CodeLensKind;
+    pub const ExtractPreview = extract_preview.ExtractPreview;
+    pub const ExtractDiffLine = extract_preview.ExtractDiffLine;
+    pub const ExtractLineKind = extract_preview.ExtractLineKind;
+    pub const StructuralSearch = structural_search.StructuralSearch;
+    pub const AstMatch = structural_search.AstMatch;
+    pub const ComplexityTable = complexity_table.ComplexityTable;
+    pub const FunctionComplexity = complexity_table.FunctionComplexity;
+    pub const ComplexityRisk = complexity_table.ComplexityRisk;
+    pub const CloneDetector = clone_detector.CloneDetector;
+    pub const ClonePair = clone_detector.ClonePair;
 };
 
 pub const git = struct {
@@ -1851,4 +1865,8 @@ test {
     _ = indent_guides;
     _ = hover_card;
     _ = code_lens_bar;
+    _ = extract_preview;
+    _ = structural_search;
+    _ = complexity_table;
+    _ = clone_detector;
 }

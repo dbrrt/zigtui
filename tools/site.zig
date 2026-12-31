@@ -146,6 +146,10 @@ pub const categories = [_]Category{
         "IndentGuides",
         "HoverCard",
         "CodeLensBar",
+        "ExtractPreview",
+        "StructuralSearch",
+        "ComplexityTable",
+        "CloneDetector",
     } },
     .{ .name = "Git and review", .widgets = &.{
         "StagingView",
