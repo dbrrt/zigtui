@@ -284,6 +284,10 @@ pub const categories = [_]Category{
         "IoLatencyGrid",
         "ArenaInspector",
         "LeakSuspects",
+        "FramePacingBar",
+        "GpuKernelTimeline",
+        "CacheStatsCard",
+        "BuildWorkerList",
     } },
     .{ .name = "Operations", .widgets = &.{
         "UptimeBar",

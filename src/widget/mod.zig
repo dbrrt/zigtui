@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const build_worker_list = @import("build_worker_list.zig");
+const cache_stats_card = @import("cache_stats_card.zig");
+const gpu_kernel_timeline = @import("gpu_kernel_timeline.zig");
+const frame_pacing_bar = @import("frame_pacing_bar.zig");
 const leak_suspects = @import("leak_suspects.zig");
 const arena_inspector = @import("arena_inspector.zig");
 const io_latency_grid = @import("io_latency_grid.zig");
@@ -1417,6 +1421,16 @@ pub const dev = struct {
     pub const ArenaChunkRow = arena_inspector.ArenaChunkRow;
     pub const LeakSuspects = leak_suspects.LeakSuspects;
     pub const LeakSuspectRow = leak_suspects.LeakSuspectRow;
+    pub const FramePacingBar = frame_pacing_bar.FramePacingBar;
+    pub const FrameSampleRow = frame_pacing_bar.FrameSampleRow;
+    pub const GpuKernelTimeline = gpu_kernel_timeline.GpuKernelTimeline;
+    pub const GpuEventKind = gpu_kernel_timeline.GpuEventKind;
+    pub const GpuStreamEvent = gpu_kernel_timeline.GpuStreamEvent;
+    pub const CacheStatsCard = cache_stats_card.CacheStatsCard;
+    pub const CacheTierMetric = cache_stats_card.CacheTierMetric;
+    pub const BuildWorkerList = build_worker_list.BuildWorkerList;
+    pub const WorkerPoolState = build_worker_list.WorkerPoolState;
+    pub const BuildWorkerRow = build_worker_list.BuildWorkerRow;
 };
 
 pub const ops = struct {
@@ -2313,4 +2327,8 @@ test {
     _ = io_latency_grid;
     _ = arena_inspector;
     _ = leak_suspects;
+    _ = frame_pacing_bar;
+    _ = gpu_kernel_timeline;
+    _ = cache_stats_card;
+    _ = build_worker_list;
 }

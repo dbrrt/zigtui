@@ -280,3 +280,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`PmuCounters`](reference/pmu_counters.md) | [`CacheLineView`](reference/cache_line_view.md) | [`BranchHotspots`](reference/branch_hotspots.md) | [`LockContentionTable`](reference/lock_contention_table.md) |
 | ![OffCpuFlame](screenshots/off_cpu_flame.png) | ![IoLatencyGrid](screenshots/io_latency_grid.png) | ![ArenaInspector](screenshots/arena_inspector.png) | ![LeakSuspects](screenshots/leak_suspects.png) |
 | [`OffCpuFlame`](reference/off_cpu_flame.md) | [`IoLatencyGrid`](reference/io_latency_grid.md) | [`ArenaInspector`](reference/arena_inspector.md) | [`LeakSuspects`](reference/leak_suspects.md) |
+| ![FramePacingBar](screenshots/frame_pacing_bar.png) | ![GpuKernelTimeline](screenshots/gpu_kernel_timeline.png) | ![CacheStatsCard](screenshots/cache_stats_card.png) | ![BuildWorkerList](screenshots/build_worker_list.png) |
+| [`FramePacingBar`](reference/frame_pacing_bar.md) | [`GpuKernelTimeline`](reference/gpu_kernel_timeline.md) | [`CacheStatsCard`](reference/cache_stats_card.md) | [`BuildWorkerList`](reference/build_worker_list.md) |

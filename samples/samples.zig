@@ -590,6 +590,10 @@ pub const all: []const Sample = &.{
     .{ .name = "IoLatencyGrid", .size = .{ .width = 56, .height = 6 }, .draw = drawIoLatencyGrid },
     .{ .name = "ArenaInspector", .size = .{ .width = 56, .height = 5 }, .draw = drawArenaInspector },
     .{ .name = "LeakSuspects", .size = .{ .width = 56, .height = 5 }, .draw = drawLeakSuspects },
+    .{ .name = "FramePacingBar", .size = .{ .width = 56, .height = 6 }, .draw = drawFramePacingBar },
+    .{ .name = "GpuKernelTimeline", .size = .{ .width = 56, .height = 5 }, .draw = drawGpuKernelTimeline },
+    .{ .name = "CacheStatsCard", .size = .{ .width = 56, .height = 5 }, .draw = drawCacheStatsCard },
+    .{ .name = "BuildWorkerList", .size = .{ .width = 56, .height = 5 }, .draw = drawBuildWorkerList },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -7821,6 +7825,57 @@ fn drawLeakSuspects(s: *Stage) !void {
             .{ .site_label = "SauceAst.clone", .backtrace_top = "evalStep", .live_kb = 920, .retention_pct = 82, .age_buckets = .{ 1, 3, 4, 4 } },
             .{ .site_label = "MenuPng.decode", .backtrace_top = "warmThumb", .live_kb = 540, .retention_pct = 56, .age_buckets = .{ 2, 3, 2, 1 } },
             .{ .site_label = "SessionMap.put", .backtrace_top = "openTab", .live_kb = 210, .retention_pct = 31, .age_buckets = .{ 3, 2, 1, 0 } },
+        },
+    });
+}
+
+fn drawFramePacingBar(s: *Stage) !void {
+    try s.widget(zui.dev.FramePacingBar{
+        .title = "Frame Pacing: bistro-tui",
+        .budget_us = 16667,
+        .frames = &.{
+            .{ .frame_no = 1042, .update_us = 1900, .layout_us = 2100, .render_us = 4400, .flush_us = 2800 },
+            .{ .frame_no = 1043, .update_us = 5800, .layout_us = 3900, .render_us = 7100, .flush_us = 3600 },
+            .{ .frame_no = 1044, .update_us = 2200, .layout_us = 2400, .render_us = 5100, .flush_us = 3100 },
+            .{ .frame_no = 1045, .update_us = 1600, .layout_us = 1800, .render_us = 3900, .flush_us = 2400 },
+        },
+    });
+}
+
+fn drawGpuKernelTimeline(s: *Stage) !void {
+    try s.widget(zui.dev.GpuKernelTimeline{
+        .device_name = "GPU0: sauce-compute",
+        .window_us = 1000,
+        .events = &.{
+            .{ .stream_name = "s0", .label = "h2d_brix", .kind = .h2d_copy, .start_us = 0, .duration_us = 160, .occupancy_pct = 0 },
+            .{ .stream_name = "s0", .label = "whiskF32", .kind = .kernel, .start_us = 160, .duration_us = 480, .occupancy_pct = 88 },
+            .{ .stream_name = "s1", .label = "reduceHeat", .kind = .kernel, .start_us = 280, .duration_us = 340, .occupancy_pct = 34 },
+            .{ .stream_name = "s0", .label = "d2h_glaze", .kind = .d2h_copy, .start_us = 660, .duration_us = 220, .occupancy_pct = 0 },
+        },
+    });
+}
+
+fn drawCacheStatsCard(s: *Stage) !void {
+    try s.widget(zui.dev.CacheStatsCard{
+        .cache_name = "Zig CAS Build Cache",
+        .endpoint = "s3://bistro-cas",
+        .tiers = &.{
+            .{ .tier_name = "L1 Local NVMe", .hits = 940, .misses = 60, .saved_cpu_min = 184, .bandwidth_mbps = 2100, .eviction_pct = 4 },
+            .{ .tier_name = "L2 LAN Peer", .hits = 310, .misses = 90, .saved_cpu_min = 92, .bandwidth_mbps = 640, .eviction_pct = 11 },
+            .{ .tier_name = "L3 S3 Remote", .hits = 140, .misses = 110, .saved_cpu_min = 64, .bandwidth_mbps = 185, .eviction_pct = 28 },
+            .{ .tier_name = "Toolchain CAS", .hits = 48, .misses = 2, .saved_cpu_min = 45, .bandwidth_mbps = 520, .eviction_pct = 1 },
+        },
+    });
+}
+
+fn drawBuildWorkerList(s: *Stage) !void {
+    try s.widget(zui.dev.BuildWorkerList{
+        .pool_name = "CI Pool: bistro-farm",
+        .workers = &.{
+            .{ .worker_id = "wk-eu1", .os_triple = "x86_64-lnx", .active_target = "libsauce", .cpu_pct = 86, .queue_depth = 3, .state = .compiling },
+            .{ .worker_id = "wk-mac", .os_triple = "arm64-mac", .active_target = "bistro-tui", .cpu_pct = 97, .queue_depth = 12, .state = .overloaded },
+            .{ .worker_id = "wk-us2", .os_triple = "arm64-lnx", .active_target = "-", .cpu_pct = 4, .queue_depth = 0, .state = .idle },
+            .{ .worker_id = "wk-win", .os_triple = "x86_64-win", .active_target = "timeout", .cpu_pct = 0, .queue_depth = 5, .state = .offline },
         },
     });
 }
