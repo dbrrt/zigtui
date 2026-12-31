@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const jailbreak_monitor = @import("jailbreak_monitor.zig");
+const pii_redaction_view = @import("pii_redaction_view.zig");
+const hallucination_list = @import("hallucination_list.zig");
+const regression_diff = @import("regression_diff.zig");
 const pairwise_arena = @import("pairwise_arena.zig");
 const judge_rubric_card = @import("judge_rubric_card.zig");
 const drift_alert_card = @import("drift_alert_card.zig");
@@ -813,6 +817,17 @@ pub const ai = struct {
     pub const RubricAxis = judge_rubric_card.RubricAxis;
     pub const PairwiseArena = pairwise_arena.PairwiseArena;
     pub const ArenaVote = pairwise_arena.ArenaVote;
+    pub const RegressionDiff = regression_diff.RegressionDiff;
+    pub const RegressionCase = regression_diff.RegressionCase;
+    pub const HallucinationList = hallucination_list.HallucinationList;
+    pub const AuditedClaim = hallucination_list.AuditedClaim;
+    pub const ClaimVerdict = hallucination_list.ClaimVerdict;
+    pub const PiiRedactionView = pii_redaction_view.PiiRedactionView;
+    pub const PiiSpan = pii_redaction_view.PiiSpan;
+    pub const PiiKind = pii_redaction_view.PiiKind;
+    pub const JailbreakMonitor = jailbreak_monitor.JailbreakMonitor;
+    pub const JailbreakProbe = jailbreak_monitor.JailbreakProbe;
+    pub const ProbeCategory = jailbreak_monitor.ProbeCategory;
 };
 
 pub const code = struct {
@@ -1728,4 +1743,8 @@ test {
     _ = drift_alert_card;
     _ = judge_rubric_card;
     _ = pairwise_arena;
+    _ = regression_diff;
+    _ = hallucination_list;
+    _ = pii_redaction_view;
+    _ = jailbreak_monitor;
 }

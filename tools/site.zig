@@ -94,6 +94,10 @@ pub const categories = [_]Category{
         "DriftAlertCard",
         "JudgeRubricCard",
         "PairwiseArena",
+        "RegressionDiff",
+        "HallucinationList",
+        "PiiRedactionView",
+        "JailbreakMonitor",
     } },
     .{ .name = "Code editing", .widgets = &.{
         "CodeEditor",
