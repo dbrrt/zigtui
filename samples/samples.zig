@@ -438,6 +438,10 @@ pub const all: []const Sample = &.{
     .{ .name = "ContextWindowMap", .size = .{ .width = 48, .height = 7 }, .draw = drawContextWindowMap },
     .{ .name = "CacheHitMeter", .size = .{ .width = 48, .height = 6 }, .draw = drawCacheHitMeter },
     .{ .name = "LogprobView", .size = .{ .width = 48, .height = 6 }, .draw = drawLogprobView },
+    .{ .name = "TokenStreamView", .size = .{ .width = 50, .height = 6 }, .draw = drawTokenStreamView },
+    .{ .name = "StopReasonBadge", .size = .{ .width = 46, .height = 5 }, .draw = drawStopReasonBadge },
+    .{ .name = "TemperatureDial", .size = .{ .width = 46, .height = 6 }, .draw = drawTemperatureDial },
+    .{ .name = "VariableBindings", .size = .{ .width = 50, .height = 5 }, .draw = drawVariableBindings },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -5588,6 +5592,57 @@ fn drawLogprobView(s: *Stage) !void {
             },
             .{ .token = " for ", .logprob = -0.05 },
             .{ .token = "14m.", .logprob = -0.34 },
+        },
+    });
+}
+
+fn drawTokenStreamView(s: *Stage) !void {
+    try s.widget(zui.ai.TokenStreamView{
+        .title = "Token Stream",
+        .tokens_per_sec = 86.4,
+        .selected = 2,
+        .tokens = &.{
+            .{ .id = 128000, .piece = "<|bos|>", .latency_ms = 24.0, .special = true },
+            .{ .id = 9412, .piece = "Deglaze", .latency_ms = 11.4 },
+            .{ .id = 3180, .piece = " with", .latency_ms = 11.2 },
+            .{ .id = 18421, .piece = " white", .latency_ms = 11.6 },
+            .{ .id = 12508, .piece = " wine\n", .latency_ms = 11.5 },
+        },
+    });
+}
+
+fn drawStopReasonBadge(s: *Stage) !void {
+    try s.widget(zui.ai.StopReasonBadge{
+        .title = "Turn Stop",
+        .reason = .tool_use,
+        .detail = "tool: check_cellar_vintage(\"Chablis\", 2021)",
+        .output_tokens = 684,
+        .limit_tokens = 2048,
+        .latency_ms = 790,
+    });
+}
+
+fn drawTemperatureDial(s: *Stage) !void {
+    try s.widget(zui.ai.TemperatureDial{
+        .title = "Sampling Controls",
+        .temperature = 0.65,
+        .top_p = 0.92,
+        .top_k = 40,
+        .max_tokens = 2048,
+        .seed = 42,
+        .selected_param = 0,
+    });
+}
+
+fn drawVariableBindings(s: *Stage) !void {
+    try s.widget(zui.ai.VariableBindings{
+        .title = "Template Slots",
+        .selected = 1,
+        .slots = &.{
+            .{ .name = "dish", .value = "\"Bouillabaisse\"", .tokens = 6, .max_tokens = 32, .status = .bound },
+            .{ .name = "pantry_notes", .value = "\"Saffron, fennel, rouille...\"", .tokens = 512, .max_tokens = 512, .status = .truncated },
+            .{ .name = "allergies", .status = .missing },
+            .{ .name = "servings", .value = "\"4\"", .tokens = 1, .max_tokens = 8, .status = .bound },
         },
     });
 }

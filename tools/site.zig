@@ -66,6 +66,10 @@ pub const categories = [_]Category{
         "ContextWindowMap",
         "CacheHitMeter",
         "LogprobView",
+        "TokenStreamView",
+        "StopReasonBadge",
+        "TemperatureDial",
+        "VariableBindings",
     } },
     .{ .name = "Code editing", .widgets = &.{
         "CodeEditor",

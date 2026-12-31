@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const variable_bindings = @import("variable_bindings.zig");
+const temperature_dial = @import("temperature_dial.zig");
+const stop_reason_badge = @import("stop_reason_badge.zig");
+const token_stream_view = @import("token_stream_view.zig");
 const logprob_view = @import("logprob_view.zig");
 const cache_hit_meter = @import("cache_hit_meter.zig");
 const context_window_map = @import("context_window_map.zig");
@@ -722,6 +726,14 @@ pub const ai = struct {
     pub const LogprobView = logprob_view.LogprobView;
     pub const TokenLogprob = logprob_view.TokenLogprob;
     pub const TokenCandidate = logprob_view.TokenCandidate;
+    pub const TokenStreamView = token_stream_view.TokenStreamView;
+    pub const StreamToken = token_stream_view.StreamToken;
+    pub const StopReasonBadge = stop_reason_badge.StopReasonBadge;
+    pub const StopReason = stop_reason_badge.StopReason;
+    pub const TemperatureDial = temperature_dial.TemperatureDial;
+    pub const VariableBindings = variable_bindings.VariableBindings;
+    pub const VariableSlot = variable_bindings.VariableSlot;
+    pub const SlotStatus = variable_bindings.SlotStatus;
 };
 
 pub const code = struct {
@@ -1609,4 +1621,8 @@ test {
     _ = context_window_map;
     _ = cache_hit_meter;
     _ = logprob_view;
+    _ = token_stream_view;
+    _ = stop_reason_badge;
+    _ = temperature_dial;
+    _ = variable_bindings;
 }
