@@ -422,6 +422,10 @@ pub const all: []const Sample = &.{
     .{ .name = "GoalFunnel", .size = .{ .width = 48, .height = 6 }, .draw = drawGoalFunnel },
     .{ .name = "OptionChain", .size = .{ .width = 48, .height = 7 }, .draw = drawOptionChain },
     .{ .name = "PortfolioWeights", .size = .{ .width = 48, .height = 6 }, .draw = drawPortfolioWeights },
+    .{ .name = "PositionTable", .size = .{ .width = 48, .height = 7 }, .draw = drawPositionTable },
+    .{ .name = "TradeTape", .size = .{ .width = 48, .height = 6 }, .draw = drawTradeTape },
+    .{ .name = "GreeksMatrix", .size = .{ .width = 48, .height = 7 }, .draw = drawGreeksMatrix },
+    .{ .name = "SharpeTile", .size = .{ .width = 46, .height = 6 }, .draw = drawSharpeTile },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -5335,5 +5339,61 @@ fn drawPortfolioWeights(s: *Stage) !void {
             .{ .symbol = "OLIVE", .actual_pct = 24.6, .target_pct = 24.0 },
             .{ .symbol = "COFFEE", .actual_pct = 22.2, .target_pct = 24.0 },
         },
+    });
+}
+
+fn drawPositionTable(s: *Stage) !void {
+    try s.widget(zui.charts.PositionTable{
+        .title = "Pantry Desk Holdings",
+        .selected = 0,
+        .positions = &.{
+            .{ .symbol = "WHEAT", .quantity = 120, .avg_cost = 512, .mark_price = 531, .day_change_pct = 1.9 },
+            .{ .symbol = "COCOA", .quantity = -45, .avg_cost = 99, .mark_price = 104, .day_change_pct = -2.2 },
+            .{ .symbol = "OLIVE", .quantity = 90, .avg_cost = 63, .mark_price = 68.5, .day_change_pct = 1.4 },
+            .{ .symbol = "COFFEE", .quantity = 160, .avg_cost = 214, .mark_price = 226, .day_change_pct = 2.6 },
+        },
+    });
+}
+
+fn drawTradeTape(s: *Stage) !void {
+    try s.widget(zui.charts.TradeTape{
+        .title = "Cocoa Futures Tape",
+        .block_threshold = 400,
+        .selected = 1,
+        .prints = &.{
+            .{ .timestamp = "10:14:03", .symbol = "CCK", .price = 103.2, .size = 140, .side = .buy },
+            .{ .timestamp = "10:14:07", .symbol = "CCK", .price = 103.5, .size = 680, .side = .buy },
+            .{ .timestamp = "10:14:11", .symbol = "CCK", .price = 103.4, .size = 220, .side = .sell },
+            .{ .timestamp = "10:14:16", .symbol = "CCK", .price = 103.6, .size = 510, .side = .buy },
+            .{ .timestamp = "10:14:20", .symbol = "CCK", .price = 103.3, .size = 95, .side = .cross },
+        },
+    });
+}
+
+fn drawGreeksMatrix(s: *Stage) !void {
+    try s.widget(zui.charts.GreeksMatrix{
+        .title = "Harvest Options Greeks",
+        .selected_row = 0,
+        .selected_greek = 0,
+        .exposures = &.{
+            .{ .underlying = "WHT", .expiry = "30D", .delta = 92, .gamma = 4.6, .vega = 135, .theta = -26 },
+            .{ .underlying = "CRN", .expiry = "60D", .delta = -38, .gamma = 2.1, .vega = 82, .theta = -17 },
+            .{ .underlying = "CCK", .expiry = "45D", .delta = 54, .gamma = -2.4, .vega = -48, .theta = 14 },
+            .{ .underlying = "COF", .expiry = "90D", .delta = 31, .gamma = 1.5, .vega = 96, .theta = -12 },
+        },
+    });
+}
+
+fn drawSharpeTile(s: *Stage) !void {
+    try s.widget(zui.charts.SharpeTile{
+        .title = "Commodity Harvest Fund",
+        .sharpe = 1.92,
+        .sortino = 2.58,
+        .calmar = 1.71,
+        .annual_return_pct = 18.6,
+        .annual_vol_pct = 9.3,
+        .max_dd_pct = -10.9,
+        .selected_metric = 0,
+        .equity_curve = &.{ 100, 102, 105, 104, 108, 111, 109, 114, 118, 117, 122, 126, 129 },
     });
 }

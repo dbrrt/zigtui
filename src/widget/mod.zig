@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const sharpe_tile = @import("sharpe_tile.zig");
+const greeks_matrix = @import("greeks_matrix.zig");
+const trade_tape = @import("trade_tape.zig");
+const position_table = @import("position_table.zig");
 const portfolio_weights = @import("portfolio_weights.zig");
 const option_chain = @import("option_chain.zig");
 const goal_funnel = @import("goal_funnel.zig");
@@ -1119,6 +1123,14 @@ pub const charts = struct {
     pub const PortfolioWeights = portfolio_weights.PortfolioWeights;
     pub const WeightHolding = portfolio_weights.WeightHolding;
     pub const RebalanceAction = portfolio_weights.RebalanceAction;
+    pub const PositionTable = position_table.PositionTable;
+    pub const PositionRow = position_table.PositionRow;
+    pub const TradeTape = trade_tape.TradeTape;
+    pub const TapePrint = trade_tape.TapePrint;
+    pub const TradeSide = trade_tape.TradeSide;
+    pub const GreeksMatrix = greeks_matrix.GreeksMatrix;
+    pub const GreekExposure = greeks_matrix.GreekExposure;
+    pub const SharpeTile = sharpe_tile.SharpeTile;
 };
 
 pub const sys = struct {
@@ -1543,4 +1555,8 @@ test {
     _ = goal_funnel;
     _ = option_chain;
     _ = portfolio_weights;
+    _ = position_table;
+    _ = trade_tape;
+    _ = greeks_matrix;
+    _ = sharpe_tile;
 }

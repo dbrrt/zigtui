@@ -196,3 +196,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`PayoffDiagram`](reference/payoff_diagram.md) | [`DrawdownChart`](reference/drawdown_chart.md) | [`CorrelationGrid`](reference/correlation_grid.md) | [`RiskHeatmap`](reference/risk_heatmap.md) |
 | ![AbTestCard](screenshots/ab_test_card.png) | ![GoalFunnel](screenshots/goal_funnel.png) | ![OptionChain](screenshots/option_chain.png) | ![PortfolioWeights](screenshots/portfolio_weights.png) |
 | [`AbTestCard`](reference/ab_test_card.md) | [`GoalFunnel`](reference/goal_funnel.md) | [`OptionChain`](reference/option_chain.md) | [`PortfolioWeights`](reference/portfolio_weights.md) |
+| ![PositionTable](screenshots/position_table.png) | ![TradeTape](screenshots/trade_tape.png) | ![GreeksMatrix](screenshots/greeks_matrix.png) | ![SharpeTile](screenshots/sharpe_tile.png) |
+| [`PositionTable`](reference/position_table.md) | [`TradeTape`](reference/trade_tape.md) | [`GreeksMatrix`](reference/greeks_matrix.md) | [`SharpeTile`](reference/sharpe_tile.md) |
