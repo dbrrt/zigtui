@@ -62,6 +62,10 @@ pub const categories = [_]Category{
         "StructuredOutput",
         "DatasetViewer",
         "EmbeddingPlot",
+        "SystemPromptCard",
+        "ContextWindowMap",
+        "CacheHitMeter",
+        "LogprobView",
     } },
     .{ .name = "Code editing", .widgets = &.{
         "CodeEditor",

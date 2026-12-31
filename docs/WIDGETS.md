@@ -202,3 +202,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`TaxLotList`](reference/tax_lot_list.md) | [`CashflowLadder`](reference/cashflow_ladder.md) | [`FxCrossMatrix`](reference/fx_cross_matrix.md) | [`CandleScanner`](reference/candle_scanner.md) |
 | ![PromptDiff](screenshots/prompt_diff.png) | ![StructuredOutput](screenshots/structured_output.png) | ![DatasetViewer](screenshots/dataset_viewer.png) | ![EmbeddingPlot](screenshots/embedding_plot.png) |
 | [`PromptDiff`](reference/prompt_diff.md) | [`StructuredOutput`](reference/structured_output.md) | [`DatasetViewer`](reference/dataset_viewer.md) | [`EmbeddingPlot`](reference/embedding_plot.md) |
+| ![SystemPromptCard](screenshots/system_prompt_card.png) | ![ContextWindowMap](screenshots/context_window_map.png) | ![CacheHitMeter](screenshots/cache_hit_meter.png) | ![LogprobView](screenshots/logprob_view.png) |
+| [`SystemPromptCard`](reference/system_prompt_card.md) | [`ContextWindowMap`](reference/context_window_map.md) | [`CacheHitMeter`](reference/cache_hit_meter.md) | [`LogprobView`](reference/logprob_view.md) |

@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const logprob_view = @import("logprob_view.zig");
+const cache_hit_meter = @import("cache_hit_meter.zig");
+const context_window_map = @import("context_window_map.zig");
+const system_prompt_card = @import("system_prompt_card.zig");
 const embedding_plot = @import("embedding_plot.zig");
 const dataset_viewer = @import("dataset_viewer.zig");
 const structured_output = @import("structured_output.zig");
@@ -710,6 +714,14 @@ pub const ai = struct {
     pub const DatasetRow = dataset_viewer.DatasetRow;
     pub const EmbeddingPlot = embedding_plot.EmbeddingPlot;
     pub const EmbeddingPoint = embedding_plot.EmbeddingPoint;
+    pub const SystemPromptCard = system_prompt_card.SystemPromptCard;
+    pub const ContextWindowMap = context_window_map.ContextWindowMap;
+    pub const ContextSegment = context_window_map.ContextSegment;
+    pub const ContextSegmentKind = context_window_map.ContextSegmentKind;
+    pub const CacheHitMeter = cache_hit_meter.CacheHitMeter;
+    pub const LogprobView = logprob_view.LogprobView;
+    pub const TokenLogprob = logprob_view.TokenLogprob;
+    pub const TokenCandidate = logprob_view.TokenCandidate;
 };
 
 pub const code = struct {
@@ -1593,4 +1605,8 @@ test {
     _ = structured_output;
     _ = dataset_viewer;
     _ = embedding_plot;
+    _ = system_prompt_card;
+    _ = context_window_map;
+    _ = cache_hit_meter;
+    _ = logprob_view;
 }

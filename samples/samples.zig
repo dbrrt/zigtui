@@ -434,6 +434,10 @@ pub const all: []const Sample = &.{
     .{ .name = "StructuredOutput", .size = .{ .width = 50, .height = 6 }, .draw = drawStructuredOutput },
     .{ .name = "DatasetViewer", .size = .{ .width = 50, .height = 6 }, .draw = drawDatasetViewer },
     .{ .name = "EmbeddingPlot", .size = .{ .width = 48, .height = 7 }, .draw = drawEmbeddingPlot },
+    .{ .name = "SystemPromptCard", .size = .{ .width = 50, .height = 6 }, .draw = drawSystemPromptCard },
+    .{ .name = "ContextWindowMap", .size = .{ .width = 48, .height = 7 }, .draw = drawContextWindowMap },
+    .{ .name = "CacheHitMeter", .size = .{ .width = 48, .height = 6 }, .draw = drawCacheHitMeter },
+    .{ .name = "LogprobView", .size = .{ .width = 48, .height = 6 }, .draw = drawLogprobView },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -5519,6 +5523,71 @@ fn drawEmbeddingPlot(s: *Stage) !void {
             .{ .label = "Ramen", .x = -0.52, .y = 0.36, .cluster = 1 },
             .{ .label = "Pho", .x = -0.66, .y = 0.22, .cluster = 1 },
             .{ .label = "Sorbet", .x = -0.35, .y = -0.74, .cluster = 2 },
+        },
+    });
+}
+
+fn drawSystemPromptCard(s: *Stage) !void {
+    try s.widget(zui.ai.SystemPromptCard{
+        .title = "Executive Pastry System",
+        .role_tags = &.{ "chef", "metric", "allergens" },
+        .token_count = 412,
+        .hash = "9f3b41c",
+        .locked = true,
+        .selected = 0,
+        .lines = &.{
+            "You are an executive pastry chef and food scientist.",
+            "Give all weights in grams and temperatures in Celsius.",
+            "Always flag gluten, dairy, egg, and tree-nut allergens.",
+        },
+    });
+}
+
+fn drawContextWindowMap(s: *Stage) !void {
+    try s.widget(zui.ai.ContextWindowMap{
+        .title = "Context Window",
+        .capacity_tokens = 128_000,
+        .selected = 2,
+        .segments = &.{
+            .{ .kind = .system, .label = "System Prompt", .tokens = 8_400 },
+            .{ .kind = .memory, .label = "Diner Memory", .tokens = 12_600 },
+            .{ .kind = .rag, .label = "Cookbook RAG", .tokens = 38_000 },
+            .{ .kind = .tools, .label = "Pantry Tools", .tokens = 9_200 },
+            .{ .kind = .history, .label = "Turn History", .tokens = 24_800 },
+        },
+    });
+}
+
+fn drawCacheHitMeter(s: *Stage) !void {
+    try s.widget(zui.ai.CacheHitMeter{
+        .title = "Prompt Prefix Cache",
+        .cached_tokens = 34_200,
+        .write_tokens = 4_800,
+        .uncached_tokens = 5_000,
+        .ttl_seconds = 300,
+        .saved_usd = 0.68,
+        .selected_tier = 0,
+    });
+}
+
+fn drawLogprobView(s: *Stage) !void {
+    try s.widget(zui.ai.LogprobView{
+        .title = "Token Confidence",
+        .selected = 2,
+        .tokens = &.{
+            .{ .token = "Poach ", .logprob = -0.04 },
+            .{ .token = "at ", .logprob = -0.02 },
+            .{
+                .token = "82C",
+                .logprob = -0.52,
+                .alternatives = &.{
+                    .{ .token = "82C", .logprob = -0.52 },
+                    .{ .token = "85C", .logprob = -1.24 },
+                    .{ .token = "78C", .logprob = -2.15 },
+                },
+            },
+            .{ .token = " for ", .logprob = -0.05 },
+            .{ .token = "14m.", .logprob = -0.34 },
         },
     });
 }
