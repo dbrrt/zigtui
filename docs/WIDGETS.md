@@ -250,3 +250,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`PeekView`](reference/peek_view.md) | [`OutputPanel`](reference/output_panel.md) | [`DebugToolbar`](reference/debug_toolbar.md) | [`ExtensionList`](reference/extension_list.md) |
 | ![FeatureFlagMatrix](screenshots/feature_flag_matrix.png) | ![ToolchainPicker](screenshots/toolchain_picker.png) | ![CrossTargetGrid](screenshots/cross_target_grid.png) | ![FfiBindingsView](screenshots/ffi_bindings_view.png) |
 | [`FeatureFlagMatrix`](reference/feature_flag_matrix.md) | [`ToolchainPicker`](reference/toolchain_picker.md) | [`CrossTargetGrid`](reference/cross_target_grid.md) | [`FfiBindingsView`](reference/ffi_bindings_view.md) |
+| ![VendorAuditList](screenshots/vendor_audit_list.png) | ![AffectedTargets](screenshots/affected_targets.png) | ![ConflictQueue](screenshots/conflict_queue.png) | ![HunkNavigator](screenshots/hunk_navigator.png) |
+| [`VendorAuditList`](reference/vendor_audit_list.md) | [`AffectedTargets`](reference/affected_targets.md) | [`ConflictQueue`](reference/conflict_queue.md) | [`HunkNavigator`](reference/hunk_navigator.md) |

@@ -181,6 +181,8 @@ pub const categories = [_]Category{
         "ToolchainPicker",
         "CrossTargetGrid",
         "FfiBindingsView",
+        "VendorAuditList",
+        "AffectedTargets",
     } },
     .{ .name = "Git and review", .widgets = &.{
         "StagingView",
@@ -201,6 +203,8 @@ pub const categories = [_]Category{
         "PullRequestList",
         "CherryPickQueue",
         "CodeOwnersView",
+        "ConflictQueue",
+        "HunkNavigator",
     } },
     .{ .name = "Build, test and debug", .widgets = &.{
         "TestExplorer",

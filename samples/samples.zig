@@ -530,6 +530,10 @@ pub const all: []const Sample = &.{
     .{ .name = "ToolchainPicker", .size = .{ .width = 56, .height = 5 }, .draw = drawToolchainPicker },
     .{ .name = "CrossTargetGrid", .size = .{ .width = 56, .height = 5 }, .draw = drawCrossTargetGrid },
     .{ .name = "FfiBindingsView", .size = .{ .width = 56, .height = 5 }, .draw = drawFfiBindingsView },
+    .{ .name = "VendorAuditList", .size = .{ .width = 56, .height = 5 }, .draw = drawVendorAuditList },
+    .{ .name = "AffectedTargets", .size = .{ .width = 56, .height = 5 }, .draw = drawAffectedTargets },
+    .{ .name = "ConflictQueue", .size = .{ .width = 56, .height = 5 }, .draw = drawConflictQueue },
+    .{ .name = "HunkNavigator", .size = .{ .width = 56, .height = 6 }, .draw = drawHunkNavigator },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -6976,6 +6980,59 @@ fn drawFfiBindingsView(s: *Stage) !void {
             .{ .c_decl = "pump_bar", .host_sig = "fn(f32) c_int", .abi = "sysv", .status = .mismatch },
             .{ .c_decl = "shot_cfg", .host_sig = "extern struct ShotCfg", .abi = "C", .size_bytes = 16, .status = .verified },
             .{ .c_decl = "steam_cb", .host_sig = "?*const fn() void", .abi = "C", .size_bytes = 8, .status = .unchecked },
+        },
+    });
+}
+
+fn drawVendorAuditList(s: *Stage) !void {
+    try s.widget(zui.code.VendorAuditList{
+        .title = "Vendored Directories",
+        .dirs = &.{
+            .{ .dir = "vendor/sqlite", .upstream = "sqlite.org/src", .pinned_rev = "3.46.1", .local_patches = 0, .behind_commits = 0 },
+            .{ .dir = "vendor/stb", .upstream = "nothings/stb", .pinned_rev = "af1a5bc", .local_patches = 2, .behind_commits = 14 },
+            .{ .dir = "vendor/zstd", .upstream = "facebook/zstd", .pinned_rev = "v1.5.6", .local_patches = 1, .behind_commits = 0 },
+            .{ .dir = "vendor/bearssl", .upstream = "bearssl.org", .pinned_rev = "79c060e", .local_patches = 0, .behind_commits = 3 },
+        },
+    });
+}
+
+fn drawAffectedTargets(s: *Stage) !void {
+    try s.widget(zui.code.AffectedTargets{
+        .title = "Affected Targets",
+        .targets = &.{
+            .{ .name = "pantry-core", .kind = .library, .depth = 0, .direct = true, .reason_file = "stock.zig" },
+            .{ .name = "bistro-cli", .kind = .binary, .depth = 1, .direct = false, .reason_file = "pantry-core" },
+            .{ .name = "menu-sync", .kind = .binary, .depth = 1, .direct = false, .reason_file = "pantry-core" },
+            .{ .name = "stock-tests", .kind = .test_suite, .depth = 1, .direct = true, .reason_file = "stock.zig" },
+        },
+    });
+}
+
+fn drawConflictQueue(s: *Stage) !void {
+    try s.widget(zui.git.ConflictQueue{
+        .title = "Merge Conflicts",
+        .files = &.{
+            .{ .path = "src/hollandaise.zig", .kind = .both_modified, .resolved_hunks = 1, .total_hunks = 3 },
+            .{ .path = "src/saffron_glaze.zig", .kind = .both_added, .resolved_hunks = 0, .total_hunks = 2 },
+            .{ .path = "src/old_gravy.zig", .kind = .deleted_by_us, .resolved_hunks = 1, .total_hunks = 1, .resolved = true },
+            .{ .path = "recipes/tasting.toml", .kind = .both_modified, .resolved_hunks = 2, .total_hunks = 2, .resolved = true },
+        },
+    });
+}
+
+fn drawHunkNavigator(s: *Stage) !void {
+    try s.widget(zui.git.HunkNavigator{
+        .file_path = "emulsion.zig",
+        .hunk_index = 1,
+        .total_hunks = 4,
+        .header_range = "@@ -42,5 +42,6 @@",
+        .context_lines = 3,
+        .lines = &.{
+            .{ .kind = .context, .text = "pub fn whiskSauce(yolk_g: f32) f32 {" },
+            .{ .kind = .removed, .text = "    const max_c: f32 = 72.0;" },
+            .{ .kind = .added, .text = "    const max_c: f32 = 65.5;" },
+            .{ .kind = .added, .text = "    const min_c: f32 = 58.0;" },
+            .{ .kind = .context, .text = "    return yolk_g * (max_c / 60.0);" },
         },
     });
 }

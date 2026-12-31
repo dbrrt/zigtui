@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const hunk_navigator = @import("hunk_navigator.zig");
+const conflict_queue = @import("conflict_queue.zig");
+const affected_targets = @import("affected_targets.zig");
+const vendor_audit_list = @import("vendor_audit_list.zig");
 const ffi_bindings_view = @import("ffi_bindings_view.zig");
 const cross_target_grid = @import("cross_target_grid.zig");
 const toolchain_picker = @import("toolchain_picker.zig");
@@ -1102,6 +1106,11 @@ pub const code = struct {
     pub const FfiBindingsView = ffi_bindings_view.FfiBindingsView;
     pub const FfiSymbolBinding = ffi_bindings_view.FfiSymbolBinding;
     pub const FfiAbiStatus = ffi_bindings_view.FfiAbiStatus;
+    pub const VendorAuditList = vendor_audit_list.VendorAuditList;
+    pub const VendoredDir = vendor_audit_list.VendoredDir;
+    pub const AffectedTargets = affected_targets.AffectedTargets;
+    pub const AffectedTargetNode = affected_targets.AffectedTargetNode;
+    pub const AffectedTargetKind = affected_targets.AffectedTargetKind;
 };
 
 pub const git = struct {
@@ -1150,6 +1159,14 @@ pub const git = struct {
     pub const ReviewerVerdict = pull_request_card.ReviewerVerdict;
     pub const PrReviewer = pull_request_card.PrReviewer;
     pub const PrCardAction = pull_request_card.PrCardAction;
+    pub const ConflictQueue = conflict_queue.ConflictQueue;
+    pub const ConflictFileEntry = conflict_queue.ConflictFileEntry;
+    pub const ConflictKind = conflict_queue.ConflictKind;
+    pub const HunkNavigator = hunk_navigator.HunkNavigator;
+    pub const HunkDiffLine = hunk_navigator.HunkDiffLine;
+    pub const HunkLineKind = hunk_navigator.HunkLineKind;
+    pub const HunkDecision = hunk_navigator.HunkDecision;
+    pub const HunkActionRequest = hunk_navigator.HunkActionRequest;
 };
 
 pub const dev = struct {
@@ -2033,4 +2050,8 @@ test {
     _ = toolchain_picker;
     _ = cross_target_grid;
     _ = ffi_bindings_view;
+    _ = vendor_audit_list;
+    _ = affected_targets;
+    _ = conflict_queue;
+    _ = hunk_navigator;
 }
