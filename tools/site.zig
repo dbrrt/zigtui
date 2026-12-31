@@ -142,6 +142,10 @@ pub const categories = [_]Category{
         "JumpStack",
         "UndoTree",
         "MultiCursorBar",
+        "FoldMap",
+        "IndentGuides",
+        "HoverCard",
+        "CodeLensBar",
     } },
     .{ .name = "Git and review", .widgets = &.{
         "StagingView",

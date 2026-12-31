@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const code_lens_bar = @import("code_lens_bar.zig");
+const hover_card = @import("hover_card.zig");
+const indent_guides = @import("indent_guides.zig");
+const fold_map = @import("fold_map.zig");
 const multi_cursor_bar = @import("multi_cursor_bar.zig");
 const undo_tree = @import("undo_tree.zig");
 const jump_stack = @import("jump_stack.zig");
@@ -946,6 +950,15 @@ pub const code = struct {
     pub const UndoNode = undo_tree.UndoNode;
     pub const MultiCursorBar = multi_cursor_bar.MultiCursorBar;
     pub const CursorAlignMode = multi_cursor_bar.CursorAlignMode;
+    pub const FoldMap = fold_map.FoldMap;
+    pub const FoldRegion = fold_map.FoldRegion;
+    pub const IndentGuides = indent_guides.IndentGuides;
+    pub const IndentLine = indent_guides.IndentLine;
+    pub const IndentKind = indent_guides.IndentKind;
+    pub const HoverCard = hover_card.HoverCard;
+    pub const CodeLensBar = code_lens_bar.CodeLensBar;
+    pub const CodeLensItem = code_lens_bar.CodeLensItem;
+    pub const CodeLensKind = code_lens_bar.CodeLensKind;
 };
 
 pub const git = struct {
@@ -1834,4 +1847,8 @@ test {
     _ = jump_stack;
     _ = undo_tree;
     _ = multi_cursor_bar;
+    _ = fold_map;
+    _ = indent_guides;
+    _ = hover_card;
+    _ = code_lens_bar;
 }

@@ -230,3 +230,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`InferenceQueue`](reference/inference_queue.md) | [`ProviderHealth`](reference/provider_health.md) | [`ModeLine`](reference/mode_line.md) | [`RegisterList`](reference/register_list.md) |
 | ![MarkList](screenshots/mark_list.png) | ![JumpStack](screenshots/jump_stack.png) | ![UndoTree](screenshots/undo_tree.png) | ![MultiCursorBar](screenshots/multi_cursor_bar.png) |
 | [`MarkList`](reference/mark_list.md) | [`JumpStack`](reference/jump_stack.md) | [`UndoTree`](reference/undo_tree.md) | [`MultiCursorBar`](reference/multi_cursor_bar.md) |
+| ![FoldMap](screenshots/fold_map.png) | ![IndentGuides](screenshots/indent_guides.png) | ![HoverCard](screenshots/hover_card.png) | ![CodeLensBar](screenshots/code_lens_bar.png) |
+| [`FoldMap`](reference/fold_map.md) | [`IndentGuides`](reference/indent_guides.md) | [`HoverCard`](reference/hover_card.md) | [`CodeLensBar`](reference/code_lens_bar.md) |

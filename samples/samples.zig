@@ -490,6 +490,10 @@ pub const all: []const Sample = &.{
     .{ .name = "JumpStack", .size = .{ .width = 56, .height = 5 }, .draw = drawJumpStack },
     .{ .name = "UndoTree", .size = .{ .width = 56, .height = 6 }, .draw = drawUndoTree },
     .{ .name = "MultiCursorBar", .size = .{ .width = 56, .height = 3 }, .draw = drawMultiCursorBar },
+    .{ .name = "FoldMap", .size = .{ .width = 56, .height = 5 }, .draw = drawFoldMap },
+    .{ .name = "IndentGuides", .size = .{ .width = 56, .height = 5 }, .draw = drawIndentGuides },
+    .{ .name = "HoverCard", .size = .{ .width = 56, .height = 6 }, .draw = drawHoverCard },
+    .{ .name = "CodeLensBar", .size = .{ .width = 56, .height = 3 }, .draw = drawCodeLensBar },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -6343,5 +6347,60 @@ fn drawMultiCursorBar(s: *Stage) !void {
         .primary_index = 2,
         .selection_bytes = 144,
         .align_mode = .column,
+    });
+}
+
+fn drawFoldMap(s: *Stage) !void {
+    try s.widget(zui.code.FoldMap{
+        .title = "Fold Regions",
+        .selected = 1,
+        .regions = &.{
+            .{ .label = "pub const Sauce = struct {", .start_line = 10, .end_line = 74, .depth = 0, .folded = false },
+            .{ .label = "pub fn whiskEmulsion(...) {", .start_line = 18, .end_line = 42, .depth = 1, .folded = true },
+            .{ .label = "while (temp_c > 58.0) {", .start_line = 26, .end_line = 37, .depth = 2, .folded = true },
+            .{ .label = "test \"ribbon stage\" {", .start_line = 76, .end_line = 92, .depth = 0, .folded = false },
+        },
+    });
+}
+
+fn drawIndentGuides(s: *Stage) !void {
+    try s.widget(zui.code.IndentGuides{
+        .title = "Indent Scope",
+        .indent_width = 4,
+        .active_depth = 1,
+        .selected = 1,
+        .lines = &.{
+            .{ .line_no = 24, .depth = 0, .code = "pub fn reduceStock(vol_ml: u32) !u32 {" },
+            .{ .line_no = 25, .depth = 1, .code = "if (vol_ml > 500) {" },
+            .{ .line_no = 26, .depth = 2, .mixed = true, .code = "return vol_ml / 2;" },
+            .{ .line_no = 27, .depth = 1, .code = "}" },
+        },
+    });
+}
+
+fn drawHoverCard(s: *Stage) !void {
+    try s.widget(zui.code.HoverCard{
+        .symbol = "whiskEmulsion",
+        .kind_badge = "fn",
+        .signature = "fn (temp_c: f32, butter_ml: u16) !Sauce",
+        .doc_lines = &.{
+            "Emulsifies warm clarified butter into egg yolks.",
+            "Returns `error.BrokenSauce` above 64.5C.",
+        },
+        .type_target = "sauce.Sauce",
+    });
+}
+
+fn drawCodeLensBar(s: *Stage) !void {
+    try s.widget(zui.code.CodeLensBar{
+        .line_no = 42,
+        .declaration = "pub fn whiskEmulsion(temp_c: f32) !Sauce {",
+        .selected = 0,
+        .items = &.{
+            .{ .label = "Run test", .kind = .run_test },
+            .{ .label = "Debug", .kind = .debug },
+            .{ .label = "5 references", .kind = .references },
+            .{ .label = "2 impls", .kind = .implementations },
+        },
     });
 }
