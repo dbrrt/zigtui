@@ -486,6 +486,10 @@ pub const all: []const Sample = &.{
     .{ .name = "ProviderHealth", .size = .{ .width = 56, .height = 5 }, .draw = drawProviderHealth },
     .{ .name = "ModeLine", .size = .{ .width = 56, .height = 3 }, .draw = drawModeLine },
     .{ .name = "RegisterList", .size = .{ .width = 56, .height = 5 }, .draw = drawRegisterList },
+    .{ .name = "MarkList", .size = .{ .width = 56, .height = 5 }, .draw = drawMarkList },
+    .{ .name = "JumpStack", .size = .{ .width = 56, .height = 5 }, .draw = drawJumpStack },
+    .{ .name = "UndoTree", .size = .{ .width = 56, .height = 6 }, .draw = drawUndoTree },
+    .{ .name = "MultiCursorBar", .size = .{ .width = 56, .height = 3 }, .draw = drawMultiCursorBar },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -6290,5 +6294,54 @@ fn drawRegisterList(s: *Stage) !void {
             .{ .slot = "\"+", .kind = .blockwise, .byte_len = 64, .preview = "const ratio: f32 = 0.72;" },
             .{ .slot = "@q", .kind = .macro, .byte_len = 14, .preview = "^f:lciw0.75^[j" },
         },
+    });
+}
+
+fn drawMarkList(s: *Stage) !void {
+    try s.widget(zui.code.MarkList{
+        .title = "File Marks",
+        .selected = 0,
+        .marks = &.{
+            .{ .slot = "a", .scope = .local, .file = "emulsion.zig", .line = 42, .col = 5, .preview = "const ratio: f32 = 0.72;" },
+            .{ .slot = "M", .scope = .global, .file = "menu.zig", .line = 18, .col = 1, .preview = "pub const Course = enum {" },
+            .{ .slot = "S", .scope = .global, .file = "stock.zig", .line = 94, .col = 9, .preview = "try clarify(.veal, 180);" },
+            .{ .slot = "0", .scope = .numbered, .file = "plate.zig", .line = 31, .col = 3, .preview = "try garnish(.chives);" },
+        },
+    });
+}
+
+fn drawJumpStack(s: *Stage) !void {
+    try s.widget(zui.code.JumpStack{
+        .title = "Jump Stack",
+        .current = 2,
+        .selected = 2,
+        .entries = &.{
+            .{ .file = "stock.zig", .line = 14, .col = 5, .snippet = "pub fn mirepoixRatio() Vec3 {" },
+            .{ .file = "sauce.zig", .line = 62, .col = 9, .snippet = "const base = try reduce(stock, 0.5);" },
+            .{ .file = "emulsion.zig", .line = 88, .col = 17, .snippet = "return whisk(base, butter_c);" },
+            .{ .file = "plate.zig", .line = 31, .col = 3, .snippet = "try garnish(.chives);" },
+        },
+    });
+}
+
+fn drawUndoTree(s: *Stage) !void {
+    try s.widget(zui.code.UndoTree{
+        .title = "Undo Tree",
+        .selected = 0,
+        .nodes = &.{
+            .{ .rev = 15, .branch_prefix = "●", .age = "12s", .active = true, .summary = "clamp butter temp to 62C", .diff_line = "+ const max_temp_c: f32 = 62.0;" },
+            .{ .rev = 14, .branch_prefix = "├─○", .age = "2m", .saved = true, .summary = "save Hollandaise ratio", .diff_line = "+ const yolk_ratio: f32 = 0.28;" },
+            .{ .rev = 13, .branch_prefix = "│ └─○", .age = "6m", .summary = "try tarragon reduction", .diff_line = "- const herb = .parsley;" },
+            .{ .rev = 12, .branch_prefix = "○", .age = "14m", .saved = true, .summary = "initial emulsion kernel", .diff_line = "+ pub fn whisk() !Sauce {" },
+        },
+    });
+}
+
+fn drawMultiCursorBar(s: *Stage) !void {
+    try s.widget(zui.code.MultiCursorBar{
+        .cursor_count = 6,
+        .primary_index = 2,
+        .selection_bytes = 144,
+        .align_mode = .column,
     });
 }

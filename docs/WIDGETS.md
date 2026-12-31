@@ -228,3 +228,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`BatchThroughput`](reference/batch_throughput.md) | [`ModelRouterCard`](reference/model_router_card.md) | [`FallbackChain`](reference/fallback_chain.md) | [`CheckpointBrowser`](reference/checkpoint_browser.md) |
 | ![InferenceQueue](screenshots/inference_queue.png) | ![ProviderHealth](screenshots/provider_health.png) | ![ModeLine](screenshots/mode_line.png) | ![RegisterList](screenshots/register_list.png) |
 | [`InferenceQueue`](reference/inference_queue.md) | [`ProviderHealth`](reference/provider_health.md) | [`ModeLine`](reference/mode_line.md) | [`RegisterList`](reference/register_list.md) |
+| ![MarkList](screenshots/mark_list.png) | ![JumpStack](screenshots/jump_stack.png) | ![UndoTree](screenshots/undo_tree.png) | ![MultiCursorBar](screenshots/multi_cursor_bar.png) |
+| [`MarkList`](reference/mark_list.md) | [`JumpStack`](reference/jump_stack.md) | [`UndoTree`](reference/undo_tree.md) | [`MultiCursorBar`](reference/multi_cursor_bar.md) |

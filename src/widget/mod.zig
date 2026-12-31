@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const multi_cursor_bar = @import("multi_cursor_bar.zig");
+const undo_tree = @import("undo_tree.zig");
+const jump_stack = @import("jump_stack.zig");
+const mark_list = @import("mark_list.zig");
 const register_list = @import("register_list.zig");
 const mode_line = @import("mode_line.zig");
 const provider_health = @import("provider_health.zig");
@@ -933,6 +937,15 @@ pub const code = struct {
     pub const RegisterList = register_list.RegisterList;
     pub const RegisterEntry = register_list.RegisterEntry;
     pub const RegisterKind = register_list.RegisterKind;
+    pub const MarkList = mark_list.MarkList;
+    pub const MarkEntry = mark_list.MarkEntry;
+    pub const MarkScope = mark_list.MarkScope;
+    pub const JumpStack = jump_stack.JumpStack;
+    pub const JumpEntry = jump_stack.JumpEntry;
+    pub const UndoTree = undo_tree.UndoTree;
+    pub const UndoNode = undo_tree.UndoNode;
+    pub const MultiCursorBar = multi_cursor_bar.MultiCursorBar;
+    pub const CursorAlignMode = multi_cursor_bar.CursorAlignMode;
 };
 
 pub const git = struct {
@@ -1817,4 +1830,8 @@ test {
     _ = provider_health;
     _ = mode_line;
     _ = register_list;
+    _ = mark_list;
+    _ = jump_stack;
+    _ = undo_tree;
+    _ = multi_cursor_bar;
 }

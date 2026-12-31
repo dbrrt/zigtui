@@ -138,6 +138,10 @@ pub const categories = [_]Category{
         "SymbolBreadcrumb",
         "ModeLine",
         "RegisterList",
+        "MarkList",
+        "JumpStack",
+        "UndoTree",
+        "MultiCursorBar",
     } },
     .{ .name = "Git and review", .widgets = &.{
         "StagingView",
