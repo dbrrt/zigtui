@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const golden_set_browser = @import("golden_set_browser.zig");
+const latency_histogram = @import("latency_histogram.zig");
+const toxicity_meter = @import("toxicity_meter.zig");
+const policy_rule_list = @import("policy_rule_list.zig");
 const jailbreak_monitor = @import("jailbreak_monitor.zig");
 const pii_redaction_view = @import("pii_redaction_view.zig");
 const hallucination_list = @import("hallucination_list.zig");
@@ -828,6 +832,15 @@ pub const ai = struct {
     pub const JailbreakMonitor = jailbreak_monitor.JailbreakMonitor;
     pub const JailbreakProbe = jailbreak_monitor.JailbreakProbe;
     pub const ProbeCategory = jailbreak_monitor.ProbeCategory;
+    pub const PolicyRuleList = policy_rule_list.PolicyRuleList;
+    pub const PolicyRule = policy_rule_list.PolicyRule;
+    pub const PolicyAction = policy_rule_list.PolicyAction;
+    pub const ToxicityMeter = toxicity_meter.ToxicityMeter;
+    pub const ModerationAxis = toxicity_meter.ModerationAxis;
+    pub const LatencyHistogram = latency_histogram.LatencyHistogram;
+    pub const ModelLatencyRow = latency_histogram.ModelLatencyRow;
+    pub const GoldenSetBrowser = golden_set_browser.GoldenSetBrowser;
+    pub const GoldenCase = golden_set_browser.GoldenCase;
 };
 
 pub const code = struct {
@@ -1747,4 +1760,8 @@ test {
     _ = hallucination_list;
     _ = pii_redaction_view;
     _ = jailbreak_monitor;
+    _ = policy_rule_list;
+    _ = toxicity_meter;
+    _ = latency_histogram;
+    _ = golden_set_browser;
 }

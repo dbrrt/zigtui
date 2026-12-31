@@ -98,6 +98,10 @@ pub const categories = [_]Category{
         "HallucinationList",
         "PiiRedactionView",
         "JailbreakMonitor",
+        "PolicyRuleList",
+        "ToxicityMeter",
+        "LatencyHistogram",
+        "GoldenSetBrowser",
     } },
     .{ .name = "Code editing", .widgets = &.{
         "CodeEditor",
