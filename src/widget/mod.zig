@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const blackboard_view = @import("blackboard_view.zig");
+const workflow_dag = @import("workflow_dag.zig");
+const persona_picker = @import("persona_picker.zig");
+const prompt_library = @import("prompt_library.zig");
 const variable_bindings = @import("variable_bindings.zig");
 const temperature_dial = @import("temperature_dial.zig");
 const stop_reason_badge = @import("stop_reason_badge.zig");
@@ -734,6 +738,15 @@ pub const ai = struct {
     pub const VariableBindings = variable_bindings.VariableBindings;
     pub const VariableSlot = variable_bindings.VariableSlot;
     pub const SlotStatus = variable_bindings.SlotStatus;
+    pub const PromptLibrary = prompt_library.PromptLibrary;
+    pub const SavedPrompt = prompt_library.SavedPrompt;
+    pub const PersonaPicker = persona_picker.PersonaPicker;
+    pub const AgentPersona = persona_picker.AgentPersona;
+    pub const WorkflowDag = workflow_dag.WorkflowDag;
+    pub const DagNode = workflow_dag.DagNode;
+    pub const DagNodeState = workflow_dag.DagNodeState;
+    pub const BlackboardView = blackboard_view.BlackboardView;
+    pub const BlackboardEntry = blackboard_view.BlackboardEntry;
 };
 
 pub const code = struct {
@@ -1625,4 +1638,8 @@ test {
     _ = stop_reason_badge;
     _ = temperature_dial;
     _ = variable_bindings;
+    _ = prompt_library;
+    _ = persona_picker;
+    _ = workflow_dag;
+    _ = blackboard_view;
 }

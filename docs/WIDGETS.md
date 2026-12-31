@@ -206,3 +206,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`SystemPromptCard`](reference/system_prompt_card.md) | [`ContextWindowMap`](reference/context_window_map.md) | [`CacheHitMeter`](reference/cache_hit_meter.md) | [`LogprobView`](reference/logprob_view.md) |
 | ![TokenStreamView](screenshots/token_stream_view.png) | ![StopReasonBadge](screenshots/stop_reason_badge.png) | ![TemperatureDial](screenshots/temperature_dial.png) | ![VariableBindings](screenshots/variable_bindings.png) |
 | [`TokenStreamView`](reference/token_stream_view.md) | [`StopReasonBadge`](reference/stop_reason_badge.md) | [`TemperatureDial`](reference/temperature_dial.md) | [`VariableBindings`](reference/variable_bindings.md) |
+| ![PromptLibrary](screenshots/prompt_library.png) | ![PersonaPicker](screenshots/persona_picker.png) | ![WorkflowDag](screenshots/workflow_dag.png) | ![BlackboardView](screenshots/blackboard_view.png) |
+| [`PromptLibrary`](reference/prompt_library.md) | [`PersonaPicker`](reference/persona_picker.md) | [`WorkflowDag`](reference/workflow_dag.md) | [`BlackboardView`](reference/blackboard_view.md) |

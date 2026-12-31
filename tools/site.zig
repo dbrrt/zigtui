@@ -70,6 +70,10 @@ pub const categories = [_]Category{
         "StopReasonBadge",
         "TemperatureDial",
         "VariableBindings",
+        "PromptLibrary",
+        "PersonaPicker",
+        "WorkflowDag",
+        "BlackboardView",
     } },
     .{ .name = "Code editing", .widgets = &.{
         "CodeEditor",

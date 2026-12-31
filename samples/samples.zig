@@ -442,6 +442,10 @@ pub const all: []const Sample = &.{
     .{ .name = "StopReasonBadge", .size = .{ .width = 46, .height = 5 }, .draw = drawStopReasonBadge },
     .{ .name = "TemperatureDial", .size = .{ .width = 46, .height = 6 }, .draw = drawTemperatureDial },
     .{ .name = "VariableBindings", .size = .{ .width = 50, .height = 5 }, .draw = drawVariableBindings },
+    .{ .name = "PromptLibrary", .size = .{ .width = 52, .height = 6 }, .draw = drawPromptLibrary },
+    .{ .name = "PersonaPicker", .size = .{ .width = 50, .height = 6 }, .draw = drawPersonaPicker },
+    .{ .name = "WorkflowDag", .size = .{ .width = 52, .height = 6 }, .draw = drawWorkflowDag },
+    .{ .name = "BlackboardView", .size = .{ .width = 50, .height = 6 }, .draw = drawBlackboardView },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -5643,6 +5647,57 @@ fn drawVariableBindings(s: *Stage) !void {
             .{ .name = "pantry_notes", .value = "\"Saffron, fennel, rouille...\"", .tokens = 512, .max_tokens = 512, .status = .truncated },
             .{ .name = "allergies", .status = .missing },
             .{ .name = "servings", .value = "\"4\"", .tokens = 1, .max_tokens = 8, .status = .bound },
+        },
+    });
+}
+
+fn drawPromptLibrary(s: *Stage) !void {
+    try s.widget(zui.ai.PromptLibrary{
+        .title = "Kitchen Prompts",
+        .selected = 0,
+        .prompts = &.{
+            .{ .category = "cellar", .name = "Wine Pairing", .version = "v4", .variables = &.{ "dish", "cap" }, .preview = "Suggest 2 wines for {{dish}} under {{cap}}.", .tokens = 168 },
+            .{ .category = "prep", .name = "Mise Timeline", .version = "v2", .variables = &.{"covers"}, .preview = "Schedule station prep for {{covers}} dinner covers.", .tokens = 214 },
+            .{ .category = "bakery", .name = "Hydration Calc", .version = "v3", .variables = &.{ "flour_g", "pct" }, .preview = "Compute baker's percentages for {{flour_g}}g at {{pct}}%.", .tokens = 142 },
+        },
+    });
+}
+
+fn drawPersonaPicker(s: *Stage) !void {
+    try s.widget(zui.ai.PersonaPicker{
+        .title = "Agent Personas",
+        .selected = 1,
+        .active = 1,
+        .personas = &.{
+            .{ .avatar = "S", .name = "Sommelier", .model = "sonnet-4", .tool_count = 6, .tone = "Warm, terroir-driven cellar guidance" },
+            .{ .avatar = "P", .name = "Pastry Scientist", .model = "opus-4", .tool_count = 9, .tone = "Exact ratios, hydration, and bake curves" },
+            .{ .avatar = "E", .name = "Expediter", .model = "haiku-4", .tool_count = 4, .tone = "Brisk ticket pacing and station calls" },
+        },
+    });
+}
+
+fn drawWorkflowDag(s: *Stage) !void {
+    try s.widget(zui.ai.WorkflowDag{
+        .title = "Tasting Menu DAG",
+        .selected = 2,
+        .nodes = &.{
+            .{ .id = "n1", .label = "Parse Dietary Brief", .agent = "intake", .latency_ms = 210, .state = .completed },
+            .{ .id = "n2", .label = "Query Seasonal Pantry", .agent = "rag", .depends_on = "n1", .depth = 1, .latency_ms = 340, .state = .branched },
+            .{ .id = "n3", .label = "Price Wine Flight", .agent = "somm", .depends_on = "n2", .depth = 2, .attempts = 2, .latency_ms = 620, .state = .retried },
+            .{ .id = "n4", .label = "Compose Menu Card", .agent = "chef", .depends_on = "n3", .depth = 2, .state = .active },
+        },
+    });
+}
+
+fn drawBlackboardView(s: *Stage) !void {
+    try s.widget(zui.ai.BlackboardView{
+        .title = "Service Blackboard",
+        .selected = 1,
+        .entries = &.{
+            .{ .key = "covers", .value = "48", .writer = "host", .revision = 3 },
+            .{ .key = "allergen_alert", .value = "Table 6: shellfish", .writer = "intake", .revision = 2, .fresh = true },
+            .{ .key = "catch_of_day", .value = "Turbot 6.4kg", .writer = "pantry", .revision = 5, .fresh = true },
+            .{ .key = "pairing_flight", .value = "Chablis / Barolo", .writer = "somm", .revision = 4 },
         },
     });
 }
