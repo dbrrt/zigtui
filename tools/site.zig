@@ -318,6 +318,10 @@ pub const categories = [_]Category{
         "BackupStatus",
         "CostBreakdown",
         "RegionMap",
+        "NodeAllocatable",
+        "WorkloadTree",
+        "PvcVolumeList",
+        "HpaScalerCard",
     } },
     .{ .name = "Databases", .widgets = &.{
         "ExplainPlan",

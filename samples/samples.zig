@@ -602,6 +602,10 @@ pub const all: []const Sample = &.{
     .{ .name = "TestShardMatrix", .size = .{ .width = 56, .height = 5 }, .draw = drawTestShardMatrix },
     .{ .name = "FixtureInspector", .size = .{ .width = 56, .height = 5 }, .draw = drawFixtureInspector },
     .{ .name = "ReproCommandCard", .size = .{ .width = 56, .height = 5 }, .draw = drawReproCommandCard },
+    .{ .name = "NodeAllocatable", .size = .{ .width = 56, .height = 5 }, .draw = drawNodeAllocatable },
+    .{ .name = "WorkloadTree", .size = .{ .width = 56, .height = 6 }, .draw = drawWorkloadTree },
+    .{ .name = "PvcVolumeList", .size = .{ .width = 56, .height = 5 }, .draw = drawPvcVolumeList },
+    .{ .name = "HpaScalerCard", .size = .{ .width = 56, .height = 5 }, .draw = drawHpaScalerCard },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -7985,6 +7989,61 @@ fn drawReproCommandCard(s: *Stage) !void {
         .env_vars = &.{
             .{ .key = "BISTRO_OVEN", .value = "strict" },
             .{ .key = "TZ", .value = "UTC" },
+        },
+    });
+}
+
+fn drawNodeAllocatable(s: *Stage) !void {
+    try s.widget(zui.ops.NodeAllocatable{
+        .cluster_title = "Nodes: bistro-eu-1",
+        .nodes = &.{
+            .{ .node_name = "oven-n01", .allocatable_mcpu = 8000, .requested_mcpu = 6800, .used_mcpu = 4400, .schedule = .schedulable },
+            .{ .node_name = "grill-n02", .allocatable_mcpu = 8000, .requested_mcpu = 7200, .used_mcpu = 5900, .schedule = .schedulable },
+            .{ .node_name = "prep-n03", .allocatable_mcpu = 8000, .requested_mcpu = 5600, .used_mcpu = 2200, .taint_tag = "gpu", .schedule = .tainted },
+            .{ .node_name = "cold-n04", .allocatable_mcpu = 8000, .requested_mcpu = 1600, .used_mcpu = 800, .schedule = .cordoned },
+        },
+    });
+}
+
+fn drawWorkloadTree(s: *Stage) !void {
+    try s.widget(zui.ops.WorkloadTree{
+        .cluster_name = "Workloads: kitchen-prod",
+        .items = &.{
+            .{ .name = "bistro-orders", .kind = .namespace, .ready_count = 5, .desired_count = 6 },
+            .{ .name = "ticket-router", .kind = .deployment, .ready_count = 3, .desired_count = 3, .restarts = 0 },
+            .{ .name = "ticket-7d4b", .kind = .replicaset, .ready_count = 3, .desired_count = 3, .restarts = 0 },
+            .{ .name = "ticket-7d4b-p1", .kind = .pod, .ready_count = 2, .desired_count = 2, .restarts = 1 },
+            .{ .name = "oven-bridge", .kind = .container, .ready_count = 0, .desired_count = 1, .restarts = 4 },
+        },
+    });
+}
+
+fn drawPvcVolumeList(s: *Stage) !void {
+    try s.widget(zui.ops.PvcVolumeList{
+        .namespace_title = "PVCs: pantry-storage",
+        .warn_used_pct = 80,
+        .claims = &.{
+            .{ .claim_name = "pg-recipes-0", .storage_class = "io2", .access_mode = .rwo, .bound_pv = "pv-91a", .used_pct = 86, .snapshot_age = "12m" },
+            .{ .claim_name = "menu-photos", .storage_class = "efs", .access_mode = .rwx, .bound_pv = "pv-44c", .used_pct = 54, .snapshot_age = "2h" },
+            .{ .claim_name = "pos-audit", .storage_class = "gp3", .access_mode = .rox, .bound_pv = "pv-70f", .used_pct = 31, .snapshot_age = "6h" },
+            .{ .claim_name = "cold-backup", .storage_class = "gp3", .access_mode = .rwo, .bound_pv = "", .used_pct = 0, .snapshot_age = "-" },
+        },
+    });
+}
+
+fn drawHpaScalerCard(s: *Stage) !void {
+    try s.widget(zui.ops.HpaScalerCard{
+        .workload_title = "HPA: dinner-rush-api",
+        .min_replicas = 2,
+        .current_replicas = 5,
+        .target_replicas = 9,
+        .max_replicas = 12,
+        .cooldown_secs = 45,
+        .mode = .scaling_up,
+        .triggers = &.{
+            .{ .metric_name = "cpu_util", .current_val = 84, .target_val = 65, .unit = "%" },
+            .{ .metric_name = "orders_rps", .current_val = 460, .target_val = 320, .unit = "/s" },
+            .{ .metric_name = "queue_ms", .current_val = 95, .target_val = 120, .unit = "ms" },
         },
     });
 }

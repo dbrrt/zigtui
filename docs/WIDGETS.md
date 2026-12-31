@@ -286,3 +286,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`CompilerTimings`](reference/compiler_timings.md) | [`FlakyTestTable`](reference/flaky_test_table.md) | [`SnapshotReview`](reference/snapshot_review.md) | [`MutationScoreCard`](reference/mutation_score_card.md) |
 | ![CoverageDiffView](screenshots/coverage_diff_view.png) | ![TestShardMatrix](screenshots/test_shard_matrix.png) | ![FixtureInspector](screenshots/fixture_inspector.png) | ![ReproCommandCard](screenshots/repro_command_card.png) |
 | [`CoverageDiffView`](reference/coverage_diff_view.md) | [`TestShardMatrix`](reference/test_shard_matrix.md) | [`FixtureInspector`](reference/fixture_inspector.md) | [`ReproCommandCard`](reference/repro_command_card.md) |
+| ![NodeAllocatable](screenshots/node_allocatable.png) | ![WorkloadTree](screenshots/workload_tree.png) | ![PvcVolumeList](screenshots/pvc_volume_list.png) | ![HpaScalerCard](screenshots/hpa_scaler_card.png) |
+| [`NodeAllocatable`](reference/node_allocatable.md) | [`WorkloadTree`](reference/workload_tree.md) | [`PvcVolumeList`](reference/pvc_volume_list.md) | [`HpaScalerCard`](reference/hpa_scaler_card.md) |

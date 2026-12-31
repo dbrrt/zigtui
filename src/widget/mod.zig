@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const hpa_scaler_card = @import("hpa_scaler_card.zig");
+const pvc_volume_list = @import("pvc_volume_list.zig");
+const workload_tree = @import("workload_tree.zig");
+const node_allocatable = @import("node_allocatable.zig");
 const repro_command_card = @import("repro_command_card.zig");
 const fixture_inspector = @import("fixture_inspector.zig");
 const test_shard_matrix = @import("test_shard_matrix.zig");
@@ -1506,6 +1510,18 @@ pub const ops = struct {
     pub const RegionMap = region_map.RegionMap;
     pub const RegionZone = region_map.RegionZone;
     pub const RegionHealth = region_map.RegionHealth;
+    pub const NodeAllocatable = node_allocatable.NodeAllocatable;
+    pub const ClusterNodeSchedule = node_allocatable.ClusterNodeSchedule;
+    pub const NodeCapacityRow = node_allocatable.NodeCapacityRow;
+    pub const WorkloadTree = workload_tree.WorkloadTree;
+    pub const WorkloadKind = workload_tree.WorkloadKind;
+    pub const WorkloadNodeRow = workload_tree.WorkloadNodeRow;
+    pub const PvcVolumeList = pvc_volume_list.PvcVolumeList;
+    pub const PvcAccessMode = pvc_volume_list.PvcAccessMode;
+    pub const PvcClaimRow = pvc_volume_list.PvcClaimRow;
+    pub const HpaScalerCard = hpa_scaler_card.HpaScalerCard;
+    pub const ScalerMode = hpa_scaler_card.ScalerMode;
+    pub const AutoscalerTrigger = hpa_scaler_card.AutoscalerTrigger;
 };
 
 pub const db = struct {
@@ -2367,4 +2383,8 @@ test {
     _ = test_shard_matrix;
     _ = fixture_inspector;
     _ = repro_command_card;
+    _ = node_allocatable;
+    _ = workload_tree;
+    _ = pvc_volume_list;
+    _ = hpa_scaler_card;
 }
