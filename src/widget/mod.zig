@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const cdn_cache_card = @import("cdn_cache_card.zig");
+const quic_streams_view = @import("quic_streams_view.zig");
+const multicast_groups = @import("multicast_groups.zig");
+const qos_queues = @import("qos_queues.zig");
 const wifi_scanner = @import("wifi_scanner.zig");
 const dhcp_leases = @import("dhcp_leases.zig");
 const subnet_map = @import("subnet_map.zig");
@@ -1918,6 +1922,17 @@ pub const net = struct {
     pub const WifiScanner = wifi_scanner.WifiScanner;
     pub const WifiBandKind = wifi_scanner.WifiBandKind;
     pub const WifiApScanRow = wifi_scanner.WifiApScanRow;
+    pub const QosQueues = qos_queues.QosQueues;
+    pub const QdiscSchedulerKind = qos_queues.QdiscSchedulerKind;
+    pub const QosClassRow = qos_queues.QosClassRow;
+    pub const MulticastGroups = multicast_groups.MulticastGroups;
+    pub const McastProtocolKind = multicast_groups.McastProtocolKind;
+    pub const MulticastGroupRow = multicast_groups.MulticastGroupRow;
+    pub const QuicStreamsView = quic_streams_view.QuicStreamsView;
+    pub const QuicStreamDir = quic_streams_view.QuicStreamDir;
+    pub const QuicStreamRow = quic_streams_view.QuicStreamRow;
+    pub const CdnCacheCard = cdn_cache_card.CdnCacheCard;
+    pub const CdnPopRow = cdn_cache_card.CdnPopRow;
 };
 
 pub const charts = struct {
@@ -2782,4 +2797,8 @@ test {
     _ = subnet_map;
     _ = dhcp_leases;
     _ = wifi_scanner;
+    _ = qos_queues;
+    _ = multicast_groups;
+    _ = quic_streams_view;
+    _ = cdn_cache_card;
 }

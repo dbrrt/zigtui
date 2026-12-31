@@ -446,6 +446,10 @@ pub const categories = [_]Category{
         "SubnetMap",
         "DhcpLeases",
         "WifiScanner",
+        "QosQueues",
+        "MulticastGroups",
+        "QuicStreamsView",
+        "CdnCacheCard",
     } },
     .{ .name = "System", .widgets = &.{
         "ProcessList",

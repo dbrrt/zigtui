@@ -330,3 +330,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`RoutingTable`](reference/routing_table.md) | [`BgpPeersList`](reference/bgp_peers_list.md) | [`WireguardPeers`](reference/wireguard_peers.md) | [`ArpNeighborTable`](reference/arp_neighbor_table.md) |
 | ![VlanTrunkMap](screenshots/vlan_trunk_map.png) | ![SubnetMap](screenshots/subnet_map.png) | ![DhcpLeases](screenshots/dhcp_leases.png) | ![WifiScanner](screenshots/wifi_scanner.png) |
 | [`VlanTrunkMap`](reference/vlan_trunk_map.md) | [`SubnetMap`](reference/subnet_map.md) | [`DhcpLeases`](reference/dhcp_leases.md) | [`WifiScanner`](reference/wifi_scanner.md) |
+| ![QosQueues](screenshots/qos_queues.png) | ![MulticastGroups](screenshots/multicast_groups.png) | ![QuicStreamsView](screenshots/quic_streams_view.png) | ![CdnCacheCard](screenshots/cdn_cache_card.png) |
+| [`QosQueues`](reference/qos_queues.md) | [`MulticastGroups`](reference/multicast_groups.md) | [`QuicStreamsView`](reference/quic_streams_view.md) | [`CdnCacheCard`](reference/cdn_cache_card.md) |

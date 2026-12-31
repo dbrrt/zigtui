@@ -690,6 +690,10 @@ pub const all: []const Sample = &.{
     .{ .name = "SubnetMap", .size = .{ .width = 56, .height = 5 }, .draw = drawSubnetMap },
     .{ .name = "DhcpLeases", .size = .{ .width = 56, .height = 5 }, .draw = drawDhcpLeases },
     .{ .name = "WifiScanner", .size = .{ .width = 56, .height = 5 }, .draw = drawWifiScanner },
+    .{ .name = "QosQueues", .size = .{ .width = 56, .height = 5 }, .draw = drawQosQueues },
+    .{ .name = "MulticastGroups", .size = .{ .width = 56, .height = 5 }, .draw = drawMulticastGroups },
+    .{ .name = "QuicStreamsView", .size = .{ .width = 56, .height = 5 }, .draw = drawQuicStreamsView },
+    .{ .name = "CdnCacheCard", .size = .{ .width = 56, .height = 5 }, .draw = drawCdnCacheCard },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -9127,6 +9131,50 @@ fn drawWifiScanner(s: *Stage) !void {
             .{ .ssid = "Bistro-POS-6E", .band = .band_6g, .channel = 37, .width_mhz = 160, .rssi_dbm = -46, .security_tag = "WPA3" },
             .{ .ssid = "Cellar-Sensors", .band = .band_5g, .channel = 100, .width_mhz = 40, .rssi_dbm = -61, .security_tag = "WPA3" },
             .{ .ssid = "Patio-Guest", .band = .band_2g4, .channel = 6, .width_mhz = 20, .rssi_dbm = -81, .security_tag = "OWE" },
+        },
+    });
+}
+
+fn drawQosQueues(s: *Stage) !void {
+    try s.widget(zui.net.QosQueues{
+        .dev_title = "tc QoS Classes (wan0 HTB)",
+        .classes = &.{
+            .{ .class_handle = "1:1(root)", .qdisc = .htb_class, .rate_ceil_label = "500/500M", .backlog_pkts = 0 },
+            .{ .class_handle = "1:10(pos-rt)", .qdisc = .fq_codel, .rate_ceil_label = "150/400M", .backlog_pkts = 2, .ecn_marks = 5, .depth = 1 },
+            .{ .class_handle = "1:30(backup)", .qdisc = .cake, .rate_ceil_label = "50/200M", .backlog_pkts = 41, .drops = 18, .depth = 1 },
+        },
+    });
+}
+
+fn drawMulticastGroups(s: *Stage) !void {
+    try s.widget(zui.net.MulticastGroups{
+        .title = "IGMP / MLD Multicast Groups",
+        .groups = &.{
+            .{ .group_addr = "239.44.1.10", .source_addr = "10.44.1.5", .iface = "vlan10", .proto = .pim_ssm, .bitrate_kbps = 1_280, .subscribers = 6 },
+            .{ .group_addr = "239.44.2.40", .source_addr = "10.44.2.8", .iface = "vlan20", .proto = .igmp_v3, .bitrate_kbps = 420, .subscribers = 4 },
+            .{ .group_addr = "ff02::fb", .source_addr = "*", .iface = "eth0", .proto = .mld_v2, .bitrate_kbps = 14, .subscribers = 12 },
+        },
+    });
+}
+
+fn drawQuicStreamsView(s: *Stage) !void {
+    try s.widget(zui.net.QuicStreamsView{
+        .conn_title = "HTTP/3 QUIC Streams (BBRv2)",
+        .streams = &.{
+            .{ .stream_id = 0, .path_label = "POST /v1/orders", .direction = .bidi_client, .cwnd_kib = 128, .rtt_ms = 14, .loss_permille = 0, .zero_rtt = true },
+            .{ .stream_id = 3, .path_label = "QPACK encoder", .direction = .control_qpack, .cwnd_kib = 128, .rtt_ms = 14, .loss_permille = 0 },
+            .{ .stream_id = 4, .path_label = "GET /v1/menu/photos", .direction = .bidi_client, .cwnd_kib = 42, .rtt_ms = 68, .loss_permille = 24 },
+        },
+    });
+}
+
+fn drawCdnCacheCard(s: *Stage) !void {
+    try s.widget(zui.net.CdnCacheCard{
+        .zone_title = "CDN Edge: cdn.bistro.paris",
+        .pops = &.{
+            .{ .pop_code = "CDG", .hit_pct = 95, .stale_pct = 3, .miss_pct = 2, .median_ttl_label = "8h", .surrogate_tag = "menu-v4" },
+            .{ .pop_code = "FRA", .hit_pct = 91, .stale_pct = 4, .miss_pct = 5, .median_ttl_label = "6h", .surrogate_tag = "menu-v4" },
+            .{ .pop_code = "NRT", .hit_pct = 71, .stale_pct = 9, .miss_pct = 20, .median_ttl_label = "2h", .surrogate_tag = "wine-v2" },
         },
     });
 }
