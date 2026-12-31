@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const exception_card = @import("exception_card.zig");
+const source_asm_split = @import("source_asm_split.zig");
+const watchpoint_list = @import("watchpoint_list.zig");
+const stack_layout_view = @import("stack_layout_view.zig");
 const fpu_state_card = @import("fpu_state_card.zig");
 const simd_registers = @import("simd_registers.zig");
 const signal_table = @import("signal_table.zig");
@@ -1330,6 +1334,16 @@ pub const dev = struct {
     pub const FpuStateCard = fpu_state_card.FpuStateCard;
     pub const FpRoundingMode = fpu_state_card.FpRoundingMode;
     pub const FpScalarReg = fpu_state_card.FpScalarReg;
+    pub const StackLayoutView = stack_layout_view.StackLayoutView;
+    pub const StackSlotKind = stack_layout_view.StackSlotKind;
+    pub const StackFrameSlot = stack_layout_view.StackFrameSlot;
+    pub const WatchpointList = watchpoint_list.WatchpointList;
+    pub const WatchAccessMode = watchpoint_list.WatchAccessMode;
+    pub const WatchpointEntry = watchpoint_list.WatchpointEntry;
+    pub const SourceAsmSplit = source_asm_split.SourceAsmSplit;
+    pub const SourceAsmPair = source_asm_split.SourceAsmPair;
+    pub const ExceptionCard = exception_card.ExceptionCard;
+    pub const ExceptionSeverity = exception_card.ExceptionSeverity;
 };
 
 pub const ops = struct {
@@ -2202,4 +2216,8 @@ test {
     _ = signal_table;
     _ = simd_registers;
     _ = fpu_state_card;
+    _ = stack_layout_view;
+    _ = watchpoint_list;
+    _ = source_asm_split;
+    _ = exception_card;
 }

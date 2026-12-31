@@ -268,3 +268,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`MirrorStatus`](reference/mirror_status.md) | [`BundleInspector`](reference/bundle_inspector.md) | [`PackfileStats`](reference/packfile_stats.md) | [`BackportMatrix`](reference/backport_matrix.md) |
 | ![StepTimeline](screenshots/step_timeline.png) | ![SignalTable](screenshots/signal_table.png) | ![SimdRegisters](screenshots/simd_registers.png) | ![FpuStateCard](screenshots/fpu_state_card.png) |
 | [`StepTimeline`](reference/step_timeline.md) | [`SignalTable`](reference/signal_table.md) | [`SimdRegisters`](reference/simd_registers.md) | [`FpuStateCard`](reference/fpu_state_card.md) |
+| ![StackLayoutView](screenshots/stack_layout_view.png) | ![WatchpointList](screenshots/watchpoint_list.png) | ![SourceAsmSplit](screenshots/source_asm_split.png) | ![ExceptionCard](screenshots/exception_card.png) |
+| [`StackLayoutView`](reference/stack_layout_view.md) | [`WatchpointList`](reference/watchpoint_list.md) | [`SourceAsmSplit`](reference/source_asm_split.md) | [`ExceptionCard`](reference/exception_card.md) |

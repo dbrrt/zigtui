@@ -260,6 +260,10 @@ pub const categories = [_]Category{
         "SignalTable",
         "SimdRegisters",
         "FpuStateCard",
+        "StackLayoutView",
+        "WatchpointList",
+        "SourceAsmSplit",
+        "ExceptionCard",
     } },
     .{ .name = "Operations", .widgets = &.{
         "UptimeBar",

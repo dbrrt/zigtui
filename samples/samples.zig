@@ -566,6 +566,10 @@ pub const all: []const Sample = &.{
     .{ .name = "SignalTable", .size = .{ .width = 56, .height = 5 }, .draw = drawSignalTable },
     .{ .name = "SimdRegisters", .size = .{ .width = 56, .height = 5 }, .draw = drawSimdRegisters },
     .{ .name = "FpuStateCard", .size = .{ .width = 56, .height = 6 }, .draw = drawFpuStateCard },
+    .{ .name = "StackLayoutView", .size = .{ .width = 56, .height = 5 }, .draw = drawStackLayoutView },
+    .{ .name = "WatchpointList", .size = .{ .width = 56, .height = 5 }, .draw = drawWatchpointList },
+    .{ .name = "SourceAsmSplit", .size = .{ .width = 56, .height = 5 }, .draw = drawSourceAsmSplit },
+    .{ .name = "ExceptionCard", .size = .{ .width = 56, .height = 3 }, .draw = drawExceptionCard },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -7479,5 +7483,53 @@ fn drawFpuStateCard(s: *Stage) !void {
             .{ .name = "d2", .value = 0.000125, .hex_bits = 0x3f20624dd2f1a9fc, .dirty = true },
             .{ .name = "d3", .value = 180.75, .hex_bits = 0x4066980000000000, .dirty = false },
         },
+    });
+}
+
+fn drawStackLayoutView(s: *Stage) !void {
+    try s.widget(zui.dev.StackLayoutView{
+        .frame_name = "whiskBatch(fp=0x7ffe2480)",
+        .slots = &.{
+            .{ .offset_bp = 8, .size_bytes = 8, .kind = .return_addr, .label = "ret -> serve+0x44", .value_hex = "0x1002b44" },
+            .{ .offset_bp = 0, .size_bytes = 8, .kind = .saved_fp, .label = "saved rbp", .value_hex = "0x7ffe24c0" },
+            .{ .offset_bp = -8, .size_bytes = 8, .kind = .canary, .label = "stack_canary", .value_hex = "0x9f2a81c0" },
+            .{ .offset_bp = -24, .size_bytes = 16, .kind = .local, .label = "emulsion_buf", .value_hex = "62.5C" },
+        },
+    });
+}
+
+fn drawWatchpointList(s: *Stage) !void {
+    try s.widget(zui.dev.WatchpointList{
+        .title = "Hardware Watchpoints",
+        .max_hw_slots = 4,
+        .watchpoints = &.{
+            .{ .hw_slot = 0, .address = 0x1004a20, .byte_len = 8, .byte_mask = 0xff, .access = .write, .symbol = "sauce.temp_c", .hits = 14 },
+            .{ .hw_slot = 1, .address = 0x1004a28, .byte_len = 4, .byte_mask = 0x0f, .access = .read_write, .symbol = "sauce.ph", .hits = 3 },
+            .{ .hw_slot = 2, .address = 0x1008c00, .byte_len = 8, .byte_mask = 0xff, .access = .read, .symbol = "oven.steam_kpa", .hits = 9 },
+            .{ .hw_slot = 3, .address = 0x1009110, .byte_len = 2, .byte_mask = 0x03, .access = .write, .symbol = "timer.skew", .hits = 0, .enabled = false },
+        },
+    });
+}
+
+fn drawSourceAsmSplit(s: *Stage) !void {
+    try s.widget(zui.dev.SourceAsmSplit{
+        .function_name = "sauce.clampTemp",
+        .pairs = &.{
+            .{ .src_line = 40, .source_text = "const lo = @max(t, 58);", .pc_offset = "+00", .asm_text = "fmax s0, s0, s1" },
+            .{ .src_line = 41, .source_text = "const hi = @min(lo, 65);", .pc_offset = "+04", .asm_text = "fmin s0, s0, s2", .is_pc = true },
+            .{ .src_line = 42, .source_text = "sauce.temp = hi;", .pc_offset = "+08", .asm_text = "str  s0, [x0]" },
+            .{ .src_line = 43, .source_text = "return hi;", .pc_offset = "+0c", .asm_text = "ret" },
+        },
+    });
+}
+
+fn drawExceptionCard(s: *Stage) !void {
+    try s.widget(zui.dev.ExceptionCard{
+        .exc_type = "IntegerOverflow",
+        .severity = .panic,
+        .message = "salinity ppm overflowed u16",
+        .location = "src/brine.zig:88:14 (mixBrine)",
+        .unwind_depth = 7,
+        .catch_on_throw = true,
     });
 }
