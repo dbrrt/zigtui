@@ -229,6 +229,10 @@ pub const categories = [_]Category{
         "ProvenanceCard",
         "SecretScanAlerts",
         "HookRunner",
+        "MirrorStatus",
+        "BundleInspector",
+        "PackfileStats",
+        "BackportMatrix",
     } },
     .{ .name = "Build, test and debug", .widgets = &.{
         "TestExplorer",

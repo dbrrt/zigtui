@@ -264,3 +264,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`MilestoneCard`](reference/milestone_card.md) | [`ContributorGrid`](reference/contributor_grid.md) | [`ReleaseAssets`](reference/release_assets.md) | [`SignatureCard`](reference/signature_card.md) |
 | ![SbomBrowser](screenshots/sbom_browser.png) | ![ProvenanceCard](screenshots/provenance_card.png) | ![SecretScanAlerts](screenshots/secret_scan_alerts.png) | ![HookRunner](screenshots/hook_runner.png) |
 | [`SbomBrowser`](reference/sbom_browser.md) | [`ProvenanceCard`](reference/provenance_card.md) | [`SecretScanAlerts`](reference/secret_scan_alerts.md) | [`HookRunner`](reference/hook_runner.md) |
+| ![MirrorStatus](screenshots/mirror_status.png) | ![BundleInspector](screenshots/bundle_inspector.png) | ![PackfileStats](screenshots/packfile_stats.png) | ![BackportMatrix](screenshots/backport_matrix.png) |
+| [`MirrorStatus`](reference/mirror_status.md) | [`BundleInspector`](reference/bundle_inspector.md) | [`PackfileStats`](reference/packfile_stats.md) | [`BackportMatrix`](reference/backport_matrix.md) |

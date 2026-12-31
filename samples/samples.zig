@@ -558,6 +558,10 @@ pub const all: []const Sample = &.{
     .{ .name = "ProvenanceCard", .size = .{ .width = 56, .height = 4 }, .draw = drawProvenanceCard },
     .{ .name = "SecretScanAlerts", .size = .{ .width = 56, .height = 5 }, .draw = drawSecretScanAlerts },
     .{ .name = "HookRunner", .size = .{ .width = 56, .height = 5 }, .draw = drawHookRunner },
+    .{ .name = "MirrorStatus", .size = .{ .width = 56, .height = 5 }, .draw = drawMirrorStatus },
+    .{ .name = "BundleInspector", .size = .{ .width = 56, .height = 5 }, .draw = drawBundleInspector },
+    .{ .name = "PackfileStats", .size = .{ .width = 56, .height = 6 }, .draw = drawPackfileStats },
+    .{ .name = "BackportMatrix", .size = .{ .width = 56, .height = 5 }, .draw = drawBackportMatrix },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -7362,6 +7366,61 @@ fn drawHookRunner(s: *Stage) !void {
             .{ .name = "recipe-lint", .state = .failed, .runtime_ms = 142 },
             .{ .name = "secret-scan", .state = .passed, .runtime_ms = 38 },
             .{ .name = "allergen-audit", .state = .running, .runtime_ms = 95 },
+        },
+    });
+}
+
+fn drawMirrorStatus(s: *Stage) !void {
+    try s.widget(zui.git.MirrorStatus{
+        .title = "Repository Mirrors",
+        .remotes = &.{
+            .{ .name = "origin", .url = "git@bistro.dev:core.git", .role = .upstream, .sync_age_mins = 2 },
+            .{ .name = "paris-ro", .url = "git@eu.bistro.dev:core", .role = .downstream, .sync_age_mins = 8, .behind = 2 },
+            .{ .name = "tokyo-ro", .url = "git@ap.bistro.dev:core", .role = .downstream, .sync_age_mins = 19, .behind = 4 },
+            .{ .name = "cold-vault", .url = "s3://cellar-git/core", .role = .backup, .sync_age_mins = 65, .behind = 12 },
+        },
+    });
+}
+
+fn drawBundleInspector(s: *Stage) !void {
+    try s.widget(zui.git.BundleInspector{
+        .bundle_path = "bistro-v1.4.bundle",
+        .format_version = "v3",
+        .pack_size_kb = 1480,
+        .prereq_base = "a81c4e9 (tag/v1.3.0)",
+        .refs = &.{
+            .{ .ref_name = "refs/heads/main", .oid = "94e0c81" },
+            .{ .ref_name = "refs/heads/release-1.4", .oid = "3b72f5d" },
+            .{ .ref_name = "refs/tags/v1.4.0", .oid = "e6a04c9" },
+        },
+    });
+}
+
+fn drawPackfileStats(s: *Stage) !void {
+    try s.widget(zui.git.PackfileStats{
+        .title = ".git/objects/pack",
+        .packed_objects = 18420,
+        .loose_objects = 1580,
+        .pack_size_mb = 42,
+        .gc_savings_mb = 9,
+        .delta_bins = &.{
+            .{ .depth_label = "depth 0 (base)", .object_count = 6450, .share_pct = 35 },
+            .{ .depth_label = "depth 1..4", .object_count = 7360, .share_pct = 40 },
+            .{ .depth_label = "depth 5..16", .object_count = 3680, .share_pct = 20 },
+            .{ .depth_label = "depth 17..50", .object_count = 930, .share_pct = 5 },
+        },
+    });
+}
+
+fn drawBackportMatrix(s: *Stage) !void {
+    try s.widget(zui.git.BackportMatrix{
+        .title = "Backport Matrix",
+        .branches = &.{ "v1.2", "v1.3", "v1.4" },
+        .prs = &.{
+            .{ .pr_number = 412, .title = "clamp hollandaise temp", .cells = .{ .landed, .landed, .landed, .not_needed } },
+            .{ .pr_number = 419, .title = "fix brine overflow", .cells = .{ .conflict, .pending, .landed, .not_needed } },
+            .{ .pr_number = 425, .title = "guard timer underflow", .cells = .{ .not_needed, .pending, .landed, .not_needed } },
+            .{ .pr_number = 431, .title = "escape recipe quotes", .cells = .{ .pending, .landed, .landed, .not_needed } },
         },
     });
 }

@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const backport_matrix = @import("backport_matrix.zig");
+const packfile_stats = @import("packfile_stats.zig");
+const bundle_inspector = @import("bundle_inspector.zig");
+const mirror_status = @import("mirror_status.zig");
 const hook_runner = @import("hook_runner.zig");
 const secret_scan_alerts = @import("secret_scan_alerts.zig");
 const provenance_card = @import("provenance_card.zig");
@@ -1251,6 +1255,17 @@ pub const git = struct {
     pub const HookStage = hook_runner.HookStage;
     pub const HookRunState = hook_runner.HookRunState;
     pub const HookEntry = hook_runner.HookEntry;
+    pub const MirrorStatus = mirror_status.MirrorStatus;
+    pub const MirrorRole = mirror_status.MirrorRole;
+    pub const MirrorRemoteRow = mirror_status.MirrorRemoteRow;
+    pub const BundleInspector = bundle_inspector.BundleInspector;
+    pub const BundleRefEntry = bundle_inspector.BundleRefEntry;
+    pub const PackfileStats = packfile_stats.PackfileStats;
+    pub const DeltaDepthBin = packfile_stats.DeltaDepthBin;
+    pub const BackportMatrix = backport_matrix.BackportMatrix;
+    pub const BackportCellState = backport_matrix.BackportCellState;
+    pub const BackportTarget = backport_matrix.BackportTarget;
+    pub const BackportPrRow = backport_matrix.BackportPrRow;
 };
 
 pub const dev = struct {
@@ -2162,4 +2177,8 @@ test {
     _ = provenance_card;
     _ = secret_scan_alerts;
     _ = hook_runner;
+    _ = mirror_status;
+    _ = bundle_inspector;
+    _ = packfile_stats;
+    _ = backport_matrix;
 }
