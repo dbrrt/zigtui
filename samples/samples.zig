@@ -606,6 +606,10 @@ pub const all: []const Sample = &.{
     .{ .name = "WorkloadTree", .size = .{ .width = 56, .height = 6 }, .draw = drawWorkloadTree },
     .{ .name = "PvcVolumeList", .size = .{ .width = 56, .height = 5 }, .draw = drawPvcVolumeList },
     .{ .name = "HpaScalerCard", .size = .{ .width = 56, .height = 5 }, .draw = drawHpaScalerCard },
+    .{ .name = "DaemonsetGrid", .size = .{ .width = 56, .height = 5 }, .draw = drawDaemonsetGrid },
+    .{ .name = "NetworkPolicyMap", .size = .{ .width = 56, .height = 5 }, .draw = drawNetworkPolicyMap },
+    .{ .name = "ConfigDiffCard", .size = .{ .width = 56, .height = 5 }, .draw = drawConfigDiffCard },
+    .{ .name = "ClusterEventStream", .size = .{ .width = 56, .height = 5 }, .draw = drawClusterEventStream },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -8044,6 +8048,56 @@ fn drawHpaScalerCard(s: *Stage) !void {
             .{ .metric_name = "cpu_util", .current_val = 84, .target_val = 65, .unit = "%" },
             .{ .metric_name = "orders_rps", .current_val = 460, .target_val = 320, .unit = "/s" },
             .{ .metric_name = "queue_ms", .current_val = 95, .target_val = 120, .unit = "ms" },
+        },
+    });
+}
+
+fn drawDaemonsetGrid(s: *Stage) !void {
+    try s.widget(zui.ops.DaemonsetGrid{
+        .cluster_title = "DaemonSets: bistro-eu-1",
+        .agents = &.{
+            .{ .agent_name = "log-shipper", .revision = "v14", .node_states = &.{ .healthy, .healthy, .healthy, .outdated, .healthy } },
+            .{ .agent_name = "ebpf-sensor", .revision = "v9", .node_states = &.{ .healthy, .healthy, .pending, .healthy, .healthy } },
+            .{ .agent_name = "csi-nvme", .revision = "v6", .node_states = &.{ .healthy, .missing, .healthy, .healthy, .healthy } },
+            .{ .agent_name = "mesh-proxy", .revision = "v21", .node_states = &.{ .healthy, .healthy, .healthy, .healthy, .healthy } },
+        },
+    });
+}
+
+fn drawNetworkPolicyMap(s: *Stage) !void {
+    try s.widget(zui.ops.NetworkPolicyMap{
+        .namespace_title = "NetPol: kitchen-mesh",
+        .rules = &.{
+            .{ .source_tier = "pos-edge", .dest_tier = "order-api", .port_proto = "8443/tcp", .direction = "ING", .verdict = .allow },
+            .{ .source_tier = "order-api", .dest_tier = "pg-recipes", .port_proto = "5432/tcp", .direction = "EGR", .verdict = .allow },
+            .{ .source_tier = "pos-edge", .dest_tier = "pg-recipes", .port_proto = "5432/tcp", .direction = "EGR", .verdict = .deny },
+            .{ .source_tier = "oven-iot", .dest_tier = "telemetry", .port_proto = "4317/tcp", .direction = "EGR", .verdict = .log_only },
+        },
+    });
+}
+
+fn drawConfigDiffCard(s: *Stage) !void {
+    try s.widget(zui.ops.ConfigDiffCard{
+        .config_name = "ConfigMap: oven-tuning",
+        .revision_label = "rev 18->19",
+        .entries = &.{
+            .{ .key = "BROIL_MAX_C", .running_val = "245", .live_val = "265", .change = .modified },
+            .{ .key = "STEAM_PULSE_MS", .running_val = "800", .live_val = "650", .change = .modified },
+            .{ .key = "SOUS_VIDE_GUARD", .live_val = "strict", .change = .added },
+            .{ .key = "LEGACY_SERIAL", .running_val = "/dev/ttyS0", .change = .removed },
+        },
+    });
+}
+
+fn drawClusterEventStream(s: *Stage) !void {
+    try s.widget(zui.ops.ClusterEventStream{
+        .stream_title = "Events: kitchen-prod",
+        .burst_threshold = 10,
+        .events = &.{
+            .{ .reason = "BackOff", .object_ref = "pod/oven-bridge-4", .message = "crashloop", .occurrences = 14, .first_seen = "9m", .last_seen = "4s", .severity = .warning },
+            .{ .reason = "Unhealthy", .object_ref = "pod/ticket-7d4b-1", .message = "probe 503", .occurrences = 3, .first_seen = "2m", .last_seen = "18s", .severity = .warning },
+            .{ .reason = "ScaledUp", .object_ref = "hpa/dinner-rush", .message = "5->9 pods", .occurrences = 1, .first_seen = "1m", .last_seen = "1m", .severity = .normal },
+            .{ .reason = "Pulled", .object_ref = "pod/menu-api-9c", .message = "v2.4.1", .occurrences = 4, .first_seen = "5m", .last_seen = "40s", .severity = .normal },
         },
     });
 }

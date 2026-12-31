@@ -322,6 +322,10 @@ pub const categories = [_]Category{
         "WorkloadTree",
         "PvcVolumeList",
         "HpaScalerCard",
+        "DaemonsetGrid",
+        "NetworkPolicyMap",
+        "ConfigDiffCard",
+        "ClusterEventStream",
     } },
     .{ .name = "Databases", .widgets = &.{
         "ExplainPlan",

@@ -288,3 +288,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`CoverageDiffView`](reference/coverage_diff_view.md) | [`TestShardMatrix`](reference/test_shard_matrix.md) | [`FixtureInspector`](reference/fixture_inspector.md) | [`ReproCommandCard`](reference/repro_command_card.md) |
 | ![NodeAllocatable](screenshots/node_allocatable.png) | ![WorkloadTree](screenshots/workload_tree.png) | ![PvcVolumeList](screenshots/pvc_volume_list.png) | ![HpaScalerCard](screenshots/hpa_scaler_card.png) |
 | [`NodeAllocatable`](reference/node_allocatable.md) | [`WorkloadTree`](reference/workload_tree.md) | [`PvcVolumeList`](reference/pvc_volume_list.md) | [`HpaScalerCard`](reference/hpa_scaler_card.md) |
+| ![DaemonsetGrid](screenshots/daemonset_grid.png) | ![NetworkPolicyMap](screenshots/network_policy_map.png) | ![ConfigDiffCard](screenshots/config_diff_card.png) | ![ClusterEventStream](screenshots/cluster_event_stream.png) |
+| [`DaemonsetGrid`](reference/daemonset_grid.md) | [`NetworkPolicyMap`](reference/network_policy_map.md) | [`ConfigDiffCard`](reference/config_diff_card.md) | [`ClusterEventStream`](reference/cluster_event_stream.md) |

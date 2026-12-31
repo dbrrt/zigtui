@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const cluster_event_stream = @import("cluster_event_stream.zig");
+const config_diff_card = @import("config_diff_card.zig");
+const network_policy_map = @import("network_policy_map.zig");
+const daemonset_grid = @import("daemonset_grid.zig");
 const hpa_scaler_card = @import("hpa_scaler_card.zig");
 const pvc_volume_list = @import("pvc_volume_list.zig");
 const workload_tree = @import("workload_tree.zig");
@@ -1522,6 +1526,18 @@ pub const ops = struct {
     pub const HpaScalerCard = hpa_scaler_card.HpaScalerCard;
     pub const ScalerMode = hpa_scaler_card.ScalerMode;
     pub const AutoscalerTrigger = hpa_scaler_card.AutoscalerTrigger;
+    pub const DaemonsetGrid = daemonset_grid.DaemonsetGrid;
+    pub const AgentPodStatus = daemonset_grid.AgentPodStatus;
+    pub const DaemonsetAgentRow = daemonset_grid.DaemonsetAgentRow;
+    pub const NetworkPolicyMap = network_policy_map.NetworkPolicyMap;
+    pub const PolicyVerdictCell = network_policy_map.PolicyVerdictCell;
+    pub const PolicyPathRule = network_policy_map.PolicyPathRule;
+    pub const ConfigDiffCard = config_diff_card.ConfigDiffCard;
+    pub const ConfigKeyChange = config_diff_card.ConfigKeyChange;
+    pub const ConfigDiffEntry = config_diff_card.ConfigDiffEntry;
+    pub const ClusterEventStream = cluster_event_stream.ClusterEventStream;
+    pub const ClusterEventSeverity = cluster_event_stream.ClusterEventSeverity;
+    pub const ClusterEventRow = cluster_event_stream.ClusterEventRow;
 };
 
 pub const db = struct {
@@ -2387,4 +2403,8 @@ test {
     _ = workload_tree;
     _ = pvc_volume_list;
     _ = hpa_scaler_card;
+    _ = daemonset_grid;
+    _ = network_policy_map;
+    _ = config_diff_card;
+    _ = cluster_event_stream;
 }
