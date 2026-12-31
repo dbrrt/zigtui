@@ -264,6 +264,10 @@ pub const categories = [_]Category{
         "WatchpointList",
         "SourceAsmSplit",
         "ExceptionCard",
+        "CoreThreadMatrix",
+        "AsyncTaskTree",
+        "IrPassDiff",
+        "CfgGraph",
     } },
     .{ .name = "Operations", .widgets = &.{
         "UptimeBar",

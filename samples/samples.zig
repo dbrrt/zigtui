@@ -570,6 +570,10 @@ pub const all: []const Sample = &.{
     .{ .name = "WatchpointList", .size = .{ .width = 56, .height = 5 }, .draw = drawWatchpointList },
     .{ .name = "SourceAsmSplit", .size = .{ .width = 56, .height = 5 }, .draw = drawSourceAsmSplit },
     .{ .name = "ExceptionCard", .size = .{ .width = 56, .height = 3 }, .draw = drawExceptionCard },
+    .{ .name = "CoreThreadMatrix", .size = .{ .width = 56, .height = 5 }, .draw = drawCoreThreadMatrix },
+    .{ .name = "AsyncTaskTree", .size = .{ .width = 56, .height = 5 }, .draw = drawAsyncTaskTree },
+    .{ .name = "IrPassDiff", .size = .{ .width = 56, .height = 6 }, .draw = drawIrPassDiff },
+    .{ .name = "CfgGraph", .size = .{ .width = 56, .height = 5 }, .draw = drawCfgGraph },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -7531,5 +7535,76 @@ fn drawExceptionCard(s: *Stage) !void {
         .location = "src/brine.zig:88:14 (mixBrine)",
         .unwind_depth = 7,
         .catch_on_throw = true,
+    });
+}
+
+fn drawCoreThreadMatrix(s: *Stage) !void {
+    try s.widget(zui.dev.CoreThreadMatrix{
+        .title = "Core / Thread Matrix",
+        .core_count = 6,
+        .threads = &.{
+            .{ .tid = 101, .name = "whisk-simd-0", .cores = .{ .running, .idle, .idle, .idle, .idle, .idle } },
+            .{ .tid = 102, .name = "whisk-simd-1", .cores = .{ .idle, .running, .runnable, .idle, .idle, .idle } },
+            .{ .tid = 104, .name = "pastry-oven", .cores = .{ .idle, .idle, .mutex_blocked, .io_wait, .idle, .idle } },
+            .{ .tid = 109, .name = "cellar-sync", .cores = .{ .idle, .idle, .idle, .idle, .io_wait, .runnable } },
+        },
+    });
+}
+
+fn drawAsyncTaskTree(s: *Stage) !void {
+    try s.widget(zui.dev.AsyncTaskTree{
+        .title = "Async Tasks",
+        .tasks = &.{
+            .{ .task_id = 1, .future_name = "serveTasting", .depth = 0, .polls = 18, .awaited_on = "joinAll", .wake_source = "kqueue", .age_ms = 84 },
+            .{ .task_id = 2, .future_name = "simmerJus", .depth = 1, .polls = 11, .awaited_on = "timer", .wake_source = "timerfd", .age_ms = 62 },
+            .{ .task_id = 3, .future_name = "steamBrioche", .depth = 1, .polls = 6, .awaited_on = "sensor", .wake_source = "uart0", .age_ms = 31 },
+            .{ .task_id = 4, .future_name = "plateCourse", .depth = 2, .polls = 2, .awaited_on = "chan", .wake_source = "futex", .age_ms = 9 },
+        },
+    });
+}
+
+fn drawIrPassDiff(s: *Stage) !void {
+    try s.widget(zui.dev.IrPassDiff{
+        .function_name = "@whiskKernel",
+        .passes = &.{
+            .{
+                .name = "SROA",
+                .delta_insts = -2,
+                .lines = &.{
+                    .{ .op = .unchanged, .inst = "%t = load f32, ptr %arg0" },
+                    .{ .op = .removed, .inst = "%slot = alloca f32, align 4" },
+                    .{ .op = .added, .inst = "%doubled = fadd f32 %t, %t" },
+                    .{ .op = .added, .inst = "ret f32 %doubled" },
+                },
+            },
+            .{
+                .name = "InstCombine",
+                .delta_insts = -1,
+                .lines = &.{
+                    .{ .op = .unchanged, .inst = "%t = load f32, ptr %arg0" },
+                    .{ .op = .removed, .inst = "%m = fmul f32 %t, 1.0" },
+                    .{ .op = .added, .inst = "ret f32 %t" },
+                },
+            },
+            .{
+                .name = "SLPVectorize",
+                .delta_insts = -3,
+                .lines = &.{
+                    .{ .op = .added, .inst = "%v = fadd <4 x f32> %a, %b" },
+                },
+            },
+        },
+    });
+}
+
+fn drawCfgGraph(s: *Stage) !void {
+    try s.widget(zui.dev.CfgGraph{
+        .function_name = "CFG: whiskLoop",
+        .blocks = &.{
+            .{ .label = "%entry", .true_target = "%header", .inst_count = 3 },
+            .{ .label = "%header", .dom_parent = "%entry", .true_target = "%body", .false_target = "%exit", .is_loop_header = true, .inst_count = 5 },
+            .{ .label = "%body", .dom_parent = "%header", .true_target = "%header", .inst_count = 9 },
+            .{ .label = "%exit", .dom_parent = "%header", .inst_count = 2 },
+        },
     });
 }

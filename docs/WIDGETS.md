@@ -270,3 +270,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`StepTimeline`](reference/step_timeline.md) | [`SignalTable`](reference/signal_table.md) | [`SimdRegisters`](reference/simd_registers.md) | [`FpuStateCard`](reference/fpu_state_card.md) |
 | ![StackLayoutView](screenshots/stack_layout_view.png) | ![WatchpointList](screenshots/watchpoint_list.png) | ![SourceAsmSplit](screenshots/source_asm_split.png) | ![ExceptionCard](screenshots/exception_card.png) |
 | [`StackLayoutView`](reference/stack_layout_view.md) | [`WatchpointList`](reference/watchpoint_list.md) | [`SourceAsmSplit`](reference/source_asm_split.md) | [`ExceptionCard`](reference/exception_card.md) |
+| ![CoreThreadMatrix](screenshots/core_thread_matrix.png) | ![AsyncTaskTree](screenshots/async_task_tree.png) | ![IrPassDiff](screenshots/ir_pass_diff.png) | ![CfgGraph](screenshots/cfg_graph.png) |
+| [`CoreThreadMatrix`](reference/core_thread_matrix.md) | [`AsyncTaskTree`](reference/async_task_tree.md) | [`IrPassDiff`](reference/ir_pass_diff.md) | [`CfgGraph`](reference/cfg_graph.md) |

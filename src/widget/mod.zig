@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const cfg_graph = @import("cfg_graph.zig");
+const ir_pass_diff = @import("ir_pass_diff.zig");
+const async_task_tree = @import("async_task_tree.zig");
+const core_thread_matrix = @import("core_thread_matrix.zig");
 const exception_card = @import("exception_card.zig");
 const source_asm_split = @import("source_asm_split.zig");
 const watchpoint_list = @import("watchpoint_list.zig");
@@ -1344,6 +1348,18 @@ pub const dev = struct {
     pub const SourceAsmPair = source_asm_split.SourceAsmPair;
     pub const ExceptionCard = exception_card.ExceptionCard;
     pub const ExceptionSeverity = exception_card.ExceptionSeverity;
+    pub const CoreThreadMatrix = core_thread_matrix.CoreThreadMatrix;
+    pub const CoreSchedState = core_thread_matrix.CoreSchedState;
+    pub const CoreCellTarget = core_thread_matrix.CoreCellTarget;
+    pub const ThreadCoreRow = core_thread_matrix.ThreadCoreRow;
+    pub const AsyncTaskTree = async_task_tree.AsyncTaskTree;
+    pub const AsyncTaskRow = async_task_tree.AsyncTaskRow;
+    pub const IrPassDiff = ir_pass_diff.IrPassDiff;
+    pub const IrDiffOp = ir_pass_diff.IrDiffOp;
+    pub const IrDiffLine = ir_pass_diff.IrDiffLine;
+    pub const IrOptPass = ir_pass_diff.IrOptPass;
+    pub const CfgGraph = cfg_graph.CfgGraph;
+    pub const CfgBlockNode = cfg_graph.CfgBlockNode;
 };
 
 pub const ops = struct {
@@ -2220,4 +2236,8 @@ test {
     _ = watchpoint_list;
     _ = source_asm_split;
     _ = exception_card;
+    _ = core_thread_matrix;
+    _ = async_task_tree;
+    _ = ir_pass_diff;
+    _ = cfg_graph;
 }
