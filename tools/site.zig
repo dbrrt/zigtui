@@ -388,6 +388,10 @@ pub const categories = [_]Category{
         "SequenceMonitor",
         "RaftClusterCard",
         "HashRingView",
+        "LsmLevels",
+        "CompactionQueue",
+        "TtlHistogram",
+        "HotKeyTracker",
     } },
     .{ .name = "Network", .widgets = &.{
         "RequestList",

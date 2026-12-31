@@ -312,3 +312,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`TransactionList`](reference/transaction_list.md) | [`ReplicationSlots`](reference/replication_slots.md) | [`TablePartitions`](reference/table_partitions.md) | [`ConstraintList`](reference/constraint_list.md) |
 | ![TriggerList](screenshots/trigger_list.png) | ![SequenceMonitor](screenshots/sequence_monitor.png) | ![RaftClusterCard](screenshots/raft_cluster_card.png) | ![HashRingView](screenshots/hash_ring_view.png) |
 | [`TriggerList`](reference/trigger_list.md) | [`SequenceMonitor`](reference/sequence_monitor.md) | [`RaftClusterCard`](reference/raft_cluster_card.md) | [`HashRingView`](reference/hash_ring_view.md) |
+| ![LsmLevels](screenshots/lsm_levels.png) | ![CompactionQueue](screenshots/compaction_queue.png) | ![TtlHistogram](screenshots/ttl_histogram.png) | ![HotKeyTracker](screenshots/hot_key_tracker.png) |
+| [`LsmLevels`](reference/lsm_levels.md) | [`CompactionQueue`](reference/compaction_queue.md) | [`TtlHistogram`](reference/ttl_histogram.md) | [`HotKeyTracker`](reference/hot_key_tracker.md) |

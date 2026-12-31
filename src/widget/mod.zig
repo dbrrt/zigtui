@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const hot_key_tracker = @import("hot_key_tracker.zig");
+const ttl_histogram = @import("ttl_histogram.zig");
+const compaction_queue = @import("compaction_queue.zig");
+const lsm_levels = @import("lsm_levels.zig");
 const hash_ring_view = @import("hash_ring_view.zig");
 const raft_cluster_card = @import("raft_cluster_card.zig");
 const sequence_monitor = @import("sequence_monitor.zig");
@@ -1740,6 +1744,15 @@ pub const db = struct {
     pub const RaftPeerRow = raft_cluster_card.RaftPeerRow;
     pub const HashRingView = hash_ring_view.HashRingView;
     pub const HashRingNodeRow = hash_ring_view.HashRingNodeRow;
+    pub const LsmLevels = lsm_levels.LsmLevels;
+    pub const LsmLevelRow = lsm_levels.LsmLevelRow;
+    pub const CompactionQueue = compaction_queue.CompactionQueue;
+    pub const CompactionJobState = compaction_queue.CompactionJobState;
+    pub const CompactionJobRow = compaction_queue.CompactionJobRow;
+    pub const TtlHistogram = ttl_histogram.TtlHistogram;
+    pub const TtlBucketRow = ttl_histogram.TtlBucketRow;
+    pub const HotKeyTracker = hot_key_tracker.HotKeyTracker;
+    pub const HotKeyRow = hot_key_tracker.HotKeyRow;
 };
 
 pub const net = struct {
@@ -2613,4 +2626,8 @@ test {
     _ = sequence_monitor;
     _ = raft_cluster_card;
     _ = hash_ring_view;
+    _ = lsm_levels;
+    _ = compaction_queue;
+    _ = ttl_histogram;
+    _ = hot_key_tracker;
 }

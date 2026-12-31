@@ -654,6 +654,10 @@ pub const all: []const Sample = &.{
     .{ .name = "SequenceMonitor", .size = .{ .width = 56, .height = 5 }, .draw = drawSequenceMonitor },
     .{ .name = "RaftClusterCard", .size = .{ .width = 56, .height = 5 }, .draw = drawRaftClusterCard },
     .{ .name = "HashRingView", .size = .{ .width = 56, .height = 5 }, .draw = drawHashRingView },
+    .{ .name = "LsmLevels", .size = .{ .width = 56, .height = 5 }, .draw = drawLsmLevels },
+    .{ .name = "CompactionQueue", .size = .{ .width = 56, .height = 5 }, .draw = drawCompactionQueue },
+    .{ .name = "TtlHistogram", .size = .{ .width = 56, .height = 5 }, .draw = drawTtlHistogram },
+    .{ .name = "HotKeyTracker", .size = .{ .width = 56, .height = 5 }, .draw = drawHotKeyTracker },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -8682,6 +8686,55 @@ fn drawHashRingView(s: *Stage) !void {
             .{ .node_name = "cache-paris-a", .vnodes = 256, .ownership_pct = 48, .moving_vnodes = -32, .hot_skew = true },
             .{ .node_name = "cache-lyon-b", .vnodes = 256, .ownership_pct = 26, .moving_vnodes = 16 },
             .{ .node_name = "cache-milan-c", .vnodes = 256, .ownership_pct = 26, .moving_vnodes = 16 },
+        },
+    });
+}
+
+fn drawLsmLevels(s: *Stage) !void {
+    try s.widget(zui.db.LsmLevels{
+        .engine_title = "LSM Ladder: rocksdb-menu",
+        .space_amp_x10 = 13,
+        .levels = &.{
+            .{ .level_label = "L0 memtable", .sstable_count = 12, .size_mb = 192, .budget_mb = 256, .compacting = true },
+            .{ .level_label = "L1 sorted", .sstable_count = 28, .size_mb = 620, .budget_mb = 512 },
+            .{ .level_label = "L2 warm", .sstable_count = 94, .size_mb = 2840, .budget_mb = 4096 },
+            .{ .level_label = "L3 archive", .sstable_count = 310, .size_mb = 18400, .budget_mb = 32768 },
+        },
+    });
+}
+
+fn drawCompactionQueue(s: *Stage) !void {
+    try s.widget(zui.db.CompactionQueue{
+        .title = "Compactions: rocksdb-menu",
+        .jobs = &.{
+            .{ .job_label = "cf_orders#84", .span_spec = "L0▸L1", .input_mb = 384, .output_mb = 290, .rate_mb_s = 160, .progress_pct = 74, .state = .write_stalled },
+            .{ .job_label = "cf_recipes#85", .span_spec = "L1▸L2", .input_mb = 920, .output_mb = 710, .rate_mb_s = 210, .progress_pct = 42, .state = .running },
+            .{ .job_label = "cf_pantry#86", .span_spec = "L2▸L3", .input_mb = 2400, .output_mb = 1980, .rate_mb_s = 0, .progress_pct = 0, .state = .queued },
+        },
+    });
+}
+
+fn drawTtlHistogram(s: *Stage) !void {
+    try s.widget(zui.db.TtlHistogram{
+        .cache_title = "TTL: redis-bistro",
+        .eviction_policy = "allkeys-lru",
+        .expired_per_sec = 1840,
+        .evicted_per_sec = 12,
+        .buckets = &.{
+            .{ .window_label = "< 5m (carts)", .keys_count_label = "610k", .share_pct = 52 },
+            .{ .window_label = "5m..2h (tabs)", .keys_count_label = "350k", .share_pct = 30 },
+            .{ .window_label = "no TTL (menus)", .keys_count_label = "210k", .share_pct = 18, .no_expiry = true },
+        },
+    });
+}
+
+fn drawHotKeyTracker(s: *Stage) !void {
+    try s.widget(zui.db.HotKeyTracker{
+        .title = "Hot Keys: redis-bistro",
+        .keys = &.{
+            .{ .key_pattern = "menu:daily_special:paris", .hash_slot = 9412, .ops_per_sec = 48_200, .traffic_share_pct = 41, .pinned_hot = true },
+            .{ .key_pattern = "stock:saffron:grams", .hash_slot = 3104, .ops_per_sec = 19_400, .traffic_share_pct = 17 },
+            .{ .key_pattern = "table:status:terrace", .hash_slot = 1820, .ops_per_sec = 6_800, .traffic_share_pct = 6 },
         },
     });
 }
