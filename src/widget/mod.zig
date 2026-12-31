@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const signature_card = @import("signature_card.zig");
+const release_assets = @import("release_assets.zig");
+const contributor_grid = @import("contributor_grid.zig");
+const milestone_card = @import("milestone_card.zig");
 const label_picker = @import("label_picker.zig");
 const trailer_editor = @import("trailer_editor.zig");
 const commit_lint_card = @import("commit_lint_card.zig");
@@ -1222,6 +1226,15 @@ pub const git = struct {
     pub const CommitTrailerRow = trailer_editor.CommitTrailerRow;
     pub const LabelPicker = label_picker.LabelPicker;
     pub const ForgeLabelOption = label_picker.ForgeLabelOption;
+    pub const MilestoneCard = milestone_card.MilestoneCard;
+    pub const MilestoneIssueRow = milestone_card.MilestoneIssueRow;
+    pub const ContributorGrid = contributor_grid.ContributorGrid;
+    pub const ContributorRow = contributor_grid.ContributorRow;
+    pub const ReleaseAssets = release_assets.ReleaseAssets;
+    pub const ReleaseAssetEntry = release_assets.ReleaseAssetEntry;
+    pub const SignatureCard = signature_card.SignatureCard;
+    pub const SigScheme = signature_card.SigScheme;
+    pub const SigTrustState = signature_card.SigTrustState;
 };
 
 pub const dev = struct {
@@ -2125,4 +2138,8 @@ test {
     _ = commit_lint_card;
     _ = trailer_editor;
     _ = label_picker;
+    _ = milestone_card;
+    _ = contributor_grid;
+    _ = release_assets;
+    _ = signature_card;
 }

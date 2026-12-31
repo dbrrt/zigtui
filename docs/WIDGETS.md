@@ -260,3 +260,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`ReviewerMatrix`](reference/reviewer_matrix.md) | [`SuggestionCard`](reference/suggestion_card.md) | [`FileViewedTree`](reference/file_viewed_tree.md) | [`MergeQueueView`](reference/merge_queue_view.md) |
 | ![BranchProtectionCard](screenshots/branch_protection_card.png) | ![CommitLintCard](screenshots/commit_lint_card.png) | ![TrailerEditor](screenshots/trailer_editor.png) | ![LabelPicker](screenshots/label_picker.png) |
 | [`BranchProtectionCard`](reference/branch_protection_card.md) | [`CommitLintCard`](reference/commit_lint_card.md) | [`TrailerEditor`](reference/trailer_editor.md) | [`LabelPicker`](reference/label_picker.md) |
+| ![MilestoneCard](screenshots/milestone_card.png) | ![ContributorGrid](screenshots/contributor_grid.png) | ![ReleaseAssets](screenshots/release_assets.png) | ![SignatureCard](screenshots/signature_card.png) |
+| [`MilestoneCard`](reference/milestone_card.md) | [`ContributorGrid`](reference/contributor_grid.md) | [`ReleaseAssets`](reference/release_assets.md) | [`SignatureCard`](reference/signature_card.md) |

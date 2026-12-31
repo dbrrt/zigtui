@@ -550,6 +550,10 @@ pub const all: []const Sample = &.{
     .{ .name = "CommitLintCard", .size = .{ .width = 56, .height = 5 }, .draw = drawCommitLintCard },
     .{ .name = "TrailerEditor", .size = .{ .width = 56, .height = 5 }, .draw = drawTrailerEditor },
     .{ .name = "LabelPicker", .size = .{ .width = 56, .height = 5 }, .draw = drawLabelPicker },
+    .{ .name = "MilestoneCard", .size = .{ .width = 56, .height = 6 }, .draw = drawMilestoneCard },
+    .{ .name = "ContributorGrid", .size = .{ .width = 56, .height = 5 }, .draw = drawContributorGrid },
+    .{ .name = "ReleaseAssets", .size = .{ .width = 56, .height = 5 }, .draw = drawReleaseAssets },
+    .{ .name = "SignatureCard", .size = .{ .width = 56, .height = 3 }, .draw = drawSignatureCard },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -7253,5 +7257,57 @@ fn drawLabelPicker(s: *Stage) !void {
             .{ .name = "backport:v1", .color_tag = "#61afef", .description = "Cherry-pick to v1.x", .applied = false },
             .{ .name = "breaking", .color_tag = "#e5c07b", .description = "Recipe API change", .applied = false },
         },
+    });
+}
+
+fn drawMilestoneCard(s: *Stage) !void {
+    try s.widget(zui.git.MilestoneCard{
+        .title = "Autumn Tasting v2.0",
+        .due_date = "2026-10-01",
+        .closed_count = 18,
+        .open_count = 6,
+        .burndown_delta = 4,
+        .issues = &.{
+            .{ .number = 301, .title = "Finalize truffle jus reduction", .closed = true, .assignee = "auguste" },
+            .{ .number = 305, .title = "Validate duck confit cure time", .closed = true, .assignee = "ferran" },
+            .{ .number = 309, .title = "Calibrate pastry oven steam", .closed = false, .assignee = "marie" },
+            .{ .number = 312, .title = "Publish sommelier pairing matrix", .closed = false, .assignee = "claire" },
+        },
+    });
+}
+
+fn drawContributorGrid(s: *Stage) !void {
+    try s.widget(zui.git.ContributorGrid{
+        .title = "Contributors",
+        .window_label = "90d",
+        .contributors = &.{
+            .{ .author = "auguste", .top_dir = "src/sauce/", .commits = 84, .share_pct = 42, .weekly_bins = .{ 4, 8, 14, 9, 11, 16, 12, 10 } },
+            .{ .author = "marie", .top_dir = "src/pastry/", .commits = 61, .share_pct = 31, .weekly_bins = .{ 2, 5, 7, 13, 8, 9, 10, 7 } },
+            .{ .author = "ferran", .top_dir = "src/gel/", .commits = 34, .share_pct = 17, .weekly_bins = .{ 1, 3, 6, 4, 9, 5, 4, 2 } },
+            .{ .author = "claire", .top_dir = "src/cellar/", .commits = 20, .share_pct = 10, .weekly_bins = .{ 0, 2, 4, 2, 3, 5, 2, 2 } },
+        },
+    });
+}
+
+fn drawReleaseAssets(s: *Stage) !void {
+    try s.widget(zui.git.ReleaseAssets{
+        .tag_name = "v1.4.0",
+        .assets = &.{
+            .{ .filename = "bistro-macos.tar.gz", .target = "aarch64", .sha256 = "e4b912a", .size_kb = 1840, .downloads = 620 },
+            .{ .filename = "bistro-linux.tar.gz", .target = "x86_64", .sha256 = "7c10f3d", .size_kb = 2110, .downloads = 940 },
+            .{ .filename = "bistro-arm64.tar.gz", .target = "linux64", .sha256 = "3a98d4c", .size_kb = 1960, .downloads = 385 },
+            .{ .filename = "bistro-win64.zip", .target = "win-x64", .sha256 = "9f52b1e", .size_kb = 2290, .downloads = 410 },
+        },
+    });
+}
+
+fn drawSignatureCard(s: *Stage) !void {
+    try s.widget(zui.git.SignatureCard{
+        .ref_name = "tag/v1.4.0",
+        .scheme = .ssh,
+        .trust = .verified,
+        .signer = "auguste@bistro.dev",
+        .fingerprint = "SHA256:k8Lp9xR4vN2mQ7z9wB5tJ3cH",
+        .timestamp = "2026-04-17",
     });
 }

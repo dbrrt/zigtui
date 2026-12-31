@@ -221,6 +221,10 @@ pub const categories = [_]Category{
         "CommitLintCard",
         "TrailerEditor",
         "LabelPicker",
+        "MilestoneCard",
+        "ContributorGrid",
+        "ReleaseAssets",
+        "SignatureCard",
     } },
     .{ .name = "Build, test and debug", .widgets = &.{
         "TestExplorer",
