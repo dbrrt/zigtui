@@ -646,6 +646,10 @@ pub const all: []const Sample = &.{
     .{ .name = "BufferCacheMap", .size = .{ .width = 56, .height = 5 }, .draw = drawBufferCacheMap },
     .{ .name = "BtreePageInspector", .size = .{ .width = 56, .height = 6 }, .draw = drawBtreePageInspector },
     .{ .name = "DeadlockGraph", .size = .{ .width = 56, .height = 5 }, .draw = drawDeadlockGraph },
+    .{ .name = "TransactionList", .size = .{ .width = 56, .height = 5 }, .draw = drawTransactionList },
+    .{ .name = "ReplicationSlots", .size = .{ .width = 56, .height = 5 }, .draw = drawReplicationSlots },
+    .{ .name = "TablePartitions", .size = .{ .width = 56, .height = 5 }, .draw = drawTablePartitions },
+    .{ .name = "ConstraintList", .size = .{ .width = 56, .height = 5 }, .draw = drawConstraintList },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -8586,3 +8590,47 @@ fn drawDeadlockGraph(s: *Stage) !void {
     });
 }
 
+
+fn drawTransactionList(s: *Stage) !void {
+    try s.widget(zui.db.TransactionList{
+        .title = "Active Transactions: pg-bistro",
+        .transactions = &.{
+            .{ .pid = 7104, .app_name = "order-api", .age_secs = 285, .xid_age_m = 240, .state = .idle_in_tx, .query_head = "BEGIN; UPDATE orders" },
+            .{ .pid = 7291, .app_name = "kds-sync", .age_secs = 2, .xid_age_m = 8, .state = .active, .query_head = "SELECT * FROM tickets" },
+            .{ .pid = 7318, .app_name = "pantry-job", .age_secs = 41, .xid_age_m = 34, .state = .waiting_lock, .query_head = "UPDATE stock SET butter=12" },
+        },
+    });
+}
+
+fn drawReplicationSlots(s: *Stage) !void {
+    try s.widget(zui.db.ReplicationSlots{
+        .title = "Replication Slots: pg-bistro",
+        .slots = &.{
+            .{ .slot_name = "eu_dining_standby", .kind = .physical, .active = true, .retained_wal_mb = 48, .flush_lsn = "0/9F4B00" },
+            .{ .slot_name = "cdc_menu_debezium", .kind = .logical, .active = false, .retained_wal_mb = 2840, .flush_lsn = "0/9A1200" },
+            .{ .slot_name = "bi_warehouse_pub", .kind = .logical, .active = true, .retained_wal_mb = 128, .flush_lsn = "0/9F4100" },
+        },
+    });
+}
+
+fn drawTablePartitions(s: *Stage) !void {
+    try s.widget(zui.db.TablePartitions{
+        .parent_table = "Partitions: orders (RANGE service_day)",
+        .partitions = &.{
+            .{ .child_name = "orders_2026_04", .bound_expr = "2026-04", .rows_label = "4.8M", .size_label = "2.1GB", .state = .attached },
+            .{ .child_name = "orders_2026_03", .bound_expr = "2026-03", .rows_label = "4.2M", .size_label = "1.9GB", .state = .attached },
+            .{ .child_name = "orders_2025_10", .bound_expr = "2025-10", .rows_label = "3.1M", .size_label = "1.4GB", .state = .detaching },
+        },
+    });
+}
+
+fn drawConstraintList(s: *Stage) !void {
+    try s.widget(zui.db.ConstraintList{
+        .table_title = "Constraints: public.order_lines",
+        .constraints = &.{
+            .{ .constraint_name = "order_lines_pkey", .kind = .primary_key, .definition_summary = "id", .validated = true },
+            .{ .constraint_name = "fk_order_ticket", .kind = .foreign_key, .definition_summary = "order_id▸orders", .on_delete_rule = "CASCADE", .validated = true },
+            .{ .constraint_name = "fk_menu_dish", .kind = .foreign_key, .definition_summary = "dish_id▸dishes", .on_delete_rule = "RESTRICT", .validated = false },
+        },
+    });
+}

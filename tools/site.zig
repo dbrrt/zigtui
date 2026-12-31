@@ -380,6 +380,10 @@ pub const categories = [_]Category{
         "BufferCacheMap",
         "BtreePageInspector",
         "DeadlockGraph",
+        "TransactionList",
+        "ReplicationSlots",
+        "TablePartitions",
+        "ConstraintList",
     } },
     .{ .name = "Network", .widgets = &.{
         "RequestList",

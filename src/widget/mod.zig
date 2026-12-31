@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const constraint_list = @import("constraint_list.zig");
+const table_partitions = @import("table_partitions.zig");
+const replication_slots = @import("replication_slots.zig");
+const transaction_list = @import("transaction_list.zig");
 const deadlock_graph = @import("deadlock_graph.zig");
 const btree_page_inspector = @import("btree_page_inspector.zig");
 const buffer_cache_map = @import("buffer_cache_map.zig");
@@ -1709,6 +1713,18 @@ pub const db = struct {
     pub const BtreeTupleSlot = btree_page_inspector.BtreeTupleSlot;
     pub const DeadlockGraph = deadlock_graph.DeadlockGraph;
     pub const DeadlockEdgeRow = deadlock_graph.DeadlockEdgeRow;
+    pub const TransactionList = transaction_list.TransactionList;
+    pub const DbTxState = transaction_list.DbTxState;
+    pub const ActiveTxRow = transaction_list.ActiveTxRow;
+    pub const ReplicationSlots = replication_slots.ReplicationSlots;
+    pub const ReplicationSlotKind = replication_slots.ReplicationSlotKind;
+    pub const ReplicationSlotRow = replication_slots.ReplicationSlotRow;
+    pub const TablePartitions = table_partitions.TablePartitions;
+    pub const PartitionAttachState = table_partitions.PartitionAttachState;
+    pub const ChildPartitionRow = table_partitions.ChildPartitionRow;
+    pub const ConstraintList = constraint_list.ConstraintList;
+    pub const DbConstraintKind = constraint_list.DbConstraintKind;
+    pub const TableConstraintRow = constraint_list.TableConstraintRow;
 };
 
 pub const net = struct {
@@ -2574,4 +2590,8 @@ test {
     _ = buffer_cache_map;
     _ = btree_page_inspector;
     _ = deadlock_graph;
+    _ = transaction_list;
+    _ = replication_slots;
+    _ = table_partitions;
+    _ = constraint_list;
 }
