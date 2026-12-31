@@ -614,6 +614,10 @@ pub const all: []const Sample = &.{
     .{ .name = "ResourceQuotaTable", .size = .{ .width = 56, .height = 5 }, .draw = drawResourceQuotaTable },
     .{ .name = "IncidentTimeline", .size = .{ .width = 56, .height = 6 }, .draw = drawIncidentTimeline },
     .{ .name = "ResponderRoster", .size = .{ .width = 56, .height = 5 }, .draw = drawResponderRoster },
+    .{ .name = "EscalationLadder", .size = .{ .width = 56, .height = 5 }, .draw = drawEscalationLadder },
+    .{ .name = "AlertCorrelation", .size = .{ .width = 56, .height = 5 }, .draw = drawAlertCorrelation },
+    .{ .name = "StatusPageEditor", .size = .{ .width = 56, .height = 6 }, .draw = drawStatusPageEditor },
+    .{ .name = "PostmortemActions", .size = .{ .width = 56, .height = 5 }, .draw = drawPostmortemActions },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -8152,6 +8156,56 @@ fn drawResponderRoster(s: *Stage) !void {
             .{ .role_title = "Ops Lead", .responder_handle = "kenji", .handoff_in = "20m", .state = .handoff_due },
             .{ .role_title = "Comms", .responder_handle = "sara", .handoff_in = "2h10m", .state = .acked },
             .{ .role_title = "DB Scribe", .responder_handle = "mateo", .handoff_in = "3h00m", .state = .paged },
+        },
+    });
+}
+
+fn drawEscalationLadder(s: *Stage) !void {
+    try s.widget(zui.ops.EscalationLadder{
+        .policy_name = "Escalation: kitchen-pos",
+        .tiers = &.{
+            .{ .tier_label = "Primary", .target_responder = "kenji", .channel = "push", .remaining_secs = 0, .timeout_secs = 180, .state = .timed_out },
+            .{ .tier_label = "Secondary", .target_responder = "camille", .channel = "voice", .remaining_secs = 95, .timeout_secs = 300, .state = .ringing },
+            .{ .tier_label = "Manager", .target_responder = "helene", .channel = "voice+sms", .remaining_secs = 600, .timeout_secs = 600, .state = .standby },
+            .{ .tier_label = "VP Ops", .target_responder = "antoine", .channel = "voice", .remaining_secs = 900, .timeout_secs = 900, .state = .standby },
+        },
+    });
+}
+
+fn drawAlertCorrelation(s: *Stage) !void {
+    try s.widget(zui.ops.AlertCorrelation{
+        .storm_title = "Storm #41",
+        .upstream_cause = "pg-recipes:pool",
+        .alerts = &.{
+            .{ .alert_name = "PgPoolExhausted", .service = "pg-recipes", .confidence_pct = 98, .firing_count = 4, .role = .root_cause },
+            .{ .alert_name = "Checkout5xxHigh", .service = "order-api", .confidence_pct = 93, .firing_count = 19, .role = .symptom },
+            .{ .alert_name = "TicketLagP99", .service = "oven-bridge", .confidence_pct = 87, .firing_count = 11, .role = .symptom },
+            .{ .alert_name = "PosRetrySpike", .service = "pos-edge", .confidence_pct = 81, .firing_count = 26, .role = .suppressed },
+        },
+    });
+}
+
+fn drawStatusPageEditor(s: *Stage) !void {
+    try s.widget(zui.ops.StatusPageEditor{
+        .page_title = "Status: status.bistro.io",
+        .subscriber_note = "Mitigating PG connection saturation during dinner rush.",
+        .components = &.{
+            .{ .component_name = "Table Ordering", .subscriber_count = 1420, .severity = .partial_outage },
+            .{ .component_name = "Kitchen KDS Sync", .subscriber_count = 890, .severity = .degraded_perf },
+            .{ .component_name = "Menu & Allergens", .subscriber_count = 1150, .severity = .operational },
+            .{ .component_name = "Gift Cards & Loyalty", .subscriber_count = 640, .severity = .operational },
+        },
+    });
+}
+
+fn drawPostmortemActions(s: *Stage) !void {
+    try s.widget(zui.ops.PostmortemActions{
+        .review_title = "PIR-402 Follow-Ups",
+        .items = &.{
+            .{ .ticket_id = "SRE-91", .title = "Cap PG pool per pod", .owner = "kenji", .sla_due = "-2d", .category = .prevent, .status = .overdue },
+            .{ .ticket_id = "SRE-94", .title = "Alert queue > 80ms", .owner = "sara", .sla_due = "5d", .category = .detect, .status = .in_progress },
+            .{ .ticket_id = "SRE-96", .title = "One-key read replica", .owner = "mateo", .sla_due = "14d", .category = .mitigate, .status = .open },
+            .{ .ticket_id = "SRE-88", .title = "Load-test dinner rush", .owner = "camille", .sla_due = "done", .category = .prevent, .status = .done },
         },
     });
 }

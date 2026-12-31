@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const postmortem_actions = @import("postmortem_actions.zig");
+const status_page_editor = @import("status_page_editor.zig");
+const alert_correlation = @import("alert_correlation.zig");
+const escalation_ladder = @import("escalation_ladder.zig");
 const responder_roster = @import("responder_roster.zig");
 const incident_timeline = @import("incident_timeline.zig");
 const resource_quota_table = @import("resource_quota_table.zig");
@@ -1553,6 +1557,19 @@ pub const ops = struct {
     pub const ResponderRoster = responder_roster.ResponderRoster;
     pub const PagingAckState = responder_roster.PagingAckState;
     pub const ResponderRoleRow = responder_roster.ResponderRoleRow;
+    pub const EscalationLadder = escalation_ladder.EscalationLadder;
+    pub const EscalationStepState = escalation_ladder.EscalationStepState;
+    pub const EscalationTierRow = escalation_ladder.EscalationTierRow;
+    pub const AlertCorrelation = alert_correlation.AlertCorrelation;
+    pub const CorrelatedAlertRole = alert_correlation.CorrelatedAlertRole;
+    pub const CorrelatedAlertRow = alert_correlation.CorrelatedAlertRow;
+    pub const StatusPageEditor = status_page_editor.StatusPageEditor;
+    pub const PublicComponentHealth = status_page_editor.PublicComponentHealth;
+    pub const StatusComponentRow = status_page_editor.StatusComponentRow;
+    pub const PostmortemActions = postmortem_actions.PostmortemActions;
+    pub const RemediationClass = postmortem_actions.RemediationClass;
+    pub const ActionItemStatus = postmortem_actions.ActionItemStatus;
+    pub const PostmortemActionRow = postmortem_actions.PostmortemActionRow;
 };
 
 pub const db = struct {
@@ -2426,4 +2443,8 @@ test {
     _ = resource_quota_table;
     _ = incident_timeline;
     _ = responder_roster;
+    _ = escalation_ladder;
+    _ = alert_correlation;
+    _ = status_page_editor;
+    _ = postmortem_actions;
 }

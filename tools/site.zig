@@ -330,6 +330,10 @@ pub const categories = [_]Category{
         "ResourceQuotaTable",
         "IncidentTimeline",
         "ResponderRoster",
+        "EscalationLadder",
+        "AlertCorrelation",
+        "StatusPageEditor",
+        "PostmortemActions",
     } },
     .{ .name = "Databases", .widgets = &.{
         "ExplainPlan",
