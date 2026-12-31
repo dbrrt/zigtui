@@ -384,6 +384,10 @@ pub const categories = [_]Category{
         "ReplicationSlots",
         "TablePartitions",
         "ConstraintList",
+        "TriggerList",
+        "SequenceMonitor",
+        "RaftClusterCard",
+        "HashRingView",
     } },
     .{ .name = "Network", .widgets = &.{
         "RequestList",

@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const hash_ring_view = @import("hash_ring_view.zig");
+const raft_cluster_card = @import("raft_cluster_card.zig");
+const sequence_monitor = @import("sequence_monitor.zig");
+const trigger_list = @import("trigger_list.zig");
 const constraint_list = @import("constraint_list.zig");
 const table_partitions = @import("table_partitions.zig");
 const replication_slots = @import("replication_slots.zig");
@@ -1725,6 +1729,17 @@ pub const db = struct {
     pub const ConstraintList = constraint_list.ConstraintList;
     pub const DbConstraintKind = constraint_list.DbConstraintKind;
     pub const TableConstraintRow = constraint_list.TableConstraintRow;
+    pub const TriggerList = trigger_list.TriggerList;
+    pub const TriggerTiming = trigger_list.TriggerTiming;
+    pub const TableTriggerRow = trigger_list.TableTriggerRow;
+    pub const SequenceMonitor = sequence_monitor.SequenceMonitor;
+    pub const DbSequenceWidth = sequence_monitor.DbSequenceWidth;
+    pub const SequenceUsageRow = sequence_monitor.SequenceUsageRow;
+    pub const RaftClusterCard = raft_cluster_card.RaftClusterCard;
+    pub const RaftPeerRole = raft_cluster_card.RaftPeerRole;
+    pub const RaftPeerRow = raft_cluster_card.RaftPeerRow;
+    pub const HashRingView = hash_ring_view.HashRingView;
+    pub const HashRingNodeRow = hash_ring_view.HashRingNodeRow;
 };
 
 pub const net = struct {
@@ -2594,4 +2609,8 @@ test {
     _ = replication_slots;
     _ = table_partitions;
     _ = constraint_list;
+    _ = trigger_list;
+    _ = sequence_monitor;
+    _ = raft_cluster_card;
+    _ = hash_ring_view;
 }

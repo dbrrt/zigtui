@@ -650,6 +650,10 @@ pub const all: []const Sample = &.{
     .{ .name = "ReplicationSlots", .size = .{ .width = 56, .height = 5 }, .draw = drawReplicationSlots },
     .{ .name = "TablePartitions", .size = .{ .width = 56, .height = 5 }, .draw = drawTablePartitions },
     .{ .name = "ConstraintList", .size = .{ .width = 56, .height = 5 }, .draw = drawConstraintList },
+    .{ .name = "TriggerList", .size = .{ .width = 56, .height = 5 }, .draw = drawTriggerList },
+    .{ .name = "SequenceMonitor", .size = .{ .width = 56, .height = 5 }, .draw = drawSequenceMonitor },
+    .{ .name = "RaftClusterCard", .size = .{ .width = 56, .height = 5 }, .draw = drawRaftClusterCard },
+    .{ .name = "HashRingView", .size = .{ .width = 56, .height = 5 }, .draw = drawHashRingView },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -8631,6 +8635,53 @@ fn drawConstraintList(s: *Stage) !void {
             .{ .constraint_name = "order_lines_pkey", .kind = .primary_key, .definition_summary = "id", .validated = true },
             .{ .constraint_name = "fk_order_ticket", .kind = .foreign_key, .definition_summary = "order_id▸orders", .on_delete_rule = "CASCADE", .validated = true },
             .{ .constraint_name = "fk_menu_dish", .kind = .foreign_key, .definition_summary = "dish_id▸dishes", .on_delete_rule = "RESTRICT", .validated = false },
+        },
+    });
+}
+
+fn drawTriggerList(s: *Stage) !void {
+    try s.widget(zui.db.TriggerList{
+        .table_title = "Triggers: public.orders",
+        .triggers = &.{
+            .{ .trigger_name = "trg_touch_updated_at", .timing = .before, .events_spec = "UPD", .function_call = "set_updated_at()", .enabled = true },
+            .{ .trigger_name = "trg_emit_kds_ticket", .timing = .after, .events_spec = "INS", .function_call = "notify_kds_bus()", .enabled = true },
+            .{ .trigger_name = "trg_legacy_pantry", .timing = .after, .events_spec = "DEL", .function_call = "sync_old_pantry()", .enabled = false },
+        },
+    });
+}
+
+fn drawSequenceMonitor(s: *Stage) !void {
+    try s.widget(zui.db.SequenceMonitor{
+        .title = "Sequences: pg-bistro",
+        .sequences = &.{
+            .{ .sequence_name = "order_lines_id_seq", .width = .int32, .used_pct = 92, .burn_per_day_label = "4.2M/d", .days_left = 41 },
+            .{ .sequence_name = "receipts_no_seq", .width = .int32, .used_pct = 78, .burn_per_day_label = "1.8M/d", .days_left = 260 },
+            .{ .sequence_name = "kds_events_id_seq", .width = .int64, .used_pct = 14, .burn_per_day_label = "9.5M/d", .days_left = 9999 },
+        },
+    });
+}
+
+fn drawRaftClusterCard(s: *Stage) !void {
+    try s.widget(zui.db.RaftClusterCard{
+        .group_name = "Raft: menu-kv-01",
+        .term = 48,
+        .commit_index = 12_840,
+        .election_timeout_ms = 150,
+        .peers = &.{
+            .{ .node_id = "kv-paris-1", .role = .leader, .match_index = 12_840, .heartbeat_ms = 6 },
+            .{ .node_id = "kv-lyon-2", .role = .follower, .match_index = 12_838, .heartbeat_ms = 42 },
+            .{ .node_id = "kv-milan-3", .role = .follower, .match_index = 12_840, .heartbeat_ms = 28 },
+        },
+    });
+}
+
+fn drawHashRingView(s: *Stage) !void {
+    try s.widget(zui.db.HashRingView{
+        .ring_title = "Hash Ring: menu-cache",
+        .nodes = &.{
+            .{ .node_name = "cache-paris-a", .vnodes = 256, .ownership_pct = 48, .moving_vnodes = -32, .hot_skew = true },
+            .{ .node_name = "cache-lyon-b", .vnodes = 256, .ownership_pct = 26, .moving_vnodes = 16 },
+            .{ .node_name = "cache-milan-c", .vnodes = 256, .ownership_pct = 26, .moving_vnodes = 16 },
         },
     });
 }

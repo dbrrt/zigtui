@@ -310,3 +310,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`WalMonitor`](reference/wal_monitor.md) | [`BufferCacheMap`](reference/buffer_cache_map.md) | [`BtreePageInspector`](reference/btree_page_inspector.md) | [`DeadlockGraph`](reference/deadlock_graph.md) |
 | ![TransactionList](screenshots/transaction_list.png) | ![ReplicationSlots](screenshots/replication_slots.png) | ![TablePartitions](screenshots/table_partitions.png) | ![ConstraintList](screenshots/constraint_list.png) |
 | [`TransactionList`](reference/transaction_list.md) | [`ReplicationSlots`](reference/replication_slots.md) | [`TablePartitions`](reference/table_partitions.md) | [`ConstraintList`](reference/constraint_list.md) |
+| ![TriggerList](screenshots/trigger_list.png) | ![SequenceMonitor](screenshots/sequence_monitor.png) | ![RaftClusterCard](screenshots/raft_cluster_card.png) | ![HashRingView](screenshots/hash_ring_view.png) |
+| [`TriggerList`](reference/trigger_list.md) | [`SequenceMonitor`](reference/sequence_monitor.md) | [`RaftClusterCard`](reference/raft_cluster_card.md) | [`HashRingView`](reference/hash_ring_view.md) |
