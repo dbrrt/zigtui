@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const export_format_bar = @import("export_format_bar.zig");
+const import_wizard_card = @import("import_wizard_card.zig");
+const join_builder = @import("join_builder.zig");
+const result_diff_view = @import("result_diff_view.zig");
 const column_profiler = @import("column_profiler.zig");
 const query_params_bar = @import("query_params_bar.zig");
 const warehouse_credits = @import("warehouse_credits.zig");
@@ -1810,6 +1814,18 @@ pub const db = struct {
     pub const SqlBindParamRow = query_params_bar.SqlBindParamRow;
     pub const ColumnProfiler = column_profiler.ColumnProfiler;
     pub const ColumnProfileRow = column_profiler.ColumnProfileRow;
+    pub const ResultDiffView = result_diff_view.ResultDiffView;
+    pub const ResultRowDiffKind = result_diff_view.ResultRowDiffKind;
+    pub const ResultDiffRow = result_diff_view.ResultDiffRow;
+    pub const JoinBuilder = join_builder.JoinBuilder;
+    pub const SqlJoinKind = join_builder.SqlJoinKind;
+    pub const JoinClauseRow = join_builder.JoinClauseRow;
+    pub const ImportWizardCard = import_wizard_card.ImportWizardCard;
+    pub const ImportSourceFormat = import_wizard_card.ImportSourceFormat;
+    pub const InferredImportColRow = import_wizard_card.InferredImportColRow;
+    pub const ExportFormatBar = export_format_bar.ExportFormatBar;
+    pub const ResultExportFormat = export_format_bar.ResultExportFormat;
+    pub const ExportPresetOption = export_format_bar.ExportPresetOption;
 };
 
 pub const net = struct {
@@ -2703,4 +2719,8 @@ test {
     _ = warehouse_credits;
     _ = query_params_bar;
     _ = column_profiler;
+    _ = result_diff_view;
+    _ = join_builder;
+    _ = import_wizard_card;
+    _ = export_format_bar;
 }

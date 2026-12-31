@@ -408,6 +408,10 @@ pub const categories = [_]Category{
         "WarehouseCredits",
         "QueryParamsBar",
         "ColumnProfiler",
+        "ResultDiffView",
+        "JoinBuilder",
+        "ImportWizardCard",
+        "ExportFormatBar",
     } },
     .{ .name = "Network", .widgets = &.{
         "RequestList",

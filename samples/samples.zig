@@ -674,6 +674,10 @@ pub const all: []const Sample = &.{
     .{ .name = "WarehouseCredits", .size = .{ .width = 56, .height = 5 }, .draw = drawWarehouseCredits },
     .{ .name = "QueryParamsBar", .size = .{ .width = 56, .height = 5 }, .draw = drawQueryParamsBar },
     .{ .name = "ColumnProfiler", .size = .{ .width = 56, .height = 5 }, .draw = drawColumnProfiler },
+    .{ .name = "ResultDiffView", .size = .{ .width = 56, .height = 5 }, .draw = drawResultDiffView },
+    .{ .name = "JoinBuilder", .size = .{ .width = 56, .height = 5 }, .draw = drawJoinBuilder },
+    .{ .name = "ImportWizardCard", .size = .{ .width = 56, .height = 5 }, .draw = drawImportWizardCard },
+    .{ .name = "ExportFormatBar", .size = .{ .width = 56, .height = 5 }, .draw = drawExportFormatBar },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -8931,6 +8935,52 @@ fn drawColumnProfiler(s: *Stage) !void {
             .{ .column_name = "ticket_total_eur", .sql_type = "numeric", .null_pct = 0, .distinct_label = "3.2k", .range_summary = "6..420" },
             .{ .column_name = "station_code", .sql_type = "varchar", .null_pct = 0, .distinct_label = "6", .range_summary = "GRL..PST" },
             .{ .column_name = "sommelier_note", .sql_type = "text", .null_pct = 68, .distinct_label = "410", .range_summary = "a..z" },
+        },
+    });
+}
+
+fn drawResultDiffView(s: *Stage) !void {
+    try s.widget(zui.db.ResultDiffView{
+        .title = "Result Diff (staging vs prod)",
+        .rows_diff = &.{
+            .{ .pk_key = "dish_id=104", .column_name = "price_eur", .left_value = "28.00", .right_value = "31.50", .diff_kind = .modified },
+            .{ .pk_key = "dish_id=108", .column_name = "price_eur", .left_value = "19.00", .right_value = "19.00", .diff_kind = .unchanged },
+            .{ .pk_key = "dish_id=112", .column_name = "slug", .right_value = "tarte_tatin", .diff_kind = .inserted },
+            .{ .pk_key = "dish_id=091", .column_name = "slug", .left_value = "winter_consomme", .diff_kind = .deleted },
+        },
+    });
+}
+
+fn drawJoinBuilder(s: *Stage) !void {
+    try s.widget(zui.db.JoinBuilder{
+        .base_table = "FROM orders o",
+        .joins = &.{
+            .{ .target_table = "dining_tables t", .on_predicate = "o.table_id=t.id", .join_kind = .inner, .cardinality_hint = "N:1" },
+            .{ .target_table = "order_lines l", .on_predicate = "o.id=l.order_id", .join_kind = .left_outer, .cardinality_hint = "1:N", .fanout_risk = true },
+            .{ .target_table = "wine_pairings w", .on_predicate = "l.sku=w.dish_sku", .join_kind = .left_outer, .cardinality_hint = "N:1" },
+        },
+    });
+}
+
+fn drawImportWizardCard(s: *Stage) !void {
+    try s.widget(zui.db.ImportWizardCard{
+        .target_table = "IMPORT -> raw.supplier_invoices",
+        .source_format = .csv,
+        .columns = &.{
+            .{ .source_field = "invoice_no", .target_sql_type = "varchar", .nullable = false, .sample_val = "INV-882" },
+            .{ .source_field = "harvest_date", .target_sql_type = "date", .nullable = false, .sample_val = "2026-04-18" },
+            .{ .source_field = "kg_rate_eur", .target_sql_type = "numeric", .nullable = true, .coercion_errors = 3, .sample_val = "14.20" },
+        },
+    });
+}
+
+fn drawExportFormatBar(s: *Stage) !void {
+    try s.widget(zui.db.ExportFormatBar{
+        .title = "Export Result (4,820 rows)",
+        .presets = &.{
+            .{ .preset_label = "Sommelier CSV", .format = .csv, .delimiter = ";", .null_token = "NA", .row_limit = 10_000, .gzip = true },
+            .{ .preset_label = "Audit JSONL", .format = .jsonl, .delimiter = "\\n", .null_token = "null", .row_limit = 50_000 },
+            .{ .preset_label = "Fixture SQL", .format = .sql_insert, .delimiter = ",", .null_token = "NULL", .row_limit = 500 },
         },
     });
 }

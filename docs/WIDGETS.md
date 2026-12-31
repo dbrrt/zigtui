@@ -322,3 +322,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`DataQualityCard`](reference/data_quality_card.md) | [`FreshnessMatrix`](reference/freshness_matrix.md) | [`LakehouseSnapshots`](reference/lakehouse_snapshots.md) | [`SmallFilesGauge`](reference/small_files_gauge.md) |
 | ![WatermarkTimeline](screenshots/watermark_timeline.png) | ![WarehouseCredits](screenshots/warehouse_credits.png) | ![QueryParamsBar](screenshots/query_params_bar.png) | ![ColumnProfiler](screenshots/column_profiler.png) |
 | [`WatermarkTimeline`](reference/watermark_timeline.md) | [`WarehouseCredits`](reference/warehouse_credits.md) | [`QueryParamsBar`](reference/query_params_bar.md) | [`ColumnProfiler`](reference/column_profiler.md) |
+| ![ResultDiffView](screenshots/result_diff_view.png) | ![JoinBuilder](screenshots/join_builder.png) | ![ImportWizardCard](screenshots/import_wizard_card.png) | ![ExportFormatBar](screenshots/export_format_bar.png) |
+| [`ResultDiffView`](reference/result_diff_view.md) | [`JoinBuilder`](reference/join_builder.md) | [`ImportWizardCard`](reference/import_wizard_card.md) | [`ExportFormatBar`](reference/export_format_bar.md) |
