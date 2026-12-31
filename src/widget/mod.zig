@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const kernel_modules = @import("kernel_modules.zig");
+const irq_matrix = @import("irq_matrix.zig");
+const port_knock_status = @import("port_knock_status.zig");
+const dnssec_chain = @import("dnssec_chain.zig");
 const csp_policy_view = @import("csp_policy_view.zig");
 const oauth_flow_view = @import("oauth_flow_view.zig");
 const ct_log_monitor = @import("ct_log_monitor.zig");
@@ -1992,6 +1996,12 @@ pub const net = struct {
     pub const CspPolicyView = csp_policy_view.CspPolicyView;
     pub const CspRiskLevel = csp_policy_view.CspRiskLevel;
     pub const CspDirectiveRow = csp_policy_view.CspDirectiveRow;
+    pub const DnssecChain = dnssec_chain.DnssecChain;
+    pub const DnssecValStatus = dnssec_chain.DnssecValStatus;
+    pub const DnssecZoneLinkRow = dnssec_chain.DnssecZoneLinkRow;
+    pub const PortKnockStatus = port_knock_status.PortKnockStatus;
+    pub const SpaLeaseState = port_knock_status.SpaLeaseState;
+    pub const PortKnockLeaseRow = port_knock_status.PortKnockLeaseRow;
 };
 
 pub const charts = struct {
@@ -2204,6 +2214,11 @@ pub const sys = struct {
     pub const SystemdUnitCard = systemd_unit_card.SystemdUnitCard;
     pub const UnitActiveState = systemd_unit_card.UnitActiveState;
     pub const UnitAction = systemd_unit_card.UnitAction;
+    pub const IrqMatrix = irq_matrix.IrqMatrix;
+    pub const IrqLineRow = irq_matrix.IrqLineRow;
+    pub const KernelModules = kernel_modules.KernelModules;
+    pub const KmodTaintKind = kernel_modules.KmodTaintKind;
+    pub const KernelModuleRow = kernel_modules.KernelModuleRow;
 };
 
 test {
@@ -2876,4 +2891,8 @@ test {
     _ = ct_log_monitor;
     _ = oauth_flow_view;
     _ = csp_policy_view;
+    _ = dnssec_chain;
+    _ = port_knock_status;
+    _ = irq_matrix;
+    _ = kernel_modules;
 }

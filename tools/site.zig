@@ -466,6 +466,8 @@ pub const categories = [_]Category{
         "CtLogMonitor",
         "OauthFlowView",
         "CspPolicyView",
+        "DnssecChain",
+        "PortKnockStatus",
     } },
     .{ .name = "System", .widgets = &.{
         "ProcessList",
@@ -485,6 +487,8 @@ pub const categories = [_]Category{
         "AudioMixer",
         "MuxBar",
         "SystemdUnitCard",
+        "IrqMatrix",
+        "KernelModules",
     } },
 };
 

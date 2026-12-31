@@ -340,3 +340,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`WafEventsList`](reference/waf_events_list.md) | [`IdsAlertStream`](reference/ids_alert_stream.md) | [`IpReputationCard`](reference/ip_reputation_card.md) | [`KeyringBrowser`](reference/keyring_browser.md) |
 | ![CertChainTree](screenshots/cert_chain_tree.png) | ![CtLogMonitor](screenshots/ct_log_monitor.png) | ![OauthFlowView](screenshots/oauth_flow_view.png) | ![CspPolicyView](screenshots/csp_policy_view.png) |
 | [`CertChainTree`](reference/cert_chain_tree.md) | [`CtLogMonitor`](reference/ct_log_monitor.md) | [`OauthFlowView`](reference/oauth_flow_view.md) | [`CspPolicyView`](reference/csp_policy_view.md) |
+| ![DnssecChain](screenshots/dnssec_chain.png) | ![PortKnockStatus](screenshots/port_knock_status.png) | ![IrqMatrix](screenshots/irq_matrix.png) | ![KernelModules](screenshots/kernel_modules.png) |
+| [`DnssecChain`](reference/dnssec_chain.md) | [`PortKnockStatus`](reference/port_knock_status.md) | [`IrqMatrix`](reference/irq_matrix.md) | [`KernelModules`](reference/kernel_modules.md) |

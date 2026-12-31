@@ -710,6 +710,10 @@ pub const all: []const Sample = &.{
     .{ .name = "CtLogMonitor", .size = .{ .width = 56, .height = 5 }, .draw = drawCtLogMonitor },
     .{ .name = "OauthFlowView", .size = .{ .width = 56, .height = 5 }, .draw = drawOauthFlowView },
     .{ .name = "CspPolicyView", .size = .{ .width = 56, .height = 5 }, .draw = drawCspPolicyView },
+    .{ .name = "DnssecChain", .size = .{ .width = 56, .height = 5 }, .draw = drawDnssecChain },
+    .{ .name = "PortKnockStatus", .size = .{ .width = 56, .height = 5 }, .draw = drawPortKnockStatus },
+    .{ .name = "IrqMatrix", .size = .{ .width = 56, .height = 5 }, .draw = drawIrqMatrix },
+    .{ .name = "KernelModules", .size = .{ .width = 56, .height = 5 }, .draw = drawKernelModules },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -9372,6 +9376,50 @@ fn drawCspPolicyView(s: *Stage) !void {
             .{ .directive_name = "script-src", .sources_expr = "'nonce-9f2a' 'strict-dynamic'", .violation_reports = 0, .risk = .strict_safe },
             .{ .directive_name = "img-src", .sources_expr = "'self' https://cdn.bistro.paris", .violation_reports = 2, .risk = .broad_warning },
             .{ .directive_name = "style-src", .sources_expr = "'self' 'unsafe-inline'", .violation_reports = 17, .risk = .unsafe_high },
+        },
+    });
+}
+
+fn drawDnssecChain(s: *Stage) !void {
+    try s.widget(zui.net.DnssecChain{
+        .qname_title = "DNSSEC AD: pos.bistro.paris.",
+        .links = &.{
+            .{ .zone_name = ". (root)", .rr_summary = "KSK->ZSK", .algo_label = "RSA256", .key_tag = 20326, .status = .secure_ad },
+            .{ .zone_name = "paris.", .rr_summary = "DS->DNSKEY", .algo_label = "RSA256", .key_tag = 51092, .status = .secure_ad },
+            .{ .zone_name = "bistro.paris.", .rr_summary = "RRSIG->A", .algo_label = "ECDSA256", .key_tag = 44112, .status = .secure_ad },
+        },
+    });
+}
+
+fn drawPortKnockStatus(s: *Stage) !void {
+    try s.widget(zui.net.PortKnockStatus{
+        .bastion_title = "SPA Bastion: fwknopd (nft)",
+        .leases = &.{
+            .{ .client_ip = "82.64.12.9", .unlocked_port = "tcp/22", .principal_tag = "chef-ed", .remaining_secs = 46, .window_secs = 60, .state = .open_window },
+            .{ .client_ip = "176.158.9.4", .unlocked_port = "tcp/5432", .principal_tag = "cellar", .remaining_secs = 8, .window_secs = 60, .state = .closing_soon },
+            .{ .client_ip = "91.160.4.2", .unlocked_port = "tcp/22", .principal_tag = "audit", .remaining_secs = 0, .window_secs = 60, .state = .revoked_closed },
+        },
+    });
+}
+
+fn drawIrqMatrix(s: *Stage) !void {
+    try s.widget(zui.sys.IrqMatrix{
+        .title = "IRQ Affinity (CPU0..3)",
+        .lines = &.{
+            .{ .irq_id = "129", .device_name = "nvme0q1", .chip_type = "MSI-X", .core_rates = .{ 840, 810, 795, 825 }, .skewed_affinity = false },
+            .{ .irq_id = "144", .device_name = "eth0-rx0", .chip_type = "MSI-X", .core_rates = .{ 9600, 12, 0, 0 }, .skewed_affinity = true },
+            .{ .irq_id = "152", .device_name = "xhci-pos", .chip_type = "MSI", .core_rates = .{ 110, 105, 98, 102 }, .skewed_affinity = false },
+        },
+    });
+}
+
+fn drawKernelModules(s: *Stage) !void {
+    try s.widget(zui.sys.KernelModules{
+        .kernel_title = "Kernel Modules: 6.12.8-bistro",
+        .modules = &.{
+            .{ .module_name = "wireguard", .size_kib = 112, .ref_count = 2, .used_by = "udp_tun", .taint = .intree_signed },
+            .{ .module_name = "nft_chain_nat", .size_kib = 28, .ref_count = 4, .used_by = "nf_nat", .taint = .intree_signed },
+            .{ .module_name = "zfs", .size_kib = 4680, .ref_count = 6, .used_by = "spl", .taint = .out_of_tree },
         },
     });
 }
