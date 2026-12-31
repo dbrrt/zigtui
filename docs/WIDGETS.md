@@ -342,3 +342,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`CertChainTree`](reference/cert_chain_tree.md) | [`CtLogMonitor`](reference/ct_log_monitor.md) | [`OauthFlowView`](reference/oauth_flow_view.md) | [`CspPolicyView`](reference/csp_policy_view.md) |
 | ![DnssecChain](screenshots/dnssec_chain.png) | ![PortKnockStatus](screenshots/port_knock_status.png) | ![IrqMatrix](screenshots/irq_matrix.png) | ![KernelModules](screenshots/kernel_modules.png) |
 | [`DnssecChain`](reference/dnssec_chain.md) | [`PortKnockStatus`](reference/port_knock_status.md) | [`IrqMatrix`](reference/irq_matrix.md) | [`KernelModules`](reference/kernel_modules.md) |
+| ![SysctlEditor](screenshots/sysctl_editor.png) | ![EbpfPrograms](screenshots/ebpf_programs.png) | ![PsiPressureMeters](screenshots/psi_pressure_meters.png) | ![SlabTopTable](screenshots/slab_top_table.png) |
+| [`SysctlEditor`](reference/sysctl_editor.md) | [`EbpfPrograms`](reference/ebpf_programs.md) | [`PsiPressureMeters`](reference/psi_pressure_meters.md) | [`SlabTopTable`](reference/slab_top_table.md) |

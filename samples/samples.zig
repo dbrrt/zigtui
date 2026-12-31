@@ -714,6 +714,10 @@ pub const all: []const Sample = &.{
     .{ .name = "PortKnockStatus", .size = .{ .width = 56, .height = 5 }, .draw = drawPortKnockStatus },
     .{ .name = "IrqMatrix", .size = .{ .width = 56, .height = 5 }, .draw = drawIrqMatrix },
     .{ .name = "KernelModules", .size = .{ .width = 56, .height = 5 }, .draw = drawKernelModules },
+    .{ .name = "SysctlEditor", .size = .{ .width = 56, .height = 5 }, .draw = drawSysctlEditor },
+    .{ .name = "EbpfPrograms", .size = .{ .width = 56, .height = 5 }, .draw = drawEbpfPrograms },
+    .{ .name = "PsiPressureMeters", .size = .{ .width = 56, .height = 5 }, .draw = drawPsiPressureMeters },
+    .{ .name = "SlabTopTable", .size = .{ .width = 56, .height = 5 }, .draw = drawSlabTopTable },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -9420,6 +9424,50 @@ fn drawKernelModules(s: *Stage) !void {
             .{ .module_name = "wireguard", .size_kib = 112, .ref_count = 2, .used_by = "udp_tun", .taint = .intree_signed },
             .{ .module_name = "nft_chain_nat", .size_kib = 28, .ref_count = 4, .used_by = "nf_nat", .taint = .intree_signed },
             .{ .module_name = "zfs", .size_kib = 4680, .ref_count = 6, .used_by = "spl", .taint = .out_of_tree },
+        },
+    });
+}
+
+fn drawSysctlEditor(s: *Stage) !void {
+    try s.widget(zui.sys.SysctlEditor{
+        .title = "sysctl: 99-bistro.conf",
+        .tunables = &.{
+            .{ .oid_key = "net.ipv4.tcp_congestion_control", .current_value = "bbr", .default_value = "cubic", .modified = true, .persisted_conf = true },
+            .{ .oid_key = "vm.swappiness", .current_value = "10", .default_value = "60", .modified = true, .persisted_conf = false },
+            .{ .oid_key = "fs.file-max", .current_value = "2097152", .default_value = "2097152", .modified = false, .persisted_conf = true },
+        },
+    });
+}
+
+fn drawEbpfPrograms(s: *Stage) !void {
+    try s.widget(zui.sys.EbpfPrograms{
+        .title = "eBPF Programs (bpftool JIT)",
+        .programs = &.{
+            .{ .prog_id = 41, .prog_name = "xdp_syn_guard", .hook = .xdp_drv, .attach_target = "eth0", .jit_bytes = 2480, .map_fill_pct = 34 },
+            .{ .prog_id = 58, .prog_name = "pg_query_lat", .hook = .kprobe, .attach_target = "tcp_send", .jit_bytes = 1640, .map_fill_pct = 76 },
+            .{ .prog_id = 63, .prog_name = "nvme_blk_rq", .hook = .tracepoint, .attach_target = "block_rq", .jit_bytes = 920, .map_fill_pct = 18 },
+        },
+    });
+}
+
+fn drawPsiPressureMeters(s: *Stage) !void {
+    try s.widget(zui.sys.PsiPressureMeters{
+        .title = "Linux PSI (/proc/pressure)",
+        .resources = &.{
+            .{ .resource_name = "cpu", .some_avg10_pct = 3.2, .some_avg60_pct = 2.4, .full_avg10_pct = 0.0, .total_stall_ms = 1420 },
+            .{ .resource_name = "memory", .some_avg10_pct = 9.4, .some_avg60_pct = 6.1, .full_avg10_pct = 1.8, .total_stall_ms = 8900 },
+            .{ .resource_name = "io", .some_avg10_pct = 27.6, .some_avg60_pct = 18.5, .full_avg10_pct = 11.4, .total_stall_ms = 51200 },
+        },
+    });
+}
+
+fn drawSlabTopTable(s: *Stage) !void {
+    try s.widget(zui.sys.SlabTopTable{
+        .title = "SLUB Caches (/proc/slabinfo)",
+        .caches = &.{
+            .{ .cache_name = "dentry", .active_objs = 214000, .obj_size_bytes = 192, .cache_kib = 40125, .use_pct = 96, .reclaimable = true },
+            .{ .cache_name = "ext4_inode_cache", .active_objs = 48200, .obj_size_bytes = 1096, .cache_kib = 51600, .use_pct = 94, .reclaimable = true },
+            .{ .cache_name = "kmalloc-2k", .active_objs = 6200, .obj_size_bytes = 2048, .cache_kib = 18400, .use_pct = 68, .reclaimable = false },
         },
     });
 }

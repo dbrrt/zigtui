@@ -489,6 +489,10 @@ pub const categories = [_]Category{
         "SystemdUnitCard",
         "IrqMatrix",
         "KernelModules",
+        "SysctlEditor",
+        "EbpfPrograms",
+        "PsiPressureMeters",
+        "SlabTopTable",
     } },
 };
 

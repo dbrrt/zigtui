@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const slab_top_table = @import("slab_top_table.zig");
+const psi_pressure_meters = @import("psi_pressure_meters.zig");
+const ebpf_programs = @import("ebpf_programs.zig");
+const sysctl_editor = @import("sysctl_editor.zig");
 const kernel_modules = @import("kernel_modules.zig");
 const irq_matrix = @import("irq_matrix.zig");
 const port_knock_status = @import("port_knock_status.zig");
@@ -2219,6 +2223,15 @@ pub const sys = struct {
     pub const KernelModules = kernel_modules.KernelModules;
     pub const KmodTaintKind = kernel_modules.KmodTaintKind;
     pub const KernelModuleRow = kernel_modules.KernelModuleRow;
+    pub const SysctlEditor = sysctl_editor.SysctlEditor;
+    pub const SysctlTunableRow = sysctl_editor.SysctlTunableRow;
+    pub const EbpfPrograms = ebpf_programs.EbpfPrograms;
+    pub const EbpfHookKind = ebpf_programs.EbpfHookKind;
+    pub const EbpfProgramRow = ebpf_programs.EbpfProgramRow;
+    pub const PsiPressureMeters = psi_pressure_meters.PsiPressureMeters;
+    pub const PsiResourceRow = psi_pressure_meters.PsiResourceRow;
+    pub const SlabTopTable = slab_top_table.SlabTopTable;
+    pub const SlabCacheRow = slab_top_table.SlabCacheRow;
 };
 
 test {
@@ -2895,4 +2908,8 @@ test {
     _ = port_knock_status;
     _ = irq_matrix;
     _ = kernel_modules;
+    _ = sysctl_editor;
+    _ = ebpf_programs;
+    _ = psi_pressure_meters;
+    _ = slab_top_table;
 }
