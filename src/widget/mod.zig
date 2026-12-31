@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const hook_runner = @import("hook_runner.zig");
+const secret_scan_alerts = @import("secret_scan_alerts.zig");
+const provenance_card = @import("provenance_card.zig");
+const sbom_browser = @import("sbom_browser.zig");
 const signature_card = @import("signature_card.zig");
 const release_assets = @import("release_assets.zig");
 const contributor_grid = @import("contributor_grid.zig");
@@ -1235,6 +1239,18 @@ pub const git = struct {
     pub const SignatureCard = signature_card.SignatureCard;
     pub const SigScheme = signature_card.SigScheme;
     pub const SigTrustState = signature_card.SigTrustState;
+    pub const SbomBrowser = sbom_browser.SbomBrowser;
+    pub const SbomFormat = sbom_browser.SbomFormat;
+    pub const SbomComponent = sbom_browser.SbomComponent;
+    pub const ProvenanceCard = provenance_card.ProvenanceCard;
+    pub const SlsaLevel = provenance_card.SlsaLevel;
+    pub const SecretScanAlerts = secret_scan_alerts.SecretScanAlerts;
+    pub const SecretRevokeState = secret_scan_alerts.SecretRevokeState;
+    pub const SecretAlertRow = secret_scan_alerts.SecretAlertRow;
+    pub const HookRunner = hook_runner.HookRunner;
+    pub const HookStage = hook_runner.HookStage;
+    pub const HookRunState = hook_runner.HookRunState;
+    pub const HookEntry = hook_runner.HookEntry;
 };
 
 pub const dev = struct {
@@ -2142,4 +2158,8 @@ test {
     _ = contributor_grid;
     _ = release_assets;
     _ = signature_card;
+    _ = sbom_browser;
+    _ = provenance_card;
+    _ = secret_scan_alerts;
+    _ = hook_runner;
 }

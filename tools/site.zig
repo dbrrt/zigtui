@@ -225,6 +225,10 @@ pub const categories = [_]Category{
         "ContributorGrid",
         "ReleaseAssets",
         "SignatureCard",
+        "SbomBrowser",
+        "ProvenanceCard",
+        "SecretScanAlerts",
+        "HookRunner",
     } },
     .{ .name = "Build, test and debug", .widgets = &.{
         "TestExplorer",

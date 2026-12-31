@@ -554,6 +554,10 @@ pub const all: []const Sample = &.{
     .{ .name = "ContributorGrid", .size = .{ .width = 56, .height = 5 }, .draw = drawContributorGrid },
     .{ .name = "ReleaseAssets", .size = .{ .width = 56, .height = 5 }, .draw = drawReleaseAssets },
     .{ .name = "SignatureCard", .size = .{ .width = 56, .height = 3 }, .draw = drawSignatureCard },
+    .{ .name = "SbomBrowser", .size = .{ .width = 56, .height = 5 }, .draw = drawSbomBrowser },
+    .{ .name = "ProvenanceCard", .size = .{ .width = 56, .height = 4 }, .draw = drawProvenanceCard },
+    .{ .name = "SecretScanAlerts", .size = .{ .width = 56, .height = 5 }, .draw = drawSecretScanAlerts },
+    .{ .name = "HookRunner", .size = .{ .width = 56, .height = 5 }, .draw = drawHookRunner },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -7309,5 +7313,55 @@ fn drawSignatureCard(s: *Stage) !void {
         .signer = "auguste@bistro.dev",
         .fingerprint = "SHA256:k8Lp9xR4vN2mQ7z9wB5tJ3cH",
         .timestamp = "2026-04-17",
+    });
+}
+
+fn drawSbomBrowser(s: *Stage) !void {
+    try s.widget(zui.git.SbomBrowser{
+        .title = "SBOM Components",
+        .format = .cyclonedx,
+        .spec_version = "1.6",
+        .components = &.{
+            .{ .purl = "pkg:zig/bistro@1.4.0", .supplier = "bistro", .sha256 = "a8c412f", .depth = 0 },
+            .{ .purl = "pkg:zig/zspice@0.9.2", .supplier = "cellar", .sha256 = "e91b03d", .depth = 1 },
+            .{ .purl = "pkg:zig/zbroth@0.4.1", .supplier = "pantry", .sha256 = "7c40f9a", .depth = 1 },
+            .{ .purl = "pkg:zig/zsaffron@0.2.0", .supplier = "spiceco", .sha256 = "3d85e1b", .depth = 2 },
+        },
+    });
+}
+
+fn drawProvenanceCard(s: *Stage) !void {
+    try s.widget(zui.git.ProvenanceCard{
+        .artifact_name = "bistro-1.4.tar.gz",
+        .slsa_level = .slsa_3,
+        .builder_id = "ci.bistro.dev/hermetic-v2",
+        .source_uri = "git+https://bistro.dev/core@v1.4.0",
+        .commit_digest = "sha256:94e0c81b3a72f5d1e6a04c92",
+        .reproducible = true,
+        .verified = true,
+    });
+}
+
+fn drawSecretScanAlerts(s: *Stage) !void {
+    try s.widget(zui.git.SecretScanAlerts{
+        .title = "Secret Scan Alerts",
+        .alerts = &.{
+            .{ .pattern_kind = "STRIPE-KEY", .commit_hash = "9f1a4c", .location = "pos.zig:42", .state = .active },
+            .{ .pattern_kind = "AWS-SECRET", .commit_hash = "7c20e8", .location = "sync.zig:89", .state = .revoked },
+            .{ .pattern_kind = "HMAC-TOKEN", .commit_hash = "3b82d1", .location = "test.zig:11", .state = .bypassed, .bypass_reason = "fixture" },
+            .{ .pattern_kind = "SMTP-PASS", .commit_hash = "e419b0", .location = "mail.zig:27", .state = .revoked },
+        },
+    });
+}
+
+fn drawHookRunner(s: *Stage) !void {
+    try s.widget(zui.git.HookRunner{
+        .stage = .pre_commit,
+        .hooks = &.{
+            .{ .name = "zig-fmt", .state = .passed, .runtime_ms = 64, .modified_files = 2 },
+            .{ .name = "recipe-lint", .state = .failed, .runtime_ms = 142 },
+            .{ .name = "secret-scan", .state = .passed, .runtime_ms = 38 },
+            .{ .name = "allergen-audit", .state = .running, .runtime_ms = 95 },
+        },
     });
 }
