@@ -582,6 +582,10 @@ pub const all: []const Sample = &.{
     .{ .name = "AbiCheckTable", .size = .{ .width = 56, .height = 5 }, .draw = drawAbiCheckTable },
     .{ .name = "PropertyShrinkView", .size = .{ .width = 56, .height = 5 }, .draw = drawPropertyShrinkView },
     .{ .name = "ProofObligations", .size = .{ .width = 56, .height = 5 }, .draw = drawProofObligations },
+    .{ .name = "PmuCounters", .size = .{ .width = 56, .height = 5 }, .draw = drawPmuCounters },
+    .{ .name = "CacheLineView", .size = .{ .width = 56, .height = 6 }, .draw = drawCacheLineView },
+    .{ .name = "BranchHotspots", .size = .{ .width = 56, .height = 5 }, .draw = drawBranchHotspots },
+    .{ .name = "LockContentionTable", .size = .{ .width = 56, .height = 5 }, .draw = drawLockContentionTable },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -7713,6 +7717,56 @@ fn drawProofObligations(s: *Stage) !void {
             .{ .kind = "inv", .goal = "brix_sum <= MAX_BRIX", .solver = "z3", .verdict = .proven, .solve_ms = 24 },
             .{ .kind = "bounds", .goal = "lane_idx < 16", .solver = "cvc5", .verdict = .counterexample, .solve_ms = 41 },
             .{ .kind = "no-ovf", .goal = "temp_c * gain < 32767", .solver = "cvc5", .verdict = .timeout, .solve_ms = 500 },
+        },
+    });
+}
+
+fn drawPmuCounters(s: *Stage) !void {
+    try s.widget(zui.dev.PmuCounters{
+        .title = "PMU: whiskSimd",
+        .cycles_per_sec_mhz = 4200,
+        .counters = &.{
+            .{ .label = "IPC (ret/cyc)", .value_text = "2.94", .target_text = ">2.5", .fill_pct = 74, .health = .healthy },
+            .{ .label = "Branch Miss", .value_text = "2.8%", .target_text = "<1.5%", .fill_pct = 56, .health = .elevated },
+            .{ .label = "L1D Miss", .value_text = "1.1%", .target_text = "<2.0%", .fill_pct = 28, .health = .healthy },
+            .{ .label = "LLC / Backend Stall", .value_text = "24.6%", .target_text = "<8.0%", .fill_pct = 88, .health = .bottleneck },
+        },
+    });
+}
+
+fn drawCacheLineView(s: *Stage) !void {
+    try s.widget(zui.dev.CacheLineView{
+        .struct_name = "struct OvenOrderRing",
+        .line_bytes = 64,
+        .fields = &.{
+            .{ .field_name = "brix_lut_ptr", .offset_b = 0, .size_b = 16, .writer_thread = "init", .sharing = .read_mostly },
+            .{ .field_name = "head_ticket", .offset_b = 16, .size_b = 8, .writer_thread = "expo-0", .sharing = .false_sharing },
+            .{ .field_name = "tail_ticket", .offset_b = 24, .size_b = 8, .writer_thread = "oven-1", .sharing = .false_sharing },
+            .{ .field_name = "crumb_span", .offset_b = 56, .size_b = 16, .writer_thread = "prep-2", .sharing = .cold },
+        },
+    });
+}
+
+fn drawBranchHotspots(s: *Stage) !void {
+    try s.widget(zui.dev.BranchHotspots{
+        .symbol_name = "whiskSimd+branches",
+        .branches = &.{
+            .{ .pc_addr = 0x1028, .mnemonic = "jb .clamp_brix", .mispredict_tenths_pct = 164, .trip_count = 4096, .cycle_share_pct = 38 },
+            .{ .pc_addr = 0x1044, .mnemonic = "je .skip_glaze", .mispredict_tenths_pct = 52, .trip_count = 2048, .cycle_share_pct = 19 },
+            .{ .pc_addr = 0x1060, .mnemonic = "jg .vent_steam", .mispredict_tenths_pct = 118, .trip_count = 1024, .cycle_share_pct = 27 },
+            .{ .pc_addr = 0x107c, .mnemonic = "jne .lane_tail", .mispredict_tenths_pct = 7, .trip_count = 32768, .cycle_share_pct = 9 },
+        },
+    });
+}
+
+fn drawLockContentionTable(s: *Stage) !void {
+    try s.widget(zui.dev.LockContentionTable{
+        .title = "Lock Contention: bistro",
+        .locks = &.{
+            .{ .lock_name = "pass_queue_mtx", .kind = .mutex, .wait_ms = 184, .acquisitions = 960, .max_hold_us = 920, .top_waiter = "oven-2" },
+            .{ .lock_name = "sauce_pool_spn", .kind = .spinlock, .wait_ms = 64, .acquisitions = 8400, .max_hold_us = 110, .top_waiter = "prep-1" },
+            .{ .lock_name = "menu_cache_rw", .kind = .rwlock, .wait_ms = 11, .acquisitions = 5100, .max_hold_us = 75, .top_waiter = "host-0" },
+            .{ .lock_name = "timer_wheel_mtx", .kind = .mutex, .wait_ms = 4, .acquisitions = 1200, .max_hold_us = 32, .top_waiter = "cron-0" },
         },
     });
 }

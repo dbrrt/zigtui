@@ -276,6 +276,10 @@ pub const categories = [_]Category{
         "AbiCheckTable",
         "PropertyShrinkView",
         "ProofObligations",
+        "PmuCounters",
+        "CacheLineView",
+        "BranchHotspots",
+        "LockContentionTable",
     } },
     .{ .name = "Operations", .widgets = &.{
         "UptimeBar",

@@ -276,3 +276,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`ComptimeTrace`](reference/comptime_trace.md) | [`SymbolDemangler`](reference/symbol_demangler.md) | [`RelocationTable`](reference/relocation_table.md) | [`DwarfBrowser`](reference/dwarf_browser.md) |
 | ![LinkerMapView](screenshots/linker_map_view.png) | ![AbiCheckTable](screenshots/abi_check_table.png) | ![PropertyShrinkView](screenshots/property_shrink_view.png) | ![ProofObligations](screenshots/proof_obligations.png) |
 | [`LinkerMapView`](reference/linker_map_view.md) | [`AbiCheckTable`](reference/abi_check_table.md) | [`PropertyShrinkView`](reference/property_shrink_view.md) | [`ProofObligations`](reference/proof_obligations.md) |
+| ![PmuCounters](screenshots/pmu_counters.png) | ![CacheLineView](screenshots/cache_line_view.png) | ![BranchHotspots](screenshots/branch_hotspots.png) | ![LockContentionTable](screenshots/lock_contention_table.png) |
+| [`PmuCounters`](reference/pmu_counters.md) | [`CacheLineView`](reference/cache_line_view.md) | [`BranchHotspots`](reference/branch_hotspots.md) | [`LockContentionTable`](reference/lock_contention_table.md) |

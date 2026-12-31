@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const lock_contention_table = @import("lock_contention_table.zig");
+const branch_hotspots = @import("branch_hotspots.zig");
+const cache_line_view = @import("cache_line_view.zig");
+const pmu_counters = @import("pmu_counters.zig");
 const proof_obligations = @import("proof_obligations.zig");
 const property_shrink_view = @import("property_shrink_view.zig");
 const abi_check_table = @import("abi_check_table.zig");
@@ -1388,6 +1392,17 @@ pub const dev = struct {
     pub const ProofObligations = proof_obligations.ProofObligations;
     pub const SolverVerdict = proof_obligations.SolverVerdict;
     pub const ProofObligationRow = proof_obligations.ProofObligationRow;
+    pub const PmuCounters = pmu_counters.PmuCounters;
+    pub const PmuCounterHealth = pmu_counters.PmuCounterHealth;
+    pub const PmuCounterTile = pmu_counters.PmuCounterTile;
+    pub const CacheLineView = cache_line_view.CacheLineView;
+    pub const CacheFieldSharing = cache_line_view.CacheFieldSharing;
+    pub const CacheFieldSlot = cache_line_view.CacheFieldSlot;
+    pub const BranchHotspots = branch_hotspots.BranchHotspots;
+    pub const BranchInstructionRow = branch_hotspots.BranchInstructionRow;
+    pub const LockContentionTable = lock_contention_table.LockContentionTable;
+    pub const LockKind = lock_contention_table.LockKind;
+    pub const LockContentionRow = lock_contention_table.LockContentionRow;
 };
 
 pub const ops = struct {
@@ -2276,4 +2291,8 @@ test {
     _ = abi_check_table;
     _ = property_shrink_view;
     _ = proof_obligations;
+    _ = pmu_counters;
+    _ = cache_line_view;
+    _ = branch_hotspots;
+    _ = lock_contention_table;
 }
