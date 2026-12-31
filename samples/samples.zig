@@ -634,6 +634,10 @@ pub const all: []const Sample = &.{
     .{ .name = "SecretRotationTable", .size = .{ .width = 56, .height = 5 }, .draw = drawSecretRotationTable },
     .{ .name = "RbacMatrix", .size = .{ .width = 56, .height = 5 }, .draw = drawRbacMatrix },
     .{ .name = "IamPolicyView", .size = .{ .width = 56, .height = 5 }, .draw = drawIamPolicyView },
+    .{ .name = "AccessRequestQueue", .size = .{ .width = 56, .height = 5 }, .draw = drawAccessRequestQueue },
+    .{ .name = "SessionAuditList", .size = .{ .width = 56, .height = 5 }, .draw = drawSessionAuditList },
+    .{ .name = "ComplianceChecklist", .size = .{ .width = 56, .height = 5 }, .draw = drawComplianceChecklist },
+    .{ .name = "UnitEconomicsCard", .size = .{ .width = 56, .height = 5 }, .draw = drawUnitEconomicsCard },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -8416,6 +8420,56 @@ fn drawIamPolicyView(s: *Stage) !void {
             .{ .sid = "LegacyKmsWild", .effect = .allow, .action_pattern = "kms:*", .resource_pattern = "*" },
             .{ .sid = "DenyPublicAcl", .effect = .deny, .action_pattern = "s3:PutAcl", .resource_pattern = "s3:*", .condition_key = "Pub" },
             .{ .sid = "OrderQueuePub", .effect = .allow, .action_pattern = "sqs:Send", .resource_pattern = "sqs:kds" },
+        },
+    });
+}
+
+
+fn drawAccessRequestQueue(s: *Stage) !void {
+    try s.widget(zui.ops.AccessRequestQueue{
+        .inbox_title = "JIT Access: bistro",
+        .requests = &.{
+            .{ .requester = "kenji", .target_role = "rds-recipes-rw", .ttl_label = "45m", .ticket_ref = "INC-402", .verdict = .pending },
+            .{ .requester = "mateo", .target_role = "eks-prod-exec", .ttl_label = "30m", .ticket_ref = "INC-402", .verdict = .pending },
+            .{ .requester = "sara", .target_role = "vault-pos-rot", .ttl_label = "1h", .ticket_ref = "OPS-21", .verdict = .approved },
+            .{ .requester = "guest", .target_role = "s3-billing-adm", .ttl_label = "4h", .ticket_ref = "REQ-9", .verdict = .denied },
+        },
+    });
+}
+
+fn drawSessionAuditList(s: *Stage) !void {
+    try s.widget(zui.ops.SessionAuditList{
+        .title = "Bastion Audit: bistro",
+        .sessions = &.{
+            .{ .user = "kenji", .target_host = "pg-recipes-0", .protocol = "psql", .command_count = 14, .duration_label = "18m", .privileged = true },
+            .{ .user = "mateo", .target_host = "order-api-7f9", .protocol = "k8s", .command_count = 5, .duration_label = "7m", .privileged = false },
+            .{ .user = "sara", .target_host = "bastion-eu-01", .protocol = "ssh", .command_count = 22, .duration_label = "34m", .privileged = false },
+            .{ .user = "camille", .target_host = "oven-gw-n04", .protocol = "ssh", .command_count = 9, .duration_label = "12m", .privileged = true },
+        },
+    });
+}
+
+fn drawComplianceChecklist(s: *Stage) !void {
+    try s.widget(zui.ops.ComplianceChecklist{
+        .framework_title = "SOC2 & CIS Controls",
+        .controls = &.{
+            .{ .control_id = "CC6.1", .title = "Hardware MFA on bastion", .passing_checks = 18, .total_checks = 18, .state = .passing },
+            .{ .control_id = "CIS-2.4", .title = "S3 public-access block", .passing_checks = 11, .total_checks = 12, .state = .failing },
+            .{ .control_id = "CC7.2", .title = "Immutable audit WAL ship", .passing_checks = 9, .total_checks = 9, .state = .passing },
+            .{ .control_id = "PCI-8.3", .title = "Legacy POS PIN rotation", .passing_checks = 5, .total_checks = 6, .state = .waived },
+        },
+    });
+}
+
+fn drawUnitEconomicsCard(s: *Stage) !void {
+    try s.widget(zui.ops.UnitEconomicsCard{
+        .card_title = "FinOps: bistro-cloud",
+        .monthly_run_rate = "$38.4k/mo",
+        .metrics = &.{
+            .{ .unit_label = "$ / 1k orders", .current_cost = "$0.14", .target_cost = "$0.16", .trend_delta = "-8%", .spark = "█▓▒░", .trend = .improving },
+            .{ .unit_label = "$ / location", .current_cost = "$42.10", .target_cost = "$45.00", .trend_delta = "-3%", .spark = "▓▓▒▒", .trend = .improving },
+            .{ .unit_label = "$ / GB logs", .current_cost = "$0.62", .target_cost = "$0.45", .trend_delta = "+14%", .spark = "░▒▓█", .trend = .regressing },
+            .{ .unit_label = "$ / 1M menu req", .current_cost = "$0.09", .target_cost = "$0.09", .trend_delta = "0%", .spark = "▒▒▒▒", .trend = .flat },
         },
     });
 }

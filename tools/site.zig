@@ -350,6 +350,10 @@ pub const categories = [_]Category{
         "SecretRotationTable",
         "RbacMatrix",
         "IamPolicyView",
+        "AccessRequestQueue",
+        "SessionAuditList",
+        "ComplianceChecklist",
+        "UnitEconomicsCard",
     } },
     .{ .name = "Databases", .widgets = &.{
         "ExplainPlan",

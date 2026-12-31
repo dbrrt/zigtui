@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const unit_economics_card = @import("unit_economics_card.zig");
+const compliance_checklist = @import("compliance_checklist.zig");
+const session_audit_list = @import("session_audit_list.zig");
+const access_request_queue = @import("access_request_queue.zig");
 const iam_policy_view = @import("iam_policy_view.zig");
 const rbac_matrix = @import("rbac_matrix.zig");
 const secret_rotation_table = @import("secret_rotation_table.zig");
@@ -1628,6 +1632,18 @@ pub const ops = struct {
     pub const IamPolicyView = iam_policy_view.IamPolicyView;
     pub const IamEffect = iam_policy_view.IamEffect;
     pub const IamStatementRow = iam_policy_view.IamStatementRow;
+    pub const AccessRequestQueue = access_request_queue.AccessRequestQueue;
+    pub const AccessVerdict = access_request_queue.AccessVerdict;
+    pub const AccessDecisionEvent = access_request_queue.AccessDecisionEvent;
+    pub const AccessRequestRow = access_request_queue.AccessRequestRow;
+    pub const SessionAuditList = session_audit_list.SessionAuditList;
+    pub const AuditSessionRow = session_audit_list.AuditSessionRow;
+    pub const ComplianceChecklist = compliance_checklist.ComplianceChecklist;
+    pub const ControlComplianceState = compliance_checklist.ControlComplianceState;
+    pub const ComplianceControlRow = compliance_checklist.ComplianceControlRow;
+    pub const UnitEconomicsCard = unit_economics_card.UnitEconomicsCard;
+    pub const CostTrendDir = unit_economics_card.CostTrendDir;
+    pub const UnitCostMetricRow = unit_economics_card.UnitCostMetricRow;
 };
 
 pub const db = struct {
@@ -2521,4 +2537,8 @@ test {
     _ = secret_rotation_table;
     _ = rbac_matrix;
     _ = iam_policy_view;
+    _ = access_request_queue;
+    _ = session_audit_list;
+    _ = compliance_checklist;
+    _ = unit_economics_card;
 }
