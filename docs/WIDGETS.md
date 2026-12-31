@@ -348,3 +348,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`ZfsPoolTree`](reference/zfs_pool_tree.md) | [`RaidStatusCard`](reference/raid_status_card.md) | [`LvmVolumeMap`](reference/lvm_volume_map.md) | [`IpcResources`](reference/ipc_resources.md) |
 | ![CpuFreqBars](screenshots/cpu_freq_bars.png) | ![ThermalZones](screenshots/thermal_zones.png) | ![PowerDrawCard](screenshots/power_draw_card.png) | ![DisplayTopology](screenshots/display_topology.png) |
 | [`CpuFreqBars`](reference/cpu_freq_bars.md) | [`ThermalZones`](reference/thermal_zones.md) | [`PowerDrawCard`](reference/power_draw_card.md) | [`DisplayTopology`](reference/display_topology.md) |
+| ![BluetoothDevices](screenshots/bluetooth_devices.png) | ![InputDevicesList](screenshots/input_devices_list.png) | ![PrintQueue](screenshots/print_queue.png) | ![BootBlameChart](screenshots/boot_blame_chart.png) |
+| [`BluetoothDevices`](reference/bluetooth_devices.md) | [`InputDevicesList`](reference/input_devices_list.md) | [`PrintQueue`](reference/print_queue.md) | [`BootBlameChart`](reference/boot_blame_chart.md) |

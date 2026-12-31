@@ -501,6 +501,10 @@ pub const categories = [_]Category{
         "ThermalZones",
         "PowerDrawCard",
         "DisplayTopology",
+        "BluetoothDevices",
+        "InputDevicesList",
+        "PrintQueue",
+        "BootBlameChart",
     } },
 };
 

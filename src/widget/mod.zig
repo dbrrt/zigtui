@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const boot_blame_chart = @import("boot_blame_chart.zig");
+const print_queue = @import("print_queue.zig");
+const input_devices_list = @import("input_devices_list.zig");
+const bluetooth_devices = @import("bluetooth_devices.zig");
 const display_topology = @import("display_topology.zig");
 const power_draw_card = @import("power_draw_card.zig");
 const thermal_zones = @import("thermal_zones.zig");
@@ -2265,6 +2269,18 @@ pub const sys = struct {
     pub const DisplayTopology = display_topology.DisplayTopology;
     pub const DisplayRotation = display_topology.DisplayRotation;
     pub const DisplayOutputRow = display_topology.DisplayOutputRow;
+    pub const BluetoothDevices = bluetooth_devices.BluetoothDevices;
+    pub const BtLinkState = bluetooth_devices.BtLinkState;
+    pub const BtDeviceRow = bluetooth_devices.BtDeviceRow;
+    pub const InputDevicesList = input_devices_list.InputDevicesList;
+    pub const HidDeviceKind = input_devices_list.HidDeviceKind;
+    pub const HidInputRow = input_devices_list.HidInputRow;
+    pub const PrintQueue = print_queue.PrintQueue;
+    pub const PrintJobState = print_queue.PrintJobState;
+    pub const PrintJobRow = print_queue.PrintJobRow;
+    pub const BootBlameChart = boot_blame_chart.BootBlameChart;
+    pub const BootPhaseKind = boot_blame_chart.BootPhaseKind;
+    pub const BootUnitSpanRow = boot_blame_chart.BootUnitSpanRow;
 };
 
 test {
@@ -2953,4 +2969,8 @@ test {
     _ = thermal_zones;
     _ = power_draw_card;
     _ = display_topology;
+    _ = bluetooth_devices;
+    _ = input_devices_list;
+    _ = print_queue;
+    _ = boot_blame_chart;
 }

@@ -726,6 +726,10 @@ pub const all: []const Sample = &.{
     .{ .name = "ThermalZones", .size = .{ .width = 56, .height = 5 }, .draw = drawThermalZones },
     .{ .name = "PowerDrawCard", .size = .{ .width = 56, .height = 5 }, .draw = drawPowerDrawCard },
     .{ .name = "DisplayTopology", .size = .{ .width = 56, .height = 5 }, .draw = drawDisplayTopology },
+    .{ .name = "BluetoothDevices", .size = .{ .width = 56, .height = 5 }, .draw = drawBluetoothDevices },
+    .{ .name = "InputDevicesList", .size = .{ .width = 56, .height = 5 }, .draw = drawInputDevicesList },
+    .{ .name = "PrintQueue", .size = .{ .width = 56, .height = 5 }, .draw = drawPrintQueue },
+    .{ .name = "BootBlameChart", .size = .{ .width = 56, .height = 5 }, .draw = drawBootBlameChart },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -9565,6 +9569,51 @@ fn drawDisplayTopology(s: *Stage) !void {
             .{ .connector = "DP-1", .resolution = "3840x2160", .refresh_hz = 120, .scale_pct = 200, .primary = true },
             .{ .connector = "HDMI-A-1", .resolution = "1920x1080", .refresh_hz = 60, .scale_pct = 100, .rotation = .right_90 },
             .{ .connector = "HDMI-A-2", .resolution = "2560x1440", .refresh_hz = 75, .scale_pct = 125 },
+        },
+    });
+}
+
+fn drawBluetoothDevices(s: *Stage) !void {
+    try s.widget(zui.sys.BluetoothDevices{
+        .title = "Kitchen BLE Peripherals",
+        .devices = &.{
+            .{ .device_name = "SousVide-Probe", .profile_codec = "BLE", .rssi_dbm = -49, .battery_pct = 18, .state = .connected },
+            .{ .device_name = "Scale-Gram01", .profile_codec = "GATT", .rssi_dbm = -58, .battery_pct = 86, .state = .connected },
+            .{ .device_name = "Patio-ChitBT", .profile_codec = "SPP", .rssi_dbm = -74, .battery_pct = 62, .state = .paired_idle },
+        },
+    });
+}
+
+fn drawInputDevicesList(s: *Stage) !void {
+    try s.widget(zui.sys.InputDevicesList{
+        .title = "Station HID Nodes (evdev)",
+        .devices = &.{
+            .{ .event_node = "ev0", .device_name = "Expo-BumpBar", .kind = .keyboard, .poll_hz = 1000, .live_keys = "BUMP", .grabbed = true },
+            .{ .event_node = "ev1", .device_name = "POS-CapTouch", .kind = .touchscreen, .poll_hz = 240, .live_keys = "TAP" },
+            .{ .event_node = "ev3", .device_name = "USB-Barcode", .kind = .keyboard, .poll_hz = 500, .live_keys = "IDLE" },
+        },
+    });
+}
+
+fn drawPrintQueue(s: *Stage) !void {
+    try s.widget(zui.sys.PrintQueue{
+        .title = "Chit & Receipt Printers (CUPS)",
+        .jobs = &.{
+            .{ .job_id = "#814", .printer_doc = "saute-epson: T12 fire", .pages_done = 1, .pages_total = 1, .state = .printing },
+            .{ .job_id = "#815", .printer_doc = "pastry-star: T04 order", .pages_done = 0, .pages_total = 2, .alert_note = "PAPER", .state = .fault_paper_ink },
+            .{ .job_id = "#816", .printer_doc = "front-pos: T19 check", .pages_done = 0, .pages_total = 1, .state = .queued },
+        },
+    });
+}
+
+fn drawBootBlameChart(s: *Stage) !void {
+    try s.widget(zui.sys.BootBlameChart{
+        .title = "KDS Kiosk Boot Critical Chain",
+        .total_boot_ms = 6800,
+        .spans = &.{
+            .{ .phase = .firmware, .unit_name = "uefi-fastboot", .offset_ms = 0, .duration_ms = 1400, .critical_chain = true },
+            .{ .phase = .kernel, .unit_name = "vmlinuz-rt", .offset_ms = 1400, .duration_ms = 1100 },
+            .{ .phase = .userspace, .unit_name = "bistro-kds.service", .offset_ms = 3600, .duration_ms = 2900, .critical_chain = true },
         },
     });
 }
