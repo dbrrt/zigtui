@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const backfill_progress = @import("backfill_progress.zig");
+const pipeline_run_grid = @import("pipeline_run_grid.zig");
+const schema_registry_browser = @import("schema_registry_browser.zig");
+const cdc_connectors = @import("cdc_connectors.zig");
 const cache_tier_meter = @import("cache_tier_meter.zig");
 const time_series_chunks = @import("time_series_chunks.zig");
 const analyzer_preview = @import("analyzer_preview.zig");
@@ -1767,6 +1771,17 @@ pub const db = struct {
     pub const TsChunkRow = time_series_chunks.TsChunkRow;
     pub const CacheTierMeter = cache_tier_meter.CacheTierMeter;
     pub const CacheTierRow = cache_tier_meter.CacheTierRow;
+    pub const CdcConnectors = cdc_connectors.CdcConnectors;
+    pub const CdcConnectorState = cdc_connectors.CdcConnectorState;
+    pub const CdcConnectorRow = cdc_connectors.CdcConnectorRow;
+    pub const SchemaRegistryBrowser = schema_registry_browser.SchemaRegistryBrowser;
+    pub const SchemaWireFormat = schema_registry_browser.SchemaWireFormat;
+    pub const SchemaSubjectRow = schema_registry_browser.SchemaSubjectRow;
+    pub const PipelineRunGrid = pipeline_run_grid.PipelineRunGrid;
+    pub const DagRunCellState = pipeline_run_grid.DagRunCellState;
+    pub const PipelineDagRow = pipeline_run_grid.PipelineDagRow;
+    pub const BackfillProgress = backfill_progress.BackfillProgress;
+    pub const BackfillJobRow = backfill_progress.BackfillJobRow;
 };
 
 pub const net = struct {
@@ -2648,4 +2663,8 @@ test {
     _ = analyzer_preview;
     _ = time_series_chunks;
     _ = cache_tier_meter;
+    _ = cdc_connectors;
+    _ = schema_registry_browser;
+    _ = pipeline_run_grid;
+    _ = backfill_progress;
 }

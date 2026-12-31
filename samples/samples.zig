@@ -662,6 +662,10 @@ pub const all: []const Sample = &.{
     .{ .name = "AnalyzerPreview", .size = .{ .width = 56, .height = 5 }, .draw = drawAnalyzerPreview },
     .{ .name = "TimeSeriesChunks", .size = .{ .width = 56, .height = 5 }, .draw = drawTimeSeriesChunks },
     .{ .name = "CacheTierMeter", .size = .{ .width = 56, .height = 5 }, .draw = drawCacheTierMeter },
+    .{ .name = "CdcConnectors", .size = .{ .width = 56, .height = 5 }, .draw = drawCdcConnectors },
+    .{ .name = "SchemaRegistryBrowser", .size = .{ .width = 56, .height = 5 }, .draw = drawSchemaRegistryBrowser },
+    .{ .name = "PipelineRunGrid", .size = .{ .width = 56, .height = 5 }, .draw = drawPipelineRunGrid },
+    .{ .name = "BackfillProgress", .size = .{ .width = 56, .height = 5 }, .draw = drawBackfillProgress },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -8786,6 +8790,50 @@ fn drawCacheTierMeter(s: *Stage) !void {
             .{ .tier_name = "L1 DRAM", .served_pct = 74, .p95_latency_label = "0.2ms", .capacity_label = "16GB" },
             .{ .tier_name = "L2 NVMe", .served_pct = 21, .p95_latency_label = "1.4ms", .capacity_label = "512GB" },
             .{ .tier_name = "L3 S3 Origin", .served_pct = 5, .p95_latency_label = "38ms", .capacity_label = "bucket", .is_origin_miss = true },
+        },
+    });
+}
+
+fn drawCdcConnectors(s: *Stage) !void {
+    try s.widget(zui.db.CdcConnectors{
+        .cluster_title = "CDC Connectors: debezium-eu",
+        .connectors = &.{
+            .{ .connector_name = "pg-orders-cdc", .source_lsn = "0/B420F0", .events_per_sec = 2_410, .state = .streaming },
+            .{ .connector_name = "pg-pantry-init", .source_lsn = "0/A18000", .events_per_sec = 9_800, .snapshot_pct = 64, .state = .snapshotting },
+            .{ .connector_name = "mysql-legacy-pos", .source_lsn = "bin.041", .events_per_sec = 0, .state = .failed },
+        },
+    });
+}
+
+fn drawSchemaRegistryBrowser(s: *Stage) !void {
+    try s.widget(zui.db.SchemaRegistryBrowser{
+        .registry_title = "Schema Registry: kafka-bistro",
+        .subjects = &.{
+            .{ .subject_name = "orders.placed-value", .format = .avro, .version = 12, .compatibility = "FULL", .delta_summary = "+1f" },
+            .{ .subject_name = "kds.ticket-value", .format = .protobuf, .version = 5, .compatibility = "BACKWARD", .delta_summary = "-1f", .breaking_draft = true },
+            .{ .subject_name = "menu.price-value", .format = .json_schema, .version = 3, .compatibility = "FORWARD", .delta_summary = "+2f" },
+        },
+    });
+}
+
+fn drawPipelineRunGrid(s: *Stage) !void {
+    try s.widget(zui.db.PipelineRunGrid{
+        .orchestrator_title = "ETL Run Grid: dbt-bistro",
+        .dags = &.{
+            .{ .dag_name = "mart_daily_covers", .schedule_tag = "@daily", .last_duration = "3m40s", .runs = &.{ .succeeded, .succeeded, .sla_missed, .succeeded } },
+            .{ .dag_name = "stg_pos_receipts", .schedule_tag = "@15m", .last_duration = "0m52s", .runs = &.{ .succeeded, .retried_ok, .succeeded, .failed } },
+            .{ .dag_name = "int_ingredient_cost", .schedule_tag = "@hourly", .last_duration = "1m18s", .runs = &.{ .succeeded, .succeeded, .succeeded, .running } },
+        },
+    });
+}
+
+fn drawBackfillProgress(s: *Stage) !void {
+    try s.widget(zui.db.BackfillProgress{
+        .title = "Backfills: dbt-bistro",
+        .backfills = &.{
+            .{ .target_model = "fct_dish_margins", .date_window = "2025-H2", .done_chunks = 148, .total_chunks = 180, .workers = 12, .eta_label = "8m" },
+            .{ .target_model = "fct_wine_pairings", .date_window = "2026-Q1", .done_chunks = 62, .total_chunks = 90, .workers = 6, .eta_label = "err", .failed_chunks = 2 },
+            .{ .target_model = "dim_seasonal_menus", .date_window = "2024", .done_chunks = 52, .total_chunks = 52, .workers = 4, .eta_label = "done" },
         },
     });
 }

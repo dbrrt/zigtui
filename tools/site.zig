@@ -396,6 +396,10 @@ pub const categories = [_]Category{
         "AnalyzerPreview",
         "TimeSeriesChunks",
         "CacheTierMeter",
+        "CdcConnectors",
+        "SchemaRegistryBrowser",
+        "PipelineRunGrid",
+        "BackfillProgress",
     } },
     .{ .name = "Network", .widgets = &.{
         "RequestList",
