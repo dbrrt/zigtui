@@ -280,6 +280,10 @@ pub const categories = [_]Category{
         "CacheLineView",
         "BranchHotspots",
         "LockContentionTable",
+        "OffCpuFlame",
+        "IoLatencyGrid",
+        "ArenaInspector",
+        "LeakSuspects",
     } },
     .{ .name = "Operations", .widgets = &.{
         "UptimeBar",

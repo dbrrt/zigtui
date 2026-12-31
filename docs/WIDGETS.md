@@ -278,3 +278,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`LinkerMapView`](reference/linker_map_view.md) | [`AbiCheckTable`](reference/abi_check_table.md) | [`PropertyShrinkView`](reference/property_shrink_view.md) | [`ProofObligations`](reference/proof_obligations.md) |
 | ![PmuCounters](screenshots/pmu_counters.png) | ![CacheLineView](screenshots/cache_line_view.png) | ![BranchHotspots](screenshots/branch_hotspots.png) | ![LockContentionTable](screenshots/lock_contention_table.png) |
 | [`PmuCounters`](reference/pmu_counters.md) | [`CacheLineView`](reference/cache_line_view.md) | [`BranchHotspots`](reference/branch_hotspots.md) | [`LockContentionTable`](reference/lock_contention_table.md) |
+| ![OffCpuFlame](screenshots/off_cpu_flame.png) | ![IoLatencyGrid](screenshots/io_latency_grid.png) | ![ArenaInspector](screenshots/arena_inspector.png) | ![LeakSuspects](screenshots/leak_suspects.png) |
+| [`OffCpuFlame`](reference/off_cpu_flame.md) | [`IoLatencyGrid`](reference/io_latency_grid.md) | [`ArenaInspector`](reference/arena_inspector.md) | [`LeakSuspects`](reference/leak_suspects.md) |

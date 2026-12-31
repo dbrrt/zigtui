@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const leak_suspects = @import("leak_suspects.zig");
+const arena_inspector = @import("arena_inspector.zig");
+const io_latency_grid = @import("io_latency_grid.zig");
+const off_cpu_flame = @import("off_cpu_flame.zig");
 const lock_contention_table = @import("lock_contention_table.zig");
 const branch_hotspots = @import("branch_hotspots.zig");
 const cache_line_view = @import("cache_line_view.zig");
@@ -1403,6 +1407,16 @@ pub const dev = struct {
     pub const LockContentionTable = lock_contention_table.LockContentionTable;
     pub const LockKind = lock_contention_table.LockKind;
     pub const LockContentionRow = lock_contention_table.LockContentionRow;
+    pub const OffCpuFlame = off_cpu_flame.OffCpuFlame;
+    pub const OffCpuWaitReason = off_cpu_flame.OffCpuWaitReason;
+    pub const OffCpuSpanRow = off_cpu_flame.OffCpuSpanRow;
+    pub const IoLatencyGrid = io_latency_grid.IoLatencyGrid;
+    pub const IoBucketRow = io_latency_grid.IoBucketRow;
+    pub const ArenaInspector = arena_inspector.ArenaInspector;
+    pub const AllocatorChunkKind = arena_inspector.AllocatorChunkKind;
+    pub const ArenaChunkRow = arena_inspector.ArenaChunkRow;
+    pub const LeakSuspects = leak_suspects.LeakSuspects;
+    pub const LeakSuspectRow = leak_suspects.LeakSuspectRow;
 };
 
 pub const ops = struct {
@@ -2295,4 +2309,8 @@ test {
     _ = cache_line_view;
     _ = branch_hotspots;
     _ = lock_contention_table;
+    _ = off_cpu_flame;
+    _ = io_latency_grid;
+    _ = arena_inspector;
+    _ = leak_suspects;
 }

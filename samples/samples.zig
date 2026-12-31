@@ -586,6 +586,10 @@ pub const all: []const Sample = &.{
     .{ .name = "CacheLineView", .size = .{ .width = 56, .height = 6 }, .draw = drawCacheLineView },
     .{ .name = "BranchHotspots", .size = .{ .width = 56, .height = 5 }, .draw = drawBranchHotspots },
     .{ .name = "LockContentionTable", .size = .{ .width = 56, .height = 5 }, .draw = drawLockContentionTable },
+    .{ .name = "OffCpuFlame", .size = .{ .width = 56, .height = 5 }, .draw = drawOffCpuFlame },
+    .{ .name = "IoLatencyGrid", .size = .{ .width = 56, .height = 6 }, .draw = drawIoLatencyGrid },
+    .{ .name = "ArenaInspector", .size = .{ .width = 56, .height = 5 }, .draw = drawArenaInspector },
+    .{ .name = "LeakSuspects", .size = .{ .width = 56, .height = 5 }, .draw = drawLeakSuspects },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -7767,6 +7771,56 @@ fn drawLockContentionTable(s: *Stage) !void {
             .{ .lock_name = "sauce_pool_spn", .kind = .spinlock, .wait_ms = 64, .acquisitions = 8400, .max_hold_us = 110, .top_waiter = "prep-1" },
             .{ .lock_name = "menu_cache_rw", .kind = .rwlock, .wait_ms = 11, .acquisitions = 5100, .max_hold_us = 75, .top_waiter = "host-0" },
             .{ .lock_name = "timer_wheel_mtx", .kind = .mutex, .wait_ms = 4, .acquisitions = 1200, .max_hold_us = 32, .top_waiter = "cron-0" },
+        },
+    });
+}
+
+fn drawOffCpuFlame(s: *Stage) !void {
+    try s.widget(zui.dev.OffCpuFlame{
+        .title = "Off-CPU Wait: bistro-worker",
+        .spans = &.{
+            .{ .symbol = "dispatchTicket", .reason = .futex, .depth = 0, .start_pct = 0, .width_pct = 100, .wait_ms = 320 },
+            .{ .symbol = "futex_pass_mtx", .reason = .futex, .depth = 1, .start_pct = 0, .width_pct = 48, .wait_ms = 154 },
+            .{ .symbol = "fsyncOrderLog", .reason = .disk_io, .depth = 1, .start_pct = 48, .width_pct = 32, .wait_ms = 102 },
+            .{ .symbol = "epollPosSocket", .reason = .socket, .depth = 1, .start_pct = 80, .width_pct = 20, .wait_ms = 64 },
+        },
+    });
+}
+
+fn drawIoLatencyGrid(s: *Stage) !void {
+    try s.widget(zui.dev.IoLatencyGrid{
+        .device_name = "nvme0n1 (order_wal)",
+        .time_window = "t-8s..now",
+        .buckets = &.{
+            .{ .bucket_label = "4-16us", .counts = .{ 44, 58, 62, 51, 49, 60, 55, 53 } },
+            .{ .bucket_label = "16-64us", .counts = .{ 80, 74, 88, 92, 79, 85, 90, 84 } },
+            .{ .bucket_label = "256us-1ms", .counts = .{ 18, 22, 31, 40, 26, 19, 24, 21 } },
+            .{ .bucket_label = "4-16ms", .counts = .{ 0, 4, 12, 28, 9, 2, 1, 5 }, .p99_flag = true },
+            .{ .bucket_label = ">64ms", .counts = .{ 0, 0, 1, 3, 0, 0, 0, 0 } },
+        },
+    });
+}
+
+fn drawArenaInspector(s: *Stage) !void {
+    try s.widget(zui.dev.ArenaInspector{
+        .title = "Allocators: bistro-daemon",
+        .chunks = &.{
+            .{ .name = "ticket_arena", .kind = .arena, .used_kb = 180, .capacity_kb = 256, .frag_holes = 0, .high_water_kb = 236 },
+            .{ .name = "sauce_slab", .kind = .slab, .used_kb = 412, .capacity_kb = 512, .frag_holes = 14, .high_water_kb = 492 },
+            .{ .name = "frame_pool", .kind = .pool, .used_kb = 118, .capacity_kb = 128, .frag_holes = 3, .high_water_kb = 126 },
+            .{ .name = "menu_scratch", .kind = .arena, .used_kb = 48, .capacity_kb = 128, .frag_holes = 2, .high_water_kb = 96 },
+        },
+    });
+}
+
+fn drawLeakSuspects(s: *Stage) !void {
+    try s.widget(zui.dev.LeakSuspects{
+        .title = "Leak Suspects: bistro",
+        .suspects = &.{
+            .{ .site_label = "TicketNote.dupe", .backtrace_top = "parseNote", .live_kb = 1840, .retention_pct = 94, .age_buckets = .{ 1, 2, 3, 4 } },
+            .{ .site_label = "SauceAst.clone", .backtrace_top = "evalStep", .live_kb = 920, .retention_pct = 82, .age_buckets = .{ 1, 3, 4, 4 } },
+            .{ .site_label = "MenuPng.decode", .backtrace_top = "warmThumb", .live_kb = 540, .retention_pct = 56, .age_buckets = .{ 2, 3, 2, 1 } },
+            .{ .site_label = "SessionMap.put", .backtrace_top = "openTab", .live_kb = 210, .retention_pct = 31, .age_buckets = .{ 3, 2, 1, 0 } },
         },
     });
 }
