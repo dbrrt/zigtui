@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const candle_scanner = @import("candle_scanner.zig");
+const fx_cross_matrix = @import("fx_cross_matrix.zig");
+const cashflow_ladder = @import("cashflow_ladder.zig");
+const tax_lot_list = @import("tax_lot_list.zig");
 const sharpe_tile = @import("sharpe_tile.zig");
 const greeks_matrix = @import("greeks_matrix.zig");
 const trade_tape = @import("trade_tape.zig");
@@ -1131,6 +1135,14 @@ pub const charts = struct {
     pub const GreeksMatrix = greeks_matrix.GreeksMatrix;
     pub const GreekExposure = greeks_matrix.GreekExposure;
     pub const SharpeTile = sharpe_tile.SharpeTile;
+    pub const TaxLotList = tax_lot_list.TaxLotList;
+    pub const TaxLot = tax_lot_list.TaxLot;
+    pub const CashflowLadder = cashflow_ladder.CashflowLadder;
+    pub const CashflowRung = cashflow_ladder.CashflowRung;
+    pub const FxCrossMatrix = fx_cross_matrix.FxCrossMatrix;
+    pub const CandleScanner = candle_scanner.CandleScanner;
+    pub const ScannedSymbol = candle_scanner.ScannedSymbol;
+    pub const CandleSignal = candle_scanner.CandleSignal;
 };
 
 pub const sys = struct {
@@ -1559,4 +1571,8 @@ test {
     _ = trade_tape;
     _ = greeks_matrix;
     _ = sharpe_tile;
+    _ = tax_lot_list;
+    _ = cashflow_ladder;
+    _ = fx_cross_matrix;
+    _ = candle_scanner;
 }

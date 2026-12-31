@@ -426,6 +426,10 @@ pub const all: []const Sample = &.{
     .{ .name = "TradeTape", .size = .{ .width = 48, .height = 6 }, .draw = drawTradeTape },
     .{ .name = "GreeksMatrix", .size = .{ .width = 48, .height = 7 }, .draw = drawGreeksMatrix },
     .{ .name = "SharpeTile", .size = .{ .width = 46, .height = 6 }, .draw = drawSharpeTile },
+    .{ .name = "TaxLotList", .size = .{ .width = 48, .height = 6 }, .draw = drawTaxLotList },
+    .{ .name = "CashflowLadder", .size = .{ .width = 48, .height = 6 }, .draw = drawCashflowLadder },
+    .{ .name = "FxCrossMatrix", .size = .{ .width = 46, .height = 7 }, .draw = drawFxCrossMatrix },
+    .{ .name = "CandleScanner", .size = .{ .width = 48, .height = 7 }, .draw = drawCandleScanner },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -5395,5 +5399,58 @@ fn drawSharpeTile(s: *Stage) !void {
         .max_dd_pct = -10.9,
         .selected_metric = 0,
         .equity_curve = &.{ 100, 102, 105, 104, 108, 111, 109, 114, 118, 117, 122, 126, 129 },
+    });
+}
+
+fn drawTaxLotList(s: *Stage) !void {
+    try s.widget(zui.charts.TaxLotList{
+        .title = "Pantry Tax Lots",
+        .selected = 0,
+        .lots = &.{
+            .{ .acquired_date = "2024-01", .symbol = "WHT", .quantity = 60, .cost_basis = 542, .mark_price = 528, .days_held = 432 },
+            .{ .acquired_date = "2024-08", .symbol = "CCK", .quantity = 35, .cost_basis = 89, .mark_price = 104, .days_held = 224 },
+            .{ .acquired_date = "2024-12", .symbol = "OLV", .quantity = 45, .cost_basis = 74, .mark_price = 68, .days_held = 106 },
+            .{ .acquired_date = "2025-02", .symbol = "COF", .quantity = 50, .cost_basis = 208, .mark_price = 225, .days_held = 49 },
+        },
+    });
+}
+
+fn drawCashflowLadder(s: *Stage) !void {
+    try s.widget(zui.charts.CashflowLadder{
+        .title = "Roastery Liquidity Ladder",
+        .opening_balance = 68000,
+        .min_reserve = 50000,
+        .selected = 2,
+        .rungs = &.{
+            .{ .date = "T+1d", .inflow = 16000, .outflow = 9000 },
+            .{ .date = "T+7d", .inflow = 11000, .outflow = 24000 },
+            .{ .date = "T+14d", .inflow = 7000, .outflow = 23000 },
+            .{ .date = "T+30d", .inflow = 29000, .outflow = 10000 },
+        },
+    });
+}
+
+fn drawFxCrossMatrix(s: *Stage) !void {
+    try s.widget(zui.charts.FxCrossMatrix{
+        .title = "Import FX Crosses",
+        .currencies = &.{ "USD", "EUR", "JPY", "GBP", "CHF" },
+        .usd_rates = &.{ 1.0, 0.92, 153.8, 0.79, 0.88 },
+        .usd_change_bps = &.{ 0, 21, -38, 14, 9 },
+        .selected_base = 1,
+        .selected_quote = 0,
+    });
+}
+
+fn drawCandleScanner(s: *Stage) !void {
+    try s.widget(zui.charts.CandleScanner{
+        .title = "Agri Timeframe Scanner",
+        .selected_row = 0,
+        .selected_tf = 3,
+        .symbols = &.{
+            .{ .symbol = "WHEAT", .last_price = 531, .signals = &.{ .bull, .bull, .strong_bull, .strong_bull, .bull } },
+            .{ .symbol = "COCOA", .last_price = 104, .signals = &.{ .bear, .neutral, .bull, .bull, .strong_bull } },
+            .{ .symbol = "OLIVE", .last_price = 68.5, .signals = &.{ .neutral, .bull, .bull, .neutral, .bull } },
+            .{ .symbol = "SUGAR", .last_price = 21.2, .signals = &.{ .bear, .strong_bear, .bear, .bear, .neutral } },
+        },
     });
 }

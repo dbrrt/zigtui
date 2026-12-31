@@ -198,3 +198,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`AbTestCard`](reference/ab_test_card.md) | [`GoalFunnel`](reference/goal_funnel.md) | [`OptionChain`](reference/option_chain.md) | [`PortfolioWeights`](reference/portfolio_weights.md) |
 | ![PositionTable](screenshots/position_table.png) | ![TradeTape](screenshots/trade_tape.png) | ![GreeksMatrix](screenshots/greeks_matrix.png) | ![SharpeTile](screenshots/sharpe_tile.png) |
 | [`PositionTable`](reference/position_table.md) | [`TradeTape`](reference/trade_tape.md) | [`GreeksMatrix`](reference/greeks_matrix.md) | [`SharpeTile`](reference/sharpe_tile.md) |
+| ![TaxLotList](screenshots/tax_lot_list.png) | ![CashflowLadder](screenshots/cashflow_ladder.png) | ![FxCrossMatrix](screenshots/fx_cross_matrix.png) | ![CandleScanner](screenshots/candle_scanner.png) |
+| [`TaxLotList`](reference/tax_lot_list.md) | [`CashflowLadder`](reference/cashflow_ladder.md) | [`FxCrossMatrix`](reference/fx_cross_matrix.md) | [`CandleScanner`](reference/candle_scanner.md) |
