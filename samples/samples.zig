@@ -738,6 +738,10 @@ pub const all: []const Sample = &.{
     .{ .name = "I2cAddressGrid", .size = .{ .width = 56, .height = 5 }, .draw = drawI2cAddressGrid },
     .{ .name = "CanBusMonitor", .size = .{ .width = 56, .height = 5 }, .draw = drawCanBusMonitor },
     .{ .name = "ModbusRegisters", .size = .{ .width = 56, .height = 5 }, .draw = drawModbusRegisters },
+    .{ .name = "FlashPartitionMap", .size = .{ .width = 56, .height = 5 }, .draw = drawFlashPartitionMap },
+    .{ .name = "RtosTasks", .size = .{ .width = 56, .height = 5 }, .draw = drawRtosTasks },
+    .{ .name = "RosTopicList", .size = .{ .width = 56, .height = 5 }, .draw = drawRosTopicList },
+    .{ .name = "WatchdogCard", .size = .{ .width = 56, .height = 5 }, .draw = drawWatchdogCard },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -9711,6 +9715,50 @@ fn drawModbusRegisters(s: *Stage) !void {
             .{ .table = .holding_4x, .reg_addr = 40001, .name = "hearth_set", .raw_hex = "0x0960", .scaled_val = "240.0C" },
             .{ .table = .input_3x, .reg_addr = 30012, .name = "steam_bar", .raw_hex = "0x014A", .scaled_val = "3.30bar", .endian = .mid_badc },
             .{ .table = .coil_0x, .reg_addr = 18, .name = "damper_open", .raw_hex = "0xFF00", .scaled_val = "ON", .crc_err = true },
+        },
+    });
+}
+
+fn drawFlashPartitionMap(s: *Stage) !void {
+    try s.widget(zui.sys.FlashPartitionMap{
+        .chip_title = "Espresso MCU Flash (8MiB)",
+        .partitions = &.{
+            .{ .part_name = "mcuboot", .role = .bootloader, .offset_hex = "0x0000", .size_kib = 64, .used_pct = 82, .erase_wear_cycles = 12 },
+            .{ .part_name = "fw_slot_a", .role = .ota_slot_a, .offset_hex = "0x10000", .size_kib = 3584, .used_pct = 74, .erase_wear_cycles = 148, .ota_boot_active = true },
+            .{ .part_name = "recipe_nvs", .role = .nvs_env, .offset_hex = "0x710000", .size_kib = 256, .used_pct = 66, .erase_wear_cycles = 5840 },
+        },
+    });
+}
+
+fn drawRtosTasks(s: *Stage) !void {
+    try s.widget(zui.sys.RtosTasks{
+        .kernel_title = "Brew Controller (Zephyr RTOS)",
+        .tasks = &.{
+            .{ .task_name = "boiler_pid", .priority = 2, .state = .running, .stack_used_b = 1860, .stack_total_b = 2048, .cpu_pct = 28 },
+            .{ .task_name = "flow_meter", .priority = 4, .state = .ready, .stack_used_b = 720, .stack_total_b = 1536, .cpu_pct = 11 },
+            .{ .task_name = "ble_telem", .priority = 9, .state = .blocked, .stack_used_b = 1120, .stack_total_b = 2048, .cpu_pct = 4 },
+        },
+    });
+}
+
+fn drawRosTopicList(s: *Stage) !void {
+    try s.widget(zui.sys.RosTopicList{
+        .domain_title = "Tray-Runner Bot (ROS2 #4)",
+        .topics = &.{
+            .{ .topic_name = "/tray/odom", .msg_type = "Odom", .pub_hz = 50, .bw_kbs = 28, .echo_sample = "0.7m/s" },
+            .{ .topic_name = "/aisle/scan", .msg_type = "Scan", .pub_hz = 15, .bw_kbs = 142, .qos = .best_effort, .echo_sample = "1.4m" },
+            .{ .topic_name = "/dock/ir", .msg_type = "Range", .pub_hz = 0, .bw_kbs = 0, .echo_sample = "NONE", .stale = true },
+        },
+    });
+}
+
+fn drawWatchdogCard(s: *Stage) !void {
+    try s.widget(zui.sys.WatchdogCard{
+        .mcu_title = "Safety Watchdogs (STM32H7)",
+        .channels = &.{
+            .{ .wdt_name = "iwdg_heater", .kick_age_ms = 340, .timeout_ms = 2000, .last_reset = .power_on_clean },
+            .{ .wdt_name = "wwdg_pump", .kick_age_ms = 780, .timeout_ms = 1000, .last_reset = .brownout_bor, .panic_count = 1 },
+            .{ .wdt_name = "task_super", .kick_age_ms = 1200, .timeout_ms = 5000, .last_reset = .power_on_clean },
         },
     });
 }

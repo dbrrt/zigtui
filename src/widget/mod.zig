@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const watchdog_card = @import("watchdog_card.zig");
+const ros_topic_list = @import("ros_topic_list.zig");
+const rtos_tasks = @import("rtos_tasks.zig");
+const flash_partition_map = @import("flash_partition_map.zig");
 const modbus_registers = @import("modbus_registers.zig");
 const can_bus_monitor = @import("can_bus_monitor.zig");
 const i2c_address_grid = @import("i2c_address_grid.zig");
@@ -2316,6 +2320,18 @@ pub const sys = struct {
     pub const ModbusTableKind = modbus_registers.ModbusTableKind;
     pub const ModbusEndianKind = modbus_registers.ModbusEndianKind;
     pub const ModbusRegisterRow = modbus_registers.ModbusRegisterRow;
+    pub const FlashPartitionMap = flash_partition_map.FlashPartitionMap;
+    pub const FlashPartRole = flash_partition_map.FlashPartRole;
+    pub const FlashPartitionRow = flash_partition_map.FlashPartitionRow;
+    pub const RtosTasks = rtos_tasks.RtosTasks;
+    pub const RtosTaskState = rtos_tasks.RtosTaskState;
+    pub const RtosTaskRow = rtos_tasks.RtosTaskRow;
+    pub const RosTopicList = ros_topic_list.RosTopicList;
+    pub const RosQosProfile = ros_topic_list.RosQosProfile;
+    pub const RosTopicRow = ros_topic_list.RosTopicRow;
+    pub const WatchdogCard = watchdog_card.WatchdogCard;
+    pub const WatchdogResetCause = watchdog_card.WatchdogResetCause;
+    pub const WatchdogChannelRow = watchdog_card.WatchdogChannelRow;
 };
 
 test {
@@ -3016,4 +3032,8 @@ test {
     _ = i2c_address_grid;
     _ = can_bus_monitor;
     _ = modbus_registers;
+    _ = flash_partition_map;
+    _ = rtos_tasks;
+    _ = ros_topic_list;
+    _ = watchdog_card;
 }

@@ -513,6 +513,10 @@ pub const categories = [_]Category{
         "I2cAddressGrid",
         "CanBusMonitor",
         "ModbusRegisters",
+        "FlashPartitionMap",
+        "RtosTasks",
+        "RosTopicList",
+        "WatchdogCard",
     } },
 };
 

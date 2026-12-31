@@ -354,3 +354,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`LoginSessions`](reference/login_sessions.md) | [`CronTimersTable`](reference/cron_timers_table.md) | [`GpioPinout`](reference/gpio_pinout.md) | [`LogicAnalyzer`](reference/logic_analyzer.md) |
 | ![UartConsole](screenshots/uart_console.png) | ![I2cAddressGrid](screenshots/i2c_address_grid.png) | ![CanBusMonitor](screenshots/can_bus_monitor.png) | ![ModbusRegisters](screenshots/modbus_registers.png) |
 | [`UartConsole`](reference/uart_console.md) | [`I2cAddressGrid`](reference/i2c_address_grid.md) | [`CanBusMonitor`](reference/can_bus_monitor.md) | [`ModbusRegisters`](reference/modbus_registers.md) |
+| ![FlashPartitionMap](screenshots/flash_partition_map.png) | ![RtosTasks](screenshots/rtos_tasks.png) | ![RosTopicList](screenshots/ros_topic_list.png) | ![WatchdogCard](screenshots/watchdog_card.png) |
+| [`FlashPartitionMap`](reference/flash_partition_map.md) | [`RtosTasks`](reference/rtos_tasks.md) | [`RosTopicList`](reference/ros_topic_list.md) | [`WatchdogCard`](reference/watchdog_card.md) |
