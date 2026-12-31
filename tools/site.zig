@@ -213,6 +213,10 @@ pub const categories = [_]Category{
         "RerereList",
         "LfsObjects",
         "SparseCheckoutTree",
+        "ReviewerMatrix",
+        "SuggestionCard",
+        "FileViewedTree",
+        "MergeQueueView",
     } },
     .{ .name = "Build, test and debug", .widgets = &.{
         "TestExplorer",

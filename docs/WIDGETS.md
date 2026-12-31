@@ -256,3 +256,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`FileHistoryList`](reference/file_history_list.md) | [`LineLogView`](reference/line_log_view.md) | [`RangeDiffView`](reference/range_diff_view.md) | [`PatchSeries`](reference/patch_series.md) |
 | ![StackGraph](screenshots/stack_graph.png) | ![RerereList](screenshots/rerere_list.png) | ![LfsObjects](screenshots/lfs_objects.png) | ![SparseCheckoutTree](screenshots/sparse_checkout_tree.png) |
 | [`StackGraph`](reference/stack_graph.md) | [`RerereList`](reference/rerere_list.md) | [`LfsObjects`](reference/lfs_objects.md) | [`SparseCheckoutTree`](reference/sparse_checkout_tree.md) |
+| ![ReviewerMatrix](screenshots/reviewer_matrix.png) | ![SuggestionCard](screenshots/suggestion_card.png) | ![FileViewedTree](screenshots/file_viewed_tree.png) | ![MergeQueueView](screenshots/merge_queue_view.png) |
+| [`ReviewerMatrix`](reference/reviewer_matrix.md) | [`SuggestionCard`](reference/suggestion_card.md) | [`FileViewedTree`](reference/file_viewed_tree.md) | [`MergeQueueView`](reference/merge_queue_view.md) |

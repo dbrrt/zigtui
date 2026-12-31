@@ -542,6 +542,10 @@ pub const all: []const Sample = &.{
     .{ .name = "RerereList", .size = .{ .width = 56, .height = 5 }, .draw = drawRerereList },
     .{ .name = "LfsObjects", .size = .{ .width = 56, .height = 5 }, .draw = drawLfsObjects },
     .{ .name = "SparseCheckoutTree", .size = .{ .width = 56, .height = 5 }, .draw = drawSparseCheckoutTree },
+    .{ .name = "ReviewerMatrix", .size = .{ .width = 56, .height = 5 }, .draw = drawReviewerMatrix },
+    .{ .name = "SuggestionCard", .size = .{ .width = 56, .height = 5 }, .draw = drawSuggestionCard },
+    .{ .name = "FileViewedTree", .size = .{ .width = 56, .height = 5 }, .draw = drawFileViewedTree },
+    .{ .name = "MergeQueueView", .size = .{ .width = 56, .height = 5 }, .draw = drawMergeQueueView },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -7142,6 +7146,58 @@ fn drawSparseCheckoutTree(s: *Stage) !void {
             .{ .path = "apps/bistro-tui/", .depth = 0, .included = true, .size_mb = 12 },
             .{ .path = "datasets/wine-archive/", .depth = 0, .included = false, .size_mb = 640 },
             .{ .path = "docs/historic-menus/", .depth = 0, .included = false, .size_mb = 215 },
+        },
+    });
+}
+
+fn drawReviewerMatrix(s: *Stage) !void {
+    try s.widget(zui.git.ReviewerMatrix{
+        .title = "Reviewers",
+        .required_approvals = 2,
+        .reviewers = &.{
+            .{ .handle = "auguste", .team = "sauces", .verdict = .approved, .codeowner = true, .comments = 3 },
+            .{ .handle = "marie", .team = "pastry", .verdict = .changes_requested, .codeowner = true, .comments = 5 },
+            .{ .handle = "ferran", .team = "lab", .verdict = .commented, .comments = 2 },
+            .{ .handle = "rene", .team = "forage", .verdict = .requested, .comments = 0 },
+        },
+    });
+}
+
+fn drawSuggestionCard(s: *Stage) !void {
+    try s.widget(zui.git.SuggestionCard{
+        .author = "auguste",
+        .file_line = "sauce.zig:48",
+        .note = "Keep hollandaise below egg coagulation point\"",
+        .batched = true,
+        .old_lines = &.{"const max_temp_c: f32 = 72.0;"},
+        .new_lines = &.{
+            "const max_temp_c: f32 = 65.5;",
+            "const hold_mins: u16 = 45;",
+        },
+    });
+}
+
+fn drawFileViewedTree(s: *Stage) !void {
+    try s.widget(zui.git.FileViewedTree{
+        .title = "PR Changed Files",
+        .files = &.{
+            .{ .path = "src/demi_glace.zig", .viewed = true, .added = 24, .deleted = 5 },
+            .{ .path = "src/hollandaise.zig", .viewed = true, .dirty_since_review = true, .added = 14, .deleted = 3 },
+            .{ .path = "src/plating_grid.zig", .viewed = false, .added = 41, .deleted = 0 },
+            .{ .path = "tests/brix_test.zig", .viewed = true, .added = 18, .deleted = 2 },
+        },
+    });
+}
+
+fn drawMergeQueueView(s: *Stage) !void {
+    try s.widget(zui.git.MergeQueueView{
+        .title = "Merge Queue",
+        .target_branch = "main",
+        .slots = &.{
+            .{ .pr_number = 501, .title = "sauce: calibrate brix table", .state = .ready_to_land, .eta_mins = 1, .batch_id = 1 },
+            .{ .pr_number = 503, .title = "stock: clarify gelatin raft", .state = .testing, .eta_mins = 4, .batch_id = 1 },
+            .{ .pr_number = 504, .title = "pastry: laminate 27 layers", .state = .bisecting, .eta_mins = 11, .batch_id = 2 },
+            .{ .pr_number = 507, .title = "menu: add autumn tasting", .state = .queued, .eta_mins = 18, .batch_id = 3 },
         },
     });
 }

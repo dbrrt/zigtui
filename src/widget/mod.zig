@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const merge_queue_view = @import("merge_queue_view.zig");
+const file_viewed_tree = @import("file_viewed_tree.zig");
+const suggestion_card = @import("suggestion_card.zig");
+const reviewer_matrix = @import("reviewer_matrix.zig");
 const sparse_checkout_tree = @import("sparse_checkout_tree.zig");
 const lfs_objects = @import("lfs_objects.zig");
 const rerere_list = @import("rerere_list.zig");
@@ -1195,6 +1199,16 @@ pub const git = struct {
     pub const LfsBlobEntry = lfs_objects.LfsBlobEntry;
     pub const SparseCheckoutTree = sparse_checkout_tree.SparseCheckoutTree;
     pub const SparseDirNode = sparse_checkout_tree.SparseDirNode;
+    pub const ReviewerMatrix = reviewer_matrix.ReviewerMatrix;
+    pub const ReviewerRow = reviewer_matrix.ReviewerRow;
+    pub const ReviewVerdictState = reviewer_matrix.ReviewVerdictState;
+    pub const SuggestionCard = suggestion_card.SuggestionCard;
+    pub const SuggestionAction = suggestion_card.SuggestionAction;
+    pub const FileViewedTree = file_viewed_tree.FileViewedTree;
+    pub const ViewedFileNode = file_viewed_tree.ViewedFileNode;
+    pub const MergeQueueView = merge_queue_view.MergeQueueView;
+    pub const MergeTrainSlot = merge_queue_view.MergeTrainSlot;
+    pub const MergeTrainState = merge_queue_view.MergeTrainState;
 };
 
 pub const dev = struct {
@@ -2090,4 +2104,8 @@ test {
     _ = rerere_list;
     _ = lfs_objects;
     _ = sparse_checkout_tree;
+    _ = reviewer_matrix;
+    _ = suggestion_card;
+    _ = file_viewed_tree;
+    _ = merge_queue_view;
 }
