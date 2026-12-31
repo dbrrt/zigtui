@@ -205,6 +205,10 @@ pub const categories = [_]Category{
         "CodeOwnersView",
         "ConflictQueue",
         "HunkNavigator",
+        "FileHistoryList",
+        "LineLogView",
+        "RangeDiffView",
+        "PatchSeries",
     } },
     .{ .name = "Build, test and debug", .widgets = &.{
         "TestExplorer",

@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const patch_series = @import("patch_series.zig");
+const range_diff_view = @import("range_diff_view.zig");
+const line_log_view = @import("line_log_view.zig");
+const file_history_list = @import("file_history_list.zig");
 const hunk_navigator = @import("hunk_navigator.zig");
 const conflict_queue = @import("conflict_queue.zig");
 const affected_targets = @import("affected_targets.zig");
@@ -1167,6 +1171,16 @@ pub const git = struct {
     pub const HunkLineKind = hunk_navigator.HunkLineKind;
     pub const HunkDecision = hunk_navigator.HunkDecision;
     pub const HunkActionRequest = hunk_navigator.HunkActionRequest;
+    pub const FileHistoryList = file_history_list.FileHistoryList;
+    pub const FileRevisionEntry = file_history_list.FileRevisionEntry;
+    pub const LineLogView = line_log_view.LineLogView;
+    pub const LineEvolutionCommit = line_log_view.LineEvolutionCommit;
+    pub const RangeDiffView = range_diff_view.RangeDiffView;
+    pub const RangeCommitPair = range_diff_view.RangeCommitPair;
+    pub const RangeMatchKind = range_diff_view.RangeMatchKind;
+    pub const PatchSeries = patch_series.PatchSeries;
+    pub const PatchMailItem = patch_series.PatchMailItem;
+    pub const PatchMailState = patch_series.PatchMailState;
 };
 
 pub const dev = struct {
@@ -2054,4 +2068,8 @@ test {
     _ = affected_targets;
     _ = conflict_queue;
     _ = hunk_navigator;
+    _ = file_history_list;
+    _ = line_log_view;
+    _ = range_diff_view;
+    _ = patch_series;
 }

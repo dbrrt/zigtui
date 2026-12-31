@@ -534,6 +534,10 @@ pub const all: []const Sample = &.{
     .{ .name = "AffectedTargets", .size = .{ .width = 56, .height = 5 }, .draw = drawAffectedTargets },
     .{ .name = "ConflictQueue", .size = .{ .width = 56, .height = 5 }, .draw = drawConflictQueue },
     .{ .name = "HunkNavigator", .size = .{ .width = 56, .height = 6 }, .draw = drawHunkNavigator },
+    .{ .name = "FileHistoryList", .size = .{ .width = 56, .height = 5 }, .draw = drawFileHistoryList },
+    .{ .name = "LineLogView", .size = .{ .width = 56, .height = 5 }, .draw = drawLineLogView },
+    .{ .name = "RangeDiffView", .size = .{ .width = 56, .height = 5 }, .draw = drawRangeDiffView },
+    .{ .name = "PatchSeries", .size = .{ .width = 56, .height = 5 }, .draw = drawPatchSeries },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -7033,6 +7037,57 @@ fn drawHunkNavigator(s: *Stage) !void {
             .{ .kind = .added, .text = "    const max_c: f32 = 65.5;" },
             .{ .kind = .added, .text = "    const min_c: f32 = 58.0;" },
             .{ .kind = .context, .text = "    return yolk_g * (max_c / 60.0);" },
+        },
+    });
+}
+
+fn drawFileHistoryList(s: *Stage) !void {
+    try s.widget(zui.git.FileHistoryList{
+        .file_path = "src/demi_glace.zig",
+        .revisions = &.{
+            .{ .sha = "a18c4f2", .author = "auguste", .subject = "Simmer marrow 12h", .added = 28, .deleted = 6 },
+            .{ .sha = "74b9e10", .author = "marie", .subject = "Clarify veal stock", .added = 94, .deleted = 12, .renamed_from = "stock.zig" },
+            .{ .sha = "3e09d4a", .author = "ferran", .subject = "Skim gelatin raft", .added = 19, .deleted = 8 },
+            .{ .sha = "19f7b02", .author = "rene", .subject = "Roast mirepoix base", .added = 62, .deleted = 0 },
+        },
+    });
+}
+
+fn drawLineLogView(s: *Stage) !void {
+    try s.widget(zui.git.LineLogView{
+        .symbol_name = "whiskEmulsion",
+        .file_path = "sauce.zig",
+        .commits = &.{
+            .{ .sha = "c401a8e", .summary = "Clamp water-bath temp", .range_label = "L42-56", .old_snippet = "max_c = 72.0", .new_snippet = "max_c = 65.5" },
+            .{ .sha = "91f20b3", .summary = "Double butter ratio", .range_label = "L39-51", .old_snippet = "yolk * 2.0", .new_snippet = "yolk * 3.5" },
+            .{ .sha = "58a0d1c", .summary = "Add lemon reduction", .range_label = "L38-49", .new_snippet = "acid_ml = 15.0" },
+            .{ .sha = "20e74f9", .summary = "Initial hollandaise", .range_label = "L35-44", .new_snippet = "fn whiskEmulsion()" },
+        },
+    });
+}
+
+fn drawRangeDiffView(s: *Stage) !void {
+    try s.widget(zui.git.RangeDiffView{
+        .title = "Range Diff",
+        .range_spec = "v1...v2",
+        .pairs = &.{
+            .{ .old_idx = 1, .old_sha = "a12b34c", .new_idx = 1, .new_sha = "f89e01d", .subject = "Prep mirepoix", .match_kind = .unchanged },
+            .{ .old_idx = 2, .old_sha = "b45c67d", .new_idx = 2, .new_sha = "c90a12e", .subject = "Deglaze pan", .match_kind = .modified, .patch_delta = "+4/-2" },
+            .{ .new_idx = 3, .new_sha = "d11b22f", .subject = "Mount cold butter", .match_kind = .added, .patch_delta = "new" },
+            .{ .old_idx = 3, .old_sha = "e77f88a", .subject = "Flour roux thickener", .match_kind = .dropped, .patch_delta = "drop" },
+        },
+    });
+}
+
+fn drawPatchSeries(s: *Stage) !void {
+    try s.widget(zui.git.PatchSeries{
+        .title = "Patch Series",
+        .version = 2,
+        .patches = &.{
+            .{ .index = 0, .subject = "cover: Sauce reduction pipeline", .state = .sent, .acks = 1, .is_cover = true },
+            .{ .index = 1, .subject = "sauce: add brix refractometer", .state = .acked, .acks = 2 },
+            .{ .index = 2, .subject = "sauce: clamp hollandaise heat", .state = .needs_revision, .acks = 0 },
+            .{ .index = 3, .subject = "sauce: strain chinois mesh", .state = .acked, .acks = 3 },
         },
     });
 }
