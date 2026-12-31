@@ -176,12 +176,12 @@ pub const OutputPanel = struct {
         }
         if (key.matches('j', .{})) {
             self.selected = @min(cur + 1, n - 1);
-            self.follow_tail = (self.selected + 1 == n);
+            self.follow_tail = (self.selected +| 1 == n);
             self.offset = rows.viewport(self, n, body.height).reveal(self.selected);
             return true;
         }
         if (rows.handleKey(self, key, n, body.height)) {
-            self.follow_tail = (self.selected + 1 >= n);
+            self.follow_tail = (self.selected +| 1 >= n);
             return true;
         }
         return false;
@@ -217,7 +217,7 @@ pub const OutputPanel = struct {
         if (self.lines.len == 0 or body.isEmpty()) return false;
         const hit = rows.handleMouse(self, event, body, self.lines.len);
         if (hit != .none) {
-            self.follow_tail = (self.selected + 1 >= self.lines.len);
+            self.follow_tail = (self.selected +| 1 >= self.lines.len);
             return true;
         }
         return false;

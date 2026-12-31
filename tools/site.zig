@@ -170,6 +170,13 @@ pub const categories = [_]Category{
         "LockfileDiff",
         "LicenseMatrix",
         "WorkspacePackages",
+        "ActivityBar",
+        "FileExplorer",
+        "EditorTabs",
+        "QuickOpen",
+        "PeekView",
+        "OutputPanel",
+        "ExtensionList",
     } },
     .{ .name = "Git and review", .widgets = &.{
         "StagingView",
@@ -212,6 +219,7 @@ pub const categories = [_]Category{
         "BitfieldView",
         "FuzzDashboard",
         "SyscallTrace",
+        "DebugToolbar",
     } },
     .{ .name = "Operations", .widgets = &.{
         "UptimeBar",

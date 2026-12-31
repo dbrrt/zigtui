@@ -129,7 +129,7 @@ pub const QuickOpen = struct {
     }
 
     fn listRect(self: QuickOpen, box: Rect) Rect {
-        const inner = (block.Block{ .borders = self.borders }).inner(box);
+        const inner = (block.Block{ .borders = self.borders }).innerArea(box);
         return rows.below(inner, 2);
     }
 
@@ -216,12 +216,11 @@ pub const QuickOpen = struct {
         buf.fill(box, " ", self.style);
         const frame: block.Block = .{
             .borders = self.borders,
-            .border_style = self.border_style.over(self.style),
-            .style = self.style,
+            .style = self.border_style.over(self.style),
         };
         frame.render(box, buf);
 
-        const inner = frame.inner(box);
+        const inner = frame.innerArea(box);
         if (inner.isEmpty()) return;
 
         // Input row.

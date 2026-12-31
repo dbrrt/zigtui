@@ -518,6 +518,14 @@ pub const all: []const Sample = &.{
     .{ .name = "LockfileDiff", .size = .{ .width = 56, .height = 5 }, .draw = drawLockfileDiff },
     .{ .name = "LicenseMatrix", .size = .{ .width = 56, .height = 5 }, .draw = drawLicenseMatrix },
     .{ .name = "WorkspacePackages", .size = .{ .width = 56, .height = 5 }, .draw = drawWorkspacePackages },
+    .{ .name = "ActivityBar", .size = .{ .width = 18, .height = 12 }, .draw = drawActivityBar },
+    .{ .name = "FileExplorer", .size = .{ .width = 34, .height = 8 }, .draw = drawFileExplorer },
+    .{ .name = "EditorTabs", .size = .{ .width = 56, .height = 2 }, .draw = drawEditorTabs },
+    .{ .name = "QuickOpen", .size = .{ .width = 56, .height = 8 }, .draw = drawQuickOpen },
+    .{ .name = "PeekView", .size = .{ .width = 58, .height = 7 }, .draw = drawPeekView },
+    .{ .name = "OutputPanel", .size = .{ .width = 58, .height = 6 }, .draw = drawOutputPanel },
+    .{ .name = "DebugToolbar", .size = .{ .width = 56, .height = 1 }, .draw = drawDebugToolbar },
+    .{ .name = "ExtensionList", .size = .{ .width = 58, .height = 6 }, .draw = drawExtensionList },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -6791,6 +6799,130 @@ fn drawWorkspacePackages(s: *Stage) !void {
             .{ .name = "sauce-math", .path = "pkgs/sauce", .version = "0.7.1", .rev_deps = 4 },
             .{ .name = "bistro-cli", .path = "apps/bistro", .version = "0.4.0", .private = true, .rev_deps = 0 },
             .{ .name = "sommelier", .path = "apps/wine", .version = "0.2.3", .private = true, .rev_deps = 1 },
+        },
+    });
+}
+
+fn drawActivityBar(s: *Stage) !void {
+    try s.widget(zui.code.ActivityBar{
+        .active = 0,
+        .show_labels = true,
+        .items = &.{
+            .{ .id = "explorer", .icon = "▤", .label = "Explorer" },
+            .{ .id = "search", .icon = "⌕", .label = "Search" },
+            .{ .id = "scm", .icon = "⎇", .label = "Source", .badge = 3 },
+            .{ .id = "debug", .icon = "▷", .label = "Debug" },
+            .{ .id = "ext", .icon = "⊞", .label = "Plugins", .badge = 2 },
+            .{ .id = "settings", .icon = "⚙", .label = "Settings", .bottom = true },
+        },
+    });
+}
+
+fn drawFileExplorer(s: *Stage) !void {
+    try s.widget(zui.code.FileExplorer{
+        .title = "WORKSPACE",
+        .selected = 2,
+        .active_index = 2,
+        .entries = &.{
+            .{ .name = "src", .path = "src", .depth = 0, .kind = .dir, .expanded = true },
+            .{ .name = "widget", .path = "src/widget", .depth = 1, .kind = .dir, .expanded = true },
+            .{ .name = "code_editor.zig", .path = "src/widget/code_editor.zig", .depth = 2, .kind = .file, .git_status = .modified, .dirty = true },
+            .{ .name = "file_explorer.zig", .path = "src/widget/file_explorer.zig", .depth = 2, .kind = .file, .git_status = .added },
+            .{ .name = "main.zig", .path = "src/main.zig", .depth = 1, .kind = .file, .errors = 1 },
+            .{ .name = "docs", .path = "docs", .depth = 0, .kind = .dir, .expanded = false },
+            .{ .name = "guide.md", .path = "docs/guide.md", .depth = 1, .kind = .file },
+            .{ .name = "build.zig", .path = "build.zig", .depth = 0, .kind = .file, .git_status = .untracked },
+        },
+    });
+}
+
+fn drawEditorTabs(s: *Stage) !void {
+    try s.widget(zui.code.EditorTabs{
+        .active = 1,
+        .tabs = &.{
+            .{ .title = "main.zig", .pinned = true },
+            .{ .title = "code_editor.zig", .dirty = true },
+            .{ .title = "parser.zig", .errors = 2 },
+            .{ .title = "README.md", .preview = true },
+        },
+    });
+}
+
+fn drawQuickOpen(s: *Stage) !void {
+    const qo = try s.keep(@as(zui.code.QuickOpen, .{
+        .items = &.{
+            .{ .id = 0, .name = "code_editor.zig", .path = "src/widget", .recent = true },
+            .{ .id = 1, .name = "file_explorer.zig", .path = "src/widget" },
+            .{ .id = 2, .name = "editor_tabs.zig", .path = "src/widget" },
+            .{ .id = 3, .name = "command_palette.zig", .path = "src/widget" },
+            .{ .id = 4, .name = "build.zig", .path = "." },
+        },
+        .max_rows = 4,
+    }));
+    if (s.first) {
+        qo.open();
+        for ("ed") |c| _ = qo.handleKey(.{ .code = .{ .char = c } });
+    }
+    try s.show(qo, s.area);
+}
+
+fn drawPeekView(s: *Stage) !void {
+    const snip_a = [_][]const u8{
+        "pub fn render(self: CodeEditor, area: Rect) void {",
+        "    self.area.render(area, buf);",
+        "    self.highlightBracket(area, buf);",
+        "}",
+    };
+    const snip_b = [_][]const u8{
+        "editor.render(editor_rect, buf);",
+    };
+    try s.widget(zui.code.PeekView{
+        .title = "Peek References",
+        .selected = 0,
+        .locations = &.{
+            .{ .file = "src/code_editor.zig", .line = 142, .symbol = "render", .start_line = 141, .snippet = &snip_a },
+            .{ .file = "src/workbench.zig", .line = 88, .symbol = "view", .start_line = 88, .snippet = &snip_b },
+            .{ .file = "src/main.zig", .line = 24, .symbol = "main", .start_line = 24, .snippet = &snip_b },
+        },
+    });
+}
+
+fn drawOutputPanel(s: *Stage) !void {
+    try s.widget(zui.code.OutputPanel{
+        .tabs = &.{
+            .{ .title = "PROBLEMS", .badge = 2 },
+            .{ .title = "OUTPUT" },
+            .{ .title = "DEBUG CONSOLE" },
+            .{ .title = "TERMINAL" },
+        },
+        .active_tab = 1,
+        .channel = "zls",
+        .lines = &.{
+            .{ .timestamp = "10:14:01", .source = "zls", .message = "workspace indexed (484 files)", .severity = .info },
+            .{ .timestamp = "10:14:03", .source = "build", .message = "unused local variable 'tmp'", .severity = .warning },
+            .{ .timestamp = "10:14:05", .source = "build", .message = "expected type 'u16', found 'usize'", .severity = .err },
+        },
+    });
+}
+
+fn drawDebugToolbar(s: *Stage) !void {
+    try s.widget(zui.dev.DebugToolbar{
+        .session = "lldb",
+        .state = .paused,
+        .location = "code_editor.zig:142",
+        .selected = 1,
+    });
+}
+
+fn drawExtensionList(s: *Stage) !void {
+    try s.widget(zui.code.ExtensionList{
+        .title = "EXTENSIONS",
+        .selected = 0,
+        .extensions = &.{
+            .{ .id = "ziglang.vscode-zig", .name = "Zig Language", .publisher = "ziglang", .version = "0.6.0", .downloads = "420K", .rating = 49, .state = .installed },
+            .{ .id = "eamodio.gitlens", .name = "GitLens", .publisher = "gitkraken", .version = "15.2", .downloads = "32M", .rating = 46, .state = .update_available },
+            .{ .id = "rust-lang.rust-analyzer", .name = "rust-analyzer", .publisher = "rust-lang", .version = "0.4.1", .downloads = "5.8M", .rating = 48, .state = .available },
+            .{ .id = "ms.spell", .name = "Code Spell", .publisher = "streetsidesoftware", .version = "3.0", .state = .disabled },
         },
     });
 }

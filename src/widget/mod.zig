@@ -6,6 +6,14 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const activity_bar = @import("activity_bar.zig");
+const file_explorer = @import("file_explorer.zig");
+const editor_tabs = @import("editor_tabs.zig");
+const quick_open = @import("quick_open.zig");
+const peek_view = @import("peek_view.zig");
+const output_panel = @import("output_panel.zig");
+const debug_toolbar = @import("debug_toolbar.zig");
+const extension_list = @import("extension_list.zig");
 const workspace_packages = @import("workspace_packages.zig");
 const license_matrix = @import("license_matrix.zig");
 const lockfile_diff = @import("lockfile_diff.zig");
@@ -1049,6 +1057,36 @@ pub const code = struct {
     pub const PolicyVerdict = license_matrix.PolicyVerdict;
     pub const WorkspacePackages = workspace_packages.WorkspacePackages;
     pub const WorkspaceMember = workspace_packages.WorkspaceMember;
+    pub const ActivityBar = activity_bar.ActivityBar;
+    pub const ActivityItem = activity_bar.ActivityItem;
+    pub const ActivityAction = activity_bar.ActivityAction;
+    pub const ActivityRequest = activity_bar.ActivityRequest;
+    pub const FileExplorer = file_explorer.FileExplorer;
+    pub const ExplorerEntry = file_explorer.ExplorerEntry;
+    pub const ExplorerKind = file_explorer.ExplorerKind;
+    pub const ExplorerGitStatus = file_explorer.ExplorerGitStatus;
+    pub const ExplorerAction = file_explorer.ExplorerAction;
+    pub const ExplorerRequest = file_explorer.ExplorerRequest;
+    pub const EditorTabs = editor_tabs.EditorTabs;
+    pub const EditorTab = editor_tabs.EditorTab;
+    pub const EditorTabAction = editor_tabs.EditorTabAction;
+    pub const EditorTabRequest = editor_tabs.EditorTabRequest;
+    pub const QuickOpen = quick_open.QuickOpen;
+    pub const QuickOpenItem = quick_open.QuickOpenItem;
+    pub const QuickOpenMode = quick_open.QuickOpenMode;
+    pub const PeekView = peek_view.PeekView;
+    pub const PeekLocation = peek_view.PeekLocation;
+    pub const OutputPanel = output_panel.OutputPanel;
+    pub const OutputPanelTab = output_panel.OutputPanelTab;
+    pub const OutputLine = output_panel.OutputLine;
+    pub const OutputSeverity = output_panel.OutputSeverity;
+    pub const OutputPanelAction = output_panel.OutputPanelAction;
+    pub const ExtensionList = extension_list.ExtensionList;
+    pub const ExtensionItem = extension_list.ExtensionItem;
+    pub const ExtensionState = extension_list.ExtensionState;
+    pub const ExtensionFilter = extension_list.ExtensionFilter;
+    pub const ExtensionAction = extension_list.ExtensionAction;
+    pub const ExtensionRequest = extension_list.ExtensionRequest;
 };
 
 pub const git = struct {
@@ -1141,6 +1179,9 @@ pub const dev = struct {
     pub const FuzzTarget = fuzz_dashboard.FuzzTarget;
     pub const SyscallTrace = syscall_trace.SyscallTrace;
     pub const SyscallEntry = syscall_trace.SyscallEntry;
+    pub const DebugToolbar = debug_toolbar.DebugToolbar;
+    pub const DebugState = debug_toolbar.DebugState;
+    pub const DebugCommand = debug_toolbar.DebugCommand;
 };
 
 pub const ops = struct {
@@ -1965,4 +2006,12 @@ test {
     _ = lockfile_diff;
     _ = license_matrix;
     _ = workspace_packages;
+    _ = activity_bar;
+    _ = file_explorer;
+    _ = editor_tabs;
+    _ = quick_open;
+    _ = peek_view;
+    _ = output_panel;
+    _ = debug_toolbar;
+    _ = extension_list;
 }

@@ -216,8 +216,8 @@ pub const EditorTabs = struct {
                 self.offset = self.offset -| 1;
                 return true;
             }
-            if (layout.has_right and event.col + 2 >= (layout.split_x orelse area.right())) {
-                self.offset = @min(self.offset + 1, n - 1);
+            if (layout.has_right and event.col +| 2 >= (layout.split_x orelse area.right())) {
+                self.offset = @min(self.offset +| 1, n - 1);
                 return true;
             }
             for (layout.slots[0..layout.len]) |slot| {
@@ -262,7 +262,7 @@ pub const EditorTabs = struct {
         }
 
         if (layout.has_left) {
-            _ = buf.setString(area.x, area.y, "‹ ", meta);
+            _ = buf.setString(area.x, area.y, "‹ ", area.width, meta);
         }
 
         for (layout.slots[0..layout.len], 0..) |slot, si| {
@@ -312,12 +312,12 @@ pub const EditorTabs = struct {
         if (layout.has_right) {
             const rx = (layout.split_x orelse area.right()) -| 2;
             if (rx >= area.x and rx < area.right()) {
-                _ = buf.setString(rx, area.y, " ›", meta);
+                _ = buf.setString(rx, area.y, " ›", area.right() - rx, meta);
             }
         }
 
         if (layout.split_x) |sx| {
-            _ = buf.setString(sx, area.y, " ⊞ ", meta);
+            _ = buf.setString(sx, area.y, " ⊞ ", area.right() -| sx, meta);
         }
     }
 };

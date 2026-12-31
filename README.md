@@ -9,7 +9,7 @@
 
 <p align="center">
 <b>Beautiful terminal apps in Zig.</b><br>
-480 widgets. Mouse and keyboard. No dependencies.
+488 widgets. Mouse and keyboard. No dependencies.
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
 | ![Treemap](docs/screenshots/treemap.png) | ![DataGrid](docs/screenshots/data_grid.png) | ![DialGauge](docs/screenshots/dial_gauge.png) |
 | ![Table](docs/screenshots/table.png) | ![ColorPicker](docs/screenshots/color_picker.png) | ![Timeline](docs/screenshots/timeline.png) |
 
-<p align="center"><b><a href="docs/WIDGETS.md">See all 480 widgets</a></b></p>
+<p align="center"><b><a href="docs/WIDGETS.md">See all 488 widgets</a></b></p>
 
 ## Why zigtui
 

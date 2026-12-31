@@ -244,3 +244,7 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`ReplHistory`](reference/repl_history.md) | [`SpellcheckList`](reference/spellcheck_list.md) | [`SemanticTokensView`](reference/semantic_tokens_view.md) | [`LspStatusPanel`](reference/lsp_status_panel.md) |
 | ![DependencyTree](screenshots/dependency_tree.png) | ![LockfileDiff](screenshots/lockfile_diff.png) | ![LicenseMatrix](screenshots/license_matrix.png) | ![WorkspacePackages](screenshots/workspace_packages.png) |
 | [`DependencyTree`](reference/dependency_tree.md) | [`LockfileDiff`](reference/lockfile_diff.md) | [`LicenseMatrix`](reference/license_matrix.md) | [`WorkspacePackages`](reference/workspace_packages.md) |
+| ![ActivityBar](screenshots/activity_bar.png) | ![FileExplorer](screenshots/file_explorer.png) | ![EditorTabs](screenshots/editor_tabs.png) | ![QuickOpen](screenshots/quick_open.png) |
+| [`ActivityBar`](reference/activity_bar.md) | [`FileExplorer`](reference/file_explorer.md) | [`EditorTabs`](reference/editor_tabs.md) | [`QuickOpen`](reference/quick_open.md) |
+| ![PeekView](screenshots/peek_view.png) | ![OutputPanel](screenshots/output_panel.png) | ![DebugToolbar](screenshots/debug_toolbar.png) | ![ExtensionList](screenshots/extension_list.png) |
+| [`PeekView`](reference/peek_view.md) | [`OutputPanel`](reference/output_panel.md) | [`DebugToolbar`](reference/debug_toolbar.md) | [`ExtensionList`](reference/extension_list.md) |

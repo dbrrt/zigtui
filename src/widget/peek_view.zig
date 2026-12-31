@@ -54,7 +54,7 @@ pub const PeekView = struct {
     }
 
     fn splitBody(self: PeekView, area: Rect) struct { preview: Rect, divider_x: ?u16, list: Rect } {
-        const inner = (block.Block{ .borders = self.borders }).inner(area);
+        const inner = (block.Block{ .borders = self.borders }).innerArea(area);
         const body = rows.below(inner, if (inner.height > 1) 1 else 0);
         if (body.isEmpty()) return .{ .preview = body, .divider_x = null, .list = .init(body.x, body.y, 0, 0) };
         if (self.locations.len > 1 and body.width >= 26) {
@@ -128,12 +128,11 @@ pub const PeekView = struct {
         buf.fill(area, " ", self.style);
         const frame: block.Block = .{
             .borders = self.borders,
-            .border_style = self.border_style.over(self.style),
-            .style = self.style,
+            .style = self.border_style.over(self.style),
         };
         frame.render(area, buf);
 
-        const inner = frame.inner(area);
+        const inner = frame.innerArea(area);
         if (inner.isEmpty()) return;
 
         const meta = self.meta_style.over(self.style);
@@ -171,7 +170,7 @@ pub const PeekView = struct {
 
             var r: u16 = 0;
             while (r < panes.preview.height and r < loc.snippet.len) : (r += 1) {
-                const line_no = loc.start_line + r;
+                const line_no = loc.start_line +| r;
                 const is_target = (line_no == loc.line);
                 var row = rows.rowRect(panes.preview, r);
                 if (self.show_line_numbers and row.width > 6) {
