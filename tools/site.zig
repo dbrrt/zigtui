@@ -106,6 +106,10 @@ pub const categories = [_]Category{
         "LoraAdapterList",
         "QuantizationTable",
         "KvCacheMeter",
+        "BatchThroughput",
+        "ModelRouterCard",
+        "FallbackChain",
+        "CheckpointBrowser",
     } },
     .{ .name = "Code editing", .widgets = &.{
         "CodeEditor",

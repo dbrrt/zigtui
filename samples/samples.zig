@@ -478,6 +478,10 @@ pub const all: []const Sample = &.{
     .{ .name = "LoraAdapterList", .size = .{ .width = 56, .height = 5 }, .draw = drawLoraAdapterList },
     .{ .name = "QuantizationTable", .size = .{ .width = 56, .height = 5 }, .draw = drawQuantizationTable },
     .{ .name = "KvCacheMeter", .size = .{ .width = 50, .height = 5 }, .draw = drawKvCacheMeter },
+    .{ .name = "BatchThroughput", .size = .{ .width = 52, .height = 6 }, .draw = drawBatchThroughput },
+    .{ .name = "ModelRouterCard", .size = .{ .width = 56, .height = 5 }, .draw = drawModelRouterCard },
+    .{ .name = "FallbackChain", .size = .{ .width = 56, .height = 5 }, .draw = drawFallbackChain },
+    .{ .name = "CheckpointBrowser", .size = .{ .width = 56, .height = 5 }, .draw = drawCheckpointBrowser },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -6174,5 +6178,61 @@ fn drawKvCacheMeter(s: *Stage) !void {
         .active_sequences = 28,
         .preempted_requests = 2,
         .prefix_hit_rate = 0.74,
+    });
+}
+
+fn drawBatchThroughput(s: *Stage) !void {
+    try s.widget(zui.ai.BatchThroughput{
+        .title = "Continuous Batching",
+        .selected = 4,
+        .samples = &.{
+            .{ .concurrent_seqs = 4, .aggregate_tps = 340.0 },
+            .{ .concurrent_seqs = 8, .aggregate_tps = 660.0 },
+            .{ .concurrent_seqs = 16, .aggregate_tps = 1180.0 },
+            .{ .concurrent_seqs = 24, .aggregate_tps = 1620.0 },
+            .{ .concurrent_seqs = 32, .aggregate_tps = 1980.0 },
+            .{ .concurrent_seqs = 40, .aggregate_tps = 2140.0 },
+            .{ .concurrent_seqs = 48, .aggregate_tps = 2010.0 },
+            .{ .concurrent_seqs = 64, .aggregate_tps = 1820.0 },
+        },
+    });
+}
+
+fn drawModelRouterCard(s: *Stage) !void {
+    try s.widget(zui.ai.ModelRouterCard{
+        .title = "Intent Model Router",
+        .selected = 0,
+        .rules = &.{
+            .{ .intent = "unit_conversion", .target_model = "haiku-4-5", .win_rate_pct = 98.2, .cost_saved_pct = 86.0, .requests = 1420 },
+            .{ .intent = "wine_pairing", .target_model = "sonnet-4-5", .win_rate_pct = 93.5, .cost_saved_pct = 54.0, .requests = 680 },
+            .{ .intent = "prep_schedule", .target_model = "gpt-5-mini", .win_rate_pct = 91.0, .cost_saved_pct = 72.0, .requests = 510 },
+            .{ .intent = "costing_audit", .target_model = "opus-4", .win_rate_pct = 96.8, .cost_saved_pct = 12.0, .requests = 210 },
+        },
+    });
+}
+
+fn drawFallbackChain(s: *Stage) !void {
+    try s.widget(zui.ai.FallbackChain{
+        .title = "Failover Chain",
+        .selected = 1,
+        .providers = &.{
+            .{ .name = "Anthropic", .model = "sonnet-4-5", .circuit = .open, .latency_ms = 2400, .active = false },
+            .{ .name = "Bedrock", .model = "sonnet-4-5", .circuit = .closed, .latency_ms = 430, .active = true },
+            .{ .name = "OpenAI", .model = "gpt-5", .circuit = .half_open, .latency_ms = 890, .active = false },
+            .{ .name = "Local vLLM", .model = "qwen2-14b", .circuit = .closed, .latency_ms = 190, .active = false },
+        },
+    });
+}
+
+fn drawCheckpointBrowser(s: *Stage) !void {
+    try s.widget(zui.ai.CheckpointBrowser{
+        .title = "Training Checkpoints",
+        .selected = 2,
+        .checkpoints = &.{
+            .{ .step = 400, .eval_score = 0.79, .delta_score = 0.08, .size_mb = 320 },
+            .{ .step = 800, .eval_score = 0.86, .delta_score = 0.07, .size_mb = 320 },
+            .{ .step = 1200, .eval_score = 0.92, .delta_score = 0.06, .size_mb = 320, .promoted = true },
+            .{ .step = 1600, .eval_score = 0.90, .delta_score = -0.02, .size_mb = 320 },
+        },
     });
 }

@@ -224,3 +224,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`PolicyRuleList`](reference/policy_rule_list.md) | [`ToxicityMeter`](reference/toxicity_meter.md) | [`LatencyHistogram`](reference/latency_histogram.md) | [`GoldenSetBrowser`](reference/golden_set_browser.md) |
 | ![LossCurve](screenshots/loss_curve.png) | ![LoraAdapterList](screenshots/lora_adapter_list.png) | ![QuantizationTable](screenshots/quantization_table.png) | ![KvCacheMeter](screenshots/kv_cache_meter.png) |
 | [`LossCurve`](reference/loss_curve.md) | [`LoraAdapterList`](reference/lora_adapter_list.md) | [`QuantizationTable`](reference/quantization_table.md) | [`KvCacheMeter`](reference/kv_cache_meter.md) |
+| ![BatchThroughput](screenshots/batch_throughput.png) | ![ModelRouterCard](screenshots/model_router_card.png) | ![FallbackChain](screenshots/fallback_chain.png) | ![CheckpointBrowser](screenshots/checkpoint_browser.png) |
+| [`BatchThroughput`](reference/batch_throughput.md) | [`ModelRouterCard`](reference/model_router_card.md) | [`FallbackChain`](reference/fallback_chain.md) | [`CheckpointBrowser`](reference/checkpoint_browser.md) |

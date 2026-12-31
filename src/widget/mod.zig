@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const checkpoint_browser = @import("checkpoint_browser.zig");
+const fallback_chain = @import("fallback_chain.zig");
+const model_router_card = @import("model_router_card.zig");
+const batch_throughput = @import("batch_throughput.zig");
 const kv_cache_meter = @import("kv_cache_meter.zig");
 const quantization_table = @import("quantization_table.zig");
 const lora_adapter_list = @import("lora_adapter_list.zig");
@@ -852,6 +856,17 @@ pub const ai = struct {
     pub const QuantizationTable = quantization_table.QuantizationTable;
     pub const QuantVariant = quantization_table.QuantVariant;
     pub const KvCacheMeter = kv_cache_meter.KvCacheMeter;
+    pub const BatchThroughput = batch_throughput.BatchThroughput;
+    pub const ThroughputSample = batch_throughput.ThroughputSample;
+    pub const ModelRouterCard = model_router_card.ModelRouterCard;
+    pub const RouterRule = model_router_card.RouterRule;
+    pub const FallbackChain = fallback_chain.FallbackChain;
+    pub const FallbackProvider = fallback_chain.FallbackProvider;
+    pub const CircuitState = fallback_chain.CircuitState;
+    pub const CheckpointBrowser = checkpoint_browser.CheckpointBrowser;
+    pub const TrainingCheckpoint = checkpoint_browser.TrainingCheckpoint;
+    pub const CheckpointAction = checkpoint_browser.CheckpointAction;
+    pub const CheckpointRequest = checkpoint_browser.CheckpointRequest;
 };
 
 pub const code = struct {
@@ -1779,4 +1794,8 @@ test {
     _ = lora_adapter_list;
     _ = quantization_table;
     _ = kv_cache_meter;
+    _ = batch_throughput;
+    _ = model_router_card;
+    _ = fallback_chain;
+    _ = checkpoint_browser;
 }
