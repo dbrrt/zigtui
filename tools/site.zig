@@ -217,6 +217,10 @@ pub const categories = [_]Category{
         "SuggestionCard",
         "FileViewedTree",
         "MergeQueueView",
+        "BranchProtectionCard",
+        "CommitLintCard",
+        "TrailerEditor",
+        "LabelPicker",
     } },
     .{ .name = "Build, test and debug", .widgets = &.{
         "TestExplorer",

@@ -258,3 +258,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`StackGraph`](reference/stack_graph.md) | [`RerereList`](reference/rerere_list.md) | [`LfsObjects`](reference/lfs_objects.md) | [`SparseCheckoutTree`](reference/sparse_checkout_tree.md) |
 | ![ReviewerMatrix](screenshots/reviewer_matrix.png) | ![SuggestionCard](screenshots/suggestion_card.png) | ![FileViewedTree](screenshots/file_viewed_tree.png) | ![MergeQueueView](screenshots/merge_queue_view.png) |
 | [`ReviewerMatrix`](reference/reviewer_matrix.md) | [`SuggestionCard`](reference/suggestion_card.md) | [`FileViewedTree`](reference/file_viewed_tree.md) | [`MergeQueueView`](reference/merge_queue_view.md) |
+| ![BranchProtectionCard](screenshots/branch_protection_card.png) | ![CommitLintCard](screenshots/commit_lint_card.png) | ![TrailerEditor](screenshots/trailer_editor.png) | ![LabelPicker](screenshots/label_picker.png) |
+| [`BranchProtectionCard`](reference/branch_protection_card.md) | [`CommitLintCard`](reference/commit_lint_card.md) | [`TrailerEditor`](reference/trailer_editor.md) | [`LabelPicker`](reference/label_picker.md) |

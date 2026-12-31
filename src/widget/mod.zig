@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const label_picker = @import("label_picker.zig");
+const trailer_editor = @import("trailer_editor.zig");
+const commit_lint_card = @import("commit_lint_card.zig");
+const branch_protection_card = @import("branch_protection_card.zig");
 const merge_queue_view = @import("merge_queue_view.zig");
 const file_viewed_tree = @import("file_viewed_tree.zig");
 const suggestion_card = @import("suggestion_card.zig");
@@ -1209,6 +1213,15 @@ pub const git = struct {
     pub const MergeQueueView = merge_queue_view.MergeQueueView;
     pub const MergeTrainSlot = merge_queue_view.MergeTrainSlot;
     pub const MergeTrainState = merge_queue_view.MergeTrainState;
+    pub const BranchProtectionCard = branch_protection_card.BranchProtectionCard;
+    pub const ProtectionRule = branch_protection_card.ProtectionRule;
+    pub const CommitLintCard = commit_lint_card.CommitLintCard;
+    pub const CommitLintCheck = commit_lint_card.CommitLintCheck;
+    pub const CommitLintStatus = commit_lint_card.CommitLintStatus;
+    pub const TrailerEditor = trailer_editor.TrailerEditor;
+    pub const CommitTrailerRow = trailer_editor.CommitTrailerRow;
+    pub const LabelPicker = label_picker.LabelPicker;
+    pub const ForgeLabelOption = label_picker.ForgeLabelOption;
 };
 
 pub const dev = struct {
@@ -2108,4 +2121,8 @@ test {
     _ = suggestion_card;
     _ = file_viewed_tree;
     _ = merge_queue_view;
+    _ = branch_protection_card;
+    _ = commit_lint_card;
+    _ = trailer_editor;
+    _ = label_picker;
 }

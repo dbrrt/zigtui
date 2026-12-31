@@ -546,6 +546,10 @@ pub const all: []const Sample = &.{
     .{ .name = "SuggestionCard", .size = .{ .width = 56, .height = 5 }, .draw = drawSuggestionCard },
     .{ .name = "FileViewedTree", .size = .{ .width = 56, .height = 5 }, .draw = drawFileViewedTree },
     .{ .name = "MergeQueueView", .size = .{ .width = 56, .height = 5 }, .draw = drawMergeQueueView },
+    .{ .name = "BranchProtectionCard", .size = .{ .width = 56, .height = 5 }, .draw = drawBranchProtectionCard },
+    .{ .name = "CommitLintCard", .size = .{ .width = 56, .height = 5 }, .draw = drawCommitLintCard },
+    .{ .name = "TrailerEditor", .size = .{ .width = 56, .height = 5 }, .draw = drawTrailerEditor },
+    .{ .name = "LabelPicker", .size = .{ .width = 56, .height = 5 }, .draw = drawLabelPicker },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -7198,6 +7202,56 @@ fn drawMergeQueueView(s: *Stage) !void {
             .{ .pr_number = 503, .title = "stock: clarify gelatin raft", .state = .testing, .eta_mins = 4, .batch_id = 1 },
             .{ .pr_number = 504, .title = "pastry: laminate 27 layers", .state = .bisecting, .eta_mins = 11, .batch_id = 2 },
             .{ .pr_number = 507, .title = "menu: add autumn tasting", .state = .queued, .eta_mins = 18, .batch_id = 3 },
+        },
+    });
+}
+
+fn drawBranchProtectionCard(s: *Stage) !void {
+    try s.widget(zui.git.BranchProtectionCard{
+        .branch_name = "main",
+        .rules = &.{
+            .{ .label = "Require 2 review approvals", .satisfied = true, .detail = "2/2 ok" },
+            .{ .label = "Require signed commits", .satisfied = false, .required = true, .detail = "1 unsigned" },
+            .{ .label = "Linear commit history", .satisfied = true, .detail = "rebase" },
+            .{ .label = "Passing status checks", .satisfied = true, .detail = "8/8 green" },
+        },
+    });
+}
+
+fn drawCommitLintCard(s: *Stage) !void {
+    try s.widget(zui.git.CommitLintCard{
+        .subject = "feat(sauce)!: clamp hollandaise temperature",
+        .checks = &.{
+            .{ .rule = "type-enum", .status = .pass, .message = "feat allowed" },
+            .{ .rule = "scope-kebab", .status = .pass, .message = "sauce valid" },
+            .{ .rule = "header-max-len", .status = .pass, .message = "43 <= 72 chars" },
+            .{ .rule = "breaking-footer", .status = .fail, .message = "need BREAKING CHANGE:" },
+        },
+    });
+}
+
+fn drawTrailerEditor(s: *Stage) !void {
+    try s.widget(zui.git.TrailerEditor{
+        .title = "Commit Trailers",
+        .suggestion = "Marie <marie@bistro.dev>",
+        .trailers = &.{
+            .{ .key = "Signed-off-by", .value = "Auguste <auguste@bistro.dev>", .verified = true },
+            .{ .key = "Co-authored-by", .value = "Marie <marie@", .verified = false },
+            .{ .key = "Reviewed-by", .value = "Ferran <ferran@lab.es>", .verified = true },
+            .{ .key = "Fixes", .value = "#412", .verified = true },
+        },
+    });
+}
+
+fn drawLabelPicker(s: *Stage) !void {
+    try s.widget(zui.git.LabelPicker{
+        .title = "PR Labels",
+        .filter_query = "sauce",
+        .labels = &.{
+            .{ .name = "area:sauces", .color_tag = "#e06c75", .description = "Emulsions & reductions", .applied = true },
+            .{ .name = "kind:perf", .color_tag = "#98c379", .description = "Prep latency & SIMD", .applied = true },
+            .{ .name = "backport:v1", .color_tag = "#61afef", .description = "Cherry-pick to v1.x", .applied = false },
+            .{ .name = "breaking", .color_tag = "#e5c07b", .description = "Recipe API change", .applied = false },
         },
     });
 }
