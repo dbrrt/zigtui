@@ -150,6 +150,10 @@ pub const categories = [_]Category{
         "StructuralSearch",
         "ComplexityTable",
         "CloneDetector",
+        "DeadCodeList",
+        "ImportOrganizer",
+        "ApiDiffView",
+        "TraitMatrix",
     } },
     .{ .name = "Git and review", .widgets = &.{
         "StagingView",

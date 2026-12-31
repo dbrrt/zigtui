@@ -498,6 +498,10 @@ pub const all: []const Sample = &.{
     .{ .name = "StructuralSearch", .size = .{ .width = 56, .height = 6 }, .draw = drawStructuralSearch },
     .{ .name = "ComplexityTable", .size = .{ .width = 56, .height = 5 }, .draw = drawComplexityTable },
     .{ .name = "CloneDetector", .size = .{ .width = 56, .height = 6 }, .draw = drawCloneDetector },
+    .{ .name = "DeadCodeList", .size = .{ .width = 56, .height = 5 }, .draw = drawDeadCodeList },
+    .{ .name = "ImportOrganizer", .size = .{ .width = 56, .height = 5 }, .draw = drawImportOrganizer },
+    .{ .name = "ApiDiffView", .size = .{ .width = 56, .height = 5 }, .draw = drawApiDiffView },
+    .{ .name = "TraitMatrix", .size = .{ .width = 56, .height = 6 }, .draw = drawTraitMatrix },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -6481,6 +6485,61 @@ fn drawCloneDetector(s: *Stage) !void {
                 .left_snippet = "foldButter(layers, 6)",
                 .right_snippet = "foldButter(layers, 4)",
             },
+        },
+    });
+}
+
+fn drawDeadCodeList(s: *Stage) !void {
+    try s.widget(zui.code.DeadCodeList{
+        .title = "Dead Code Audit",
+        .selected = 0,
+        .items = &.{
+            .{ .module = "sauce", .symbol = "legacyRouxRatio", .kind = .unused_symbol, .line = 48, .prune_checked = true },
+            .{ .module = "stock", .symbol = "std.ascii", .kind = .unused_import, .line = 4, .prune_checked = true },
+            .{ .module = "menu", .symbol = "else => unreachable", .kind = .unreachable_branch, .line = 112, .prune_checked = false },
+            .{ .module = "pastry", .symbol = "stale_grams", .kind = .dead_field, .line = 29, .prune_checked = true },
+        },
+    });
+}
+
+fn drawImportOrganizer(s: *Stage) !void {
+    try s.widget(zui.code.ImportOrganizer{
+        .title = "Organize Imports",
+        .selected = 1,
+        .imports = &.{
+            .{ .alias = "std", .path = "std", .group = .stdlib, .change = .keep },
+            .{ .alias = "spice", .path = "spice_rack", .group = .external, .change = .reordered },
+            .{ .alias = "sauce", .path = "./sauce.zig", .group = .local, .change = .reordered },
+            .{ .alias = "old_roux", .path = "./roux_v1.zig", .group = .local, .change = .unused_remove },
+        },
+    });
+}
+
+fn drawApiDiffView(s: *Stage) !void {
+    try s.widget(zui.code.ApiDiffView{
+        .title = "Public API Diff",
+        .version_range = "v0.4..v0.5",
+        .selected = 0,
+        .changes = &.{
+            .{ .symbol = "whiskEmulsion", .kind = .breaking_edit, .old_sig = "(f32) Sauce", .new_sig = "(f32, u16) !Sauce" },
+            .{ .symbol = "legacyRoux", .kind = .removed_export, .old_sig = "fn () Roux" },
+            .{ .symbol = "clarifyButter", .kind = .added_export, .new_sig = "fn (u16) !Butter" },
+            .{ .symbol = "simmerStock", .kind = .compatible_edit, .old_sig = "(u16) void", .new_sig = "(u32) void" },
+        },
+    });
+}
+
+fn drawTraitMatrix(s: *Stage) !void {
+    try s.widget(zui.code.TraitMatrix{
+        .title = "Trait Matrix",
+        .selected_row = 1,
+        .selected_col = 2,
+        .traits = &.{ "Render", "Key", "Mouse", "Format" },
+        .types = &.{
+            .{ .type_name = "SauceCard", .cells = &.{ .implemented, .implemented, .blanket, .implemented } },
+            .{ .type_name = "StockGauge", .cells = &.{ .implemented, .partial, .missing, .blanket } },
+            .{ .type_name = "MenuTable", .cells = &.{ .implemented, .implemented, .implemented, .implemented } },
+            .{ .type_name = "HerbBadge", .cells = &.{ .implemented, .missing, .missing, .blanket } },
         },
     });
 }

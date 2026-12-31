@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const trait_matrix = @import("trait_matrix.zig");
+const api_diff_view = @import("api_diff_view.zig");
+const import_organizer = @import("import_organizer.zig");
+const dead_code_list = @import("dead_code_list.zig");
 const clone_detector = @import("clone_detector.zig");
 const complexity_table = @import("complexity_table.zig");
 const structural_search = @import("structural_search.zig");
@@ -973,6 +977,20 @@ pub const code = struct {
     pub const ComplexityRisk = complexity_table.ComplexityRisk;
     pub const CloneDetector = clone_detector.CloneDetector;
     pub const ClonePair = clone_detector.ClonePair;
+    pub const DeadCodeList = dead_code_list.DeadCodeList;
+    pub const DeadCodeItem = dead_code_list.DeadCodeItem;
+    pub const DeadCodeKind = dead_code_list.DeadCodeKind;
+    pub const ImportOrganizer = import_organizer.ImportOrganizer;
+    pub const OrganizedImport = import_organizer.OrganizedImport;
+    pub const ImportGroup = import_organizer.ImportGroup;
+    pub const ImportChange = import_organizer.ImportChange;
+    pub const ApiDiffView = api_diff_view.ApiDiffView;
+    pub const ApiSymbolDiff = api_diff_view.ApiSymbolDiff;
+    pub const ApiChangeKind = api_diff_view.ApiChangeKind;
+    pub const TraitMatrix = trait_matrix.TraitMatrix;
+    pub const TraitTypeRow = trait_matrix.TraitTypeRow;
+    pub const TraitCellState = trait_matrix.TraitCellState;
+    pub const TraitCellPos = trait_matrix.TraitCellPos;
 };
 
 pub const git = struct {
@@ -1869,4 +1887,8 @@ test {
     _ = structural_search;
     _ = complexity_table;
     _ = clone_detector;
+    _ = dead_code_list;
+    _ = import_organizer;
+    _ = api_diff_view;
+    _ = trait_matrix;
 }

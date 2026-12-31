@@ -234,3 +234,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`FoldMap`](reference/fold_map.md) | [`IndentGuides`](reference/indent_guides.md) | [`HoverCard`](reference/hover_card.md) | [`CodeLensBar`](reference/code_lens_bar.md) |
 | ![ExtractPreview](screenshots/extract_preview.png) | ![StructuralSearch](screenshots/structural_search.png) | ![ComplexityTable](screenshots/complexity_table.png) | ![CloneDetector](screenshots/clone_detector.png) |
 | [`ExtractPreview`](reference/extract_preview.md) | [`StructuralSearch`](reference/structural_search.md) | [`ComplexityTable`](reference/complexity_table.md) | [`CloneDetector`](reference/clone_detector.md) |
+| ![DeadCodeList](screenshots/dead_code_list.png) | ![ImportOrganizer](screenshots/import_organizer.png) | ![ApiDiffView](screenshots/api_diff_view.png) | ![TraitMatrix](screenshots/trait_matrix.png) |
+| [`DeadCodeList`](reference/dead_code_list.md) | [`ImportOrganizer`](reference/import_organizer.md) | [`ApiDiffView`](reference/api_diff_view.md) | [`TraitMatrix`](reference/trait_matrix.md) |
