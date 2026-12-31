@@ -442,6 +442,10 @@ pub const categories = [_]Category{
         "BgpPeersList",
         "WireguardPeers",
         "ArpNeighborTable",
+        "VlanTrunkMap",
+        "SubnetMap",
+        "DhcpLeases",
+        "WifiScanner",
     } },
     .{ .name = "System", .widgets = &.{
         "ProcessList",

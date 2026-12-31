@@ -686,6 +686,10 @@ pub const all: []const Sample = &.{
     .{ .name = "BgpPeersList", .size = .{ .width = 56, .height = 5 }, .draw = drawBgpPeersList },
     .{ .name = "WireguardPeers", .size = .{ .width = 56, .height = 5 }, .draw = drawWireguardPeers },
     .{ .name = "ArpNeighborTable", .size = .{ .width = 56, .height = 5 }, .draw = drawArpNeighborTable },
+    .{ .name = "VlanTrunkMap", .size = .{ .width = 56, .height = 5 }, .draw = drawVlanTrunkMap },
+    .{ .name = "SubnetMap", .size = .{ .width = 56, .height = 5 }, .draw = drawSubnetMap },
+    .{ .name = "DhcpLeases", .size = .{ .width = 56, .height = 5 }, .draw = drawDhcpLeases },
+    .{ .name = "WifiScanner", .size = .{ .width = 56, .height = 5 }, .draw = drawWifiScanner },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -9078,6 +9082,51 @@ fn drawArpNeighborTable(s: *Stage) !void {
             .{ .ip_addr = "10.44.1.10", .mac_vendor = "dc:a6:32(RPi)", .iface = "eth0", .nud_state = .reachable },
             .{ .ip_addr = "10.44.1.22", .mac_vendor = "f0:9f:c2(Ubnt)", .iface = "eth0", .nud_state = .reachable },
             .{ .ip_addr = "10.44.1.45", .mac_vendor = "00:1b:44(Epson)", .iface = "vlan20", .nud_state = .stale },
+        },
+    });
+}
+
+fn drawVlanTrunkMap(s: *Stage) !void {
+    try s.widget(zui.net.VlanTrunkMap{
+        .switch_title = "VLAN Trunk Map: sw-bistro-01",
+        .vlan_ids = .{ 10, 20, 30, 99 },
+        .ports = &.{
+            .{ .port_name = "ge-0/0/1(core)", .speed_badge = "10G", .pvid = 10, .vlan_cells = .{ .untagged_pvid, .tagged_trunk, .tagged_trunk, .tagged_trunk } },
+            .{ .port_name = "ge-0/0/4(ap6e)", .speed_badge = "2.5G", .pvid = 20, .vlan_cells = .{ .not_member, .untagged_pvid, .tagged_trunk, .not_member } },
+            .{ .port_name = "ge-0/0/8(ring)", .speed_badge = "1G", .pvid = 99, .vlan_cells = .{ .not_member, .stp_blocked, .not_member, .untagged_pvid } },
+        },
+    });
+}
+
+fn drawSubnetMap(s: *Stage) !void {
+    try s.widget(zui.net.SubnetMap{
+        .supernet_title = "IPAM Supernet 10.44.0.0/16",
+        .subnets = &.{
+            .{ .cidr_block = "10.44.10.0/24", .purpose = "kitchen-kds", .status = .allocated, .used_pct = 91 },
+            .{ .cidr_block = "10.44.20.0/24", .purpose = "dining-pos", .status = .allocated, .used_pct = 62 },
+            .{ .cidr_block = "10.44.30.0/24", .purpose = "unallocated", .status = .free_gap, .used_pct = 0 },
+        },
+    });
+}
+
+fn drawDhcpLeases(s: *Stage) !void {
+    try s.widget(zui.net.DhcpLeases{
+        .pool_title = "DHCP Pool: vlan20-pos",
+        .leases = &.{
+            .{ .ip_addr = "10.44.20.11", .hostname = "kds-expo-01", .mac_short = "..a4:18", .remaining_pct = 100, .static_pinned = true },
+            .{ .ip_addr = "10.44.20.29", .hostname = "bar-receipt", .mac_short = "..81:f0", .remaining_pct = 68, .remaining_label = "16h" },
+            .{ .ip_addr = "10.44.20.64", .hostname = "sommelier-pad", .mac_short = "..c9:02", .remaining_pct = 10, .remaining_label = "14m" },
+        },
+    });
+}
+
+fn drawWifiScanner(s: *Stage) !void {
+    try s.widget(zui.net.WifiScanner{
+        .radio_title = "Wi-Fi RF Scan (wlan0)",
+        .networks = &.{
+            .{ .ssid = "Bistro-POS-6E", .band = .band_6g, .channel = 37, .width_mhz = 160, .rssi_dbm = -46, .security_tag = "WPA3" },
+            .{ .ssid = "Cellar-Sensors", .band = .band_5g, .channel = 100, .width_mhz = 40, .rssi_dbm = -61, .security_tag = "WPA3" },
+            .{ .ssid = "Patio-Guest", .band = .band_2g4, .channel = 6, .width_mhz = 20, .rssi_dbm = -81, .security_tag = "OWE" },
         },
     });
 }

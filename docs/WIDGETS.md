@@ -328,3 +328,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`DataDictionary`](reference/data_dictionary.md) | [`MaskingRulesList`](reference/masking_rules_list.md) | [`SavedQueriesTree`](reference/saved_queries_tree.md) | [`TransactionBar`](reference/transaction_bar.md) |
 | ![RoutingTable](screenshots/routing_table.png) | ![BgpPeersList](screenshots/bgp_peers_list.png) | ![WireguardPeers](screenshots/wireguard_peers.png) | ![ArpNeighborTable](screenshots/arp_neighbor_table.png) |
 | [`RoutingTable`](reference/routing_table.md) | [`BgpPeersList`](reference/bgp_peers_list.md) | [`WireguardPeers`](reference/wireguard_peers.md) | [`ArpNeighborTable`](reference/arp_neighbor_table.md) |
+| ![VlanTrunkMap](screenshots/vlan_trunk_map.png) | ![SubnetMap](screenshots/subnet_map.png) | ![DhcpLeases](screenshots/dhcp_leases.png) | ![WifiScanner](screenshots/wifi_scanner.png) |
+| [`VlanTrunkMap`](reference/vlan_trunk_map.md) | [`SubnetMap`](reference/subnet_map.md) | [`DhcpLeases`](reference/dhcp_leases.md) | [`WifiScanner`](reference/wifi_scanner.md) |

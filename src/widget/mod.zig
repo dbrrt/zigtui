@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const wifi_scanner = @import("wifi_scanner.zig");
+const dhcp_leases = @import("dhcp_leases.zig");
+const subnet_map = @import("subnet_map.zig");
+const vlan_trunk_map = @import("vlan_trunk_map.zig");
 const arp_neighbor_table = @import("arp_neighbor_table.zig");
 const wireguard_peers = @import("wireguard_peers.zig");
 const bgp_peers_list = @import("bgp_peers_list.zig");
@@ -1903,6 +1907,17 @@ pub const net = struct {
     pub const ArpNeighborTable = arp_neighbor_table.ArpNeighborTable;
     pub const NeighborNudState = arp_neighbor_table.NeighborNudState;
     pub const ArpNeighborRow = arp_neighbor_table.ArpNeighborRow;
+    pub const VlanTrunkMap = vlan_trunk_map.VlanTrunkMap;
+    pub const VlanTagMode = vlan_trunk_map.VlanTagMode;
+    pub const SwitchPortVlanRow = vlan_trunk_map.SwitchPortVlanRow;
+    pub const SubnetMap = subnet_map.SubnetMap;
+    pub const SubnetBlockStatus = subnet_map.SubnetBlockStatus;
+    pub const ChildSubnetRow = subnet_map.ChildSubnetRow;
+    pub const DhcpLeases = dhcp_leases.DhcpLeases;
+    pub const DhcpLeaseEntry = dhcp_leases.DhcpLeaseEntry;
+    pub const WifiScanner = wifi_scanner.WifiScanner;
+    pub const WifiBandKind = wifi_scanner.WifiBandKind;
+    pub const WifiApScanRow = wifi_scanner.WifiApScanRow;
 };
 
 pub const charts = struct {
@@ -2763,4 +2778,8 @@ test {
     _ = bgp_peers_list;
     _ = wireguard_peers;
     _ = arp_neighbor_table;
+    _ = vlan_trunk_map;
+    _ = subnet_map;
+    _ = dhcp_leases;
+    _ = wifi_scanner;
 }
