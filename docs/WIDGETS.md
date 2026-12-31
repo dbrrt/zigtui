@@ -338,3 +338,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`WebsocketFrames`](reference/websocket_frames.md) | [`OpenapiExplorer`](reference/openapi_explorer.md) | [`GraphqlTraceCard`](reference/graphql_trace_card.md) | [`MockRoutesList`](reference/mock_routes_list.md) |
 | ![WafEventsList](screenshots/waf_events_list.png) | ![IdsAlertStream](screenshots/ids_alert_stream.png) | ![IpReputationCard](screenshots/ip_reputation_card.png) | ![KeyringBrowser](screenshots/keyring_browser.png) |
 | [`WafEventsList`](reference/waf_events_list.md) | [`IdsAlertStream`](reference/ids_alert_stream.md) | [`IpReputationCard`](reference/ip_reputation_card.md) | [`KeyringBrowser`](reference/keyring_browser.md) |
+| ![CertChainTree](screenshots/cert_chain_tree.png) | ![CtLogMonitor](screenshots/ct_log_monitor.png) | ![OauthFlowView](screenshots/oauth_flow_view.png) | ![CspPolicyView](screenshots/csp_policy_view.png) |
+| [`CertChainTree`](reference/cert_chain_tree.md) | [`CtLogMonitor`](reference/ct_log_monitor.md) | [`OauthFlowView`](reference/oauth_flow_view.md) | [`CspPolicyView`](reference/csp_policy_view.md) |

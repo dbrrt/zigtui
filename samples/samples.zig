@@ -706,6 +706,10 @@ pub const all: []const Sample = &.{
     .{ .name = "IdsAlertStream", .size = .{ .width = 56, .height = 5 }, .draw = drawIdsAlertStream },
     .{ .name = "IpReputationCard", .size = .{ .width = 56, .height = 5 }, .draw = drawIpReputationCard },
     .{ .name = "KeyringBrowser", .size = .{ .width = 56, .height = 5 }, .draw = drawKeyringBrowser },
+    .{ .name = "CertChainTree", .size = .{ .width = 56, .height = 5 }, .draw = drawCertChainTree },
+    .{ .name = "CtLogMonitor", .size = .{ .width = 56, .height = 5 }, .draw = drawCtLogMonitor },
+    .{ .name = "OauthFlowView", .size = .{ .width = 56, .height = 5 }, .draw = drawOauthFlowView },
+    .{ .name = "CspPolicyView", .size = .{ .width = 56, .height = 5 }, .draw = drawCspPolicyView },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -9323,6 +9327,51 @@ fn drawKeyringBrowser(s: *Stage) !void {
             .{ .identity_label = "chef@bistro.paris", .algo_tag = "Ed25519", .fingerprint_short = "9F4A12", .expiry_label = "2027-09", .trust = .ultimate_trust },
             .{ .identity_label = "cellar-backup.age", .algo_tag = "X25519", .fingerprint_short = "7B22D0", .expiry_label = "2028-01", .trust = .marginal_trust },
             .{ .identity_label = "pos-deploy-2023", .algo_tag = "RSA4096", .fingerprint_short = "C01E88", .expiry_label = "2024-01", .trust = .expired_or_revoked },
+        },
+    });
+}
+
+fn drawCertChainTree(s: *Stage) !void {
+    try s.widget(zui.net.CertChainTree{
+        .peer_title = "X.509: pos.bistro.paris:443",
+        .nodes = &.{
+            .{ .depth = 0, .subject_cn = "ISRG Root X1", .san_or_usage = "CA", .days_remaining = 3340, .ocsp = .ocsp_good },
+            .{ .depth = 1, .subject_cn = "Let's Encrypt E5", .san_or_usage = "IntCA", .days_remaining = 710, .ocsp = .ocsp_good },
+            .{ .depth = 2, .subject_cn = "pos.bistro.paris", .san_or_usage = "SAN:3", .days_remaining = 11, .ocsp = .ocsp_staple_stale },
+        },
+    });
+}
+
+fn drawCtLogMonitor(s: *Stage) !void {
+    try s.widget(zui.net.CtLogMonitor{
+        .watch_title = "CT Watch: *.bistro.paris",
+        .entries = &.{
+            .{ .domain_san = "pos.bistro.paris", .issuer_ca = "LE-E5", .ct_log_shard = "Argon26", .age_label = "4m", .unexpected_ca = false },
+            .{ .domain_san = "menu.bistro.paris", .issuer_ca = "LE-E5", .ct_log_shard = "Xenon26", .age_label = "2h", .unexpected_ca = false },
+            .{ .domain_san = "pay.bistro.paris", .issuer_ca = "ZeroSSL", .ct_log_shard = "Nimbus26", .age_label = "1m", .unexpected_ca = true },
+        },
+    });
+}
+
+fn drawOauthFlowView(s: *Stage) !void {
+    try s.widget(zui.net.OauthFlowView{
+        .flow_title = "OIDC PKCE (S256): staff-sso",
+        .granted_scopes = "openid pos:shift",
+        .steps = &.{
+            .{ .step_name = "GET /authorize", .claim_or_param = "pkce=S256", .latency_ms = 14, .status = .verified_ok },
+            .{ .step_name = "POST /token", .claim_or_param = "alg=EdDSA", .latency_ms = 22, .status = .verified_ok },
+            .{ .step_name = "GET /userinfo", .claim_or_param = "role=sommelier", .latency_ms = 9, .status = .verified_ok },
+        },
+    });
+}
+
+fn drawCspPolicyView(s: *Stage) !void {
+    try s.widget(zui.net.CspPolicyView{
+        .header_name = "CSP: menu.bistro.paris",
+        .directives = &.{
+            .{ .directive_name = "script-src", .sources_expr = "'nonce-9f2a' 'strict-dynamic'", .violation_reports = 0, .risk = .strict_safe },
+            .{ .directive_name = "img-src", .sources_expr = "'self' https://cdn.bistro.paris", .violation_reports = 2, .risk = .broad_warning },
+            .{ .directive_name = "style-src", .sources_expr = "'self' 'unsafe-inline'", .violation_reports = 17, .risk = .unsafe_high },
         },
     });
 }

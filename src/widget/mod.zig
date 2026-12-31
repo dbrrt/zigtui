@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const csp_policy_view = @import("csp_policy_view.zig");
+const oauth_flow_view = @import("oauth_flow_view.zig");
+const ct_log_monitor = @import("ct_log_monitor.zig");
+const cert_chain_tree = @import("cert_chain_tree.zig");
 const keyring_browser = @import("keyring_browser.zig");
 const ip_reputation_card = @import("ip_reputation_card.zig");
 const ids_alert_stream = @import("ids_alert_stream.zig");
@@ -1977,6 +1981,17 @@ pub const net = struct {
     pub const KeyringBrowser = keyring_browser.KeyringBrowser;
     pub const KeyTrustLevel = keyring_browser.KeyTrustLevel;
     pub const KeyringItemRow = keyring_browser.KeyringItemRow;
+    pub const CertChainTree = cert_chain_tree.CertChainTree;
+    pub const OcspRevokeStatus = cert_chain_tree.OcspRevokeStatus;
+    pub const CertChainNodeRow = cert_chain_tree.CertChainNodeRow;
+    pub const CtLogMonitor = ct_log_monitor.CtLogMonitor;
+    pub const CtLogEntryRow = ct_log_monitor.CtLogEntryRow;
+    pub const OauthFlowView = oauth_flow_view.OauthFlowView;
+    pub const OauthStepStatus = oauth_flow_view.OauthStepStatus;
+    pub const OauthFlowStepRow = oauth_flow_view.OauthFlowStepRow;
+    pub const CspPolicyView = csp_policy_view.CspPolicyView;
+    pub const CspRiskLevel = csp_policy_view.CspRiskLevel;
+    pub const CspDirectiveRow = csp_policy_view.CspDirectiveRow;
 };
 
 pub const charts = struct {
@@ -2857,4 +2872,8 @@ test {
     _ = ids_alert_stream;
     _ = ip_reputation_card;
     _ = keyring_browser;
+    _ = cert_chain_tree;
+    _ = ct_log_monitor;
+    _ = oauth_flow_view;
+    _ = csp_policy_view;
 }

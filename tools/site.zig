@@ -462,6 +462,10 @@ pub const categories = [_]Category{
         "IdsAlertStream",
         "IpReputationCard",
         "KeyringBrowser",
+        "CertChainTree",
+        "CtLogMonitor",
+        "OauthFlowView",
+        "CspPolicyView",
     } },
     .{ .name = "System", .widgets = &.{
         "ProcessList",
