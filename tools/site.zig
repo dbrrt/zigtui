@@ -376,6 +376,10 @@ pub const categories = [_]Category{
         "DeadLetterQueue",
         "VacuumMonitor",
         "BucketBrowser",
+        "WalMonitor",
+        "BufferCacheMap",
+        "BtreePageInspector",
+        "DeadlockGraph",
     } },
     .{ .name = "Network", .widgets = &.{
         "RequestList",

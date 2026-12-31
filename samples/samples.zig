@@ -642,6 +642,10 @@ pub const all: []const Sample = &.{
     .{ .name = "ReservationCoverage", .size = .{ .width = 56, .height = 5 }, .draw = drawReservationCoverage },
     .{ .name = "TagComplianceTable", .size = .{ .width = 56, .height = 5 }, .draw = drawTagComplianceTable },
     .{ .name = "CarbonFootprintCard", .size = .{ .width = 56, .height = 5 }, .draw = drawCarbonFootprintCard },
+    .{ .name = "WalMonitor", .size = .{ .width = 56, .height = 4 }, .draw = drawWalMonitor },
+    .{ .name = "BufferCacheMap", .size = .{ .width = 56, .height = 5 }, .draw = drawBufferCacheMap },
+    .{ .name = "BtreePageInspector", .size = .{ .width = 56, .height = 6 }, .draw = drawBtreePageInspector },
+    .{ .name = "DeadlockGraph", .size = .{ .width = 56, .height = 5 }, .draw = drawDeadlockGraph },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -8525,6 +8529,59 @@ fn drawCarbonFootprintCard(s: *Stage) !void {
             .{ .region_code = "eu-west-3 (nuclear)", .power_kwh = 460, .intensity_gco2 = 54, .low_carbon_window = "00-08Z" },
             .{ .region_code = "us-west-2 (mixed)", .power_kwh = 390, .intensity_gco2 = 165, .low_carbon_window = "18-23Z" },
             .{ .region_code = "us-east-1 (batch)", .power_kwh = 410, .intensity_gco2 = 355, .low_carbon_window = "03-07Z" },
+        },
+    });
+}
+
+
+fn drawWalMonitor(s: *Stage) !void {
+    try s.widget(zui.db.WalMonitor{
+        .cluster_name = "WAL: pg-recipes-0",
+        .current_lsn = "0/9F4C18A0",
+        .write_mb_per_s = 54,
+        .archived_segments = 1842,
+        .pending_archive = 3,
+        .checkpoint_pct = 62,
+        .disk_used_pct = 41,
+    });
+}
+
+fn drawBufferCacheMap(s: *Stage) !void {
+    try s.widget(zui.db.BufferCacheMap{
+        .pool_title = "Buffers: pg-recipes (16G)",
+        .hit_ratio_bp = 9964,
+        .relations = &.{
+            .{ .relation_name = "orders_pkey", .cached_mb = 3840, .dirty_pct = 9, .pinned_buffers = 18 },
+            .{ .relation_name = "kitchen_tickets", .cached_mb = 2610, .dirty_pct = 24, .pinned_buffers = 7 },
+            .{ .relation_name = "menu_items_idx", .cached_mb = 1920, .dirty_pct = 2, .pinned_buffers = 4 },
+            .{ .relation_name = "stock_ledger", .cached_mb = 1450, .dirty_pct = 15, .pinned_buffers = 3 },
+        },
+    });
+}
+
+fn drawBtreePageInspector(s: *Stage) !void {
+    try s.widget(zui.db.BtreePageInspector{
+        .relation_label = "B-tree: orders_ts_idx #184",
+        .page_bytes = 8192,
+        .free_hole_bytes = 2240,
+        .fillfactor_pct = 90,
+        .slots = &.{
+            .{ .lp_index = 1, .key_repr = "hi='2026-04-20T21:00'", .ctid_repr = "(0,1)", .byte_len = 40, .state = .high_key },
+            .{ .lp_index = 2, .key_repr = "k='2026-04-20T20:58'", .ctid_repr = "(94,2)", .byte_len = 48, .state = .live },
+            .{ .lp_index = 3, .key_repr = "k='2026-04-20T20:57'", .ctid_repr = "(93,8)", .byte_len = 48, .state = .dead },
+            .{ .lp_index = 4, .key_repr = "k='2026-04-20T20:55'", .ctid_repr = "(91,5)", .byte_len = 48, .state = .live },
+        },
+    });
+}
+
+fn drawDeadlockGraph(s: *Stage) !void {
+    try s.widget(zui.db.DeadlockGraph{
+        .cycle_title = "Deadlock #14: pg-recipes",
+        .detected_age = "0.8s ago",
+        .edges = &.{
+            .{ .waiter_pid = 4812, .blocker_pid = 4905, .lock_mode = "RowExcl", .target_rel = "stock", .sql_snippet = "UPDATE stock SET flour=flour-2" },
+            .{ .waiter_pid = 4905, .blocker_pid = 5102, .lock_mode = "Share", .target_rel = "orders", .sql_snippet = "SELECT * FROM orders FOR SHARE" },
+            .{ .waiter_pid = 5102, .blocker_pid = 4812, .lock_mode = "RowExcl", .target_rel = "tickets", .sql_snippet = "UPDATE tickets SET fired=true", .is_victim = true },
         },
     });
 }

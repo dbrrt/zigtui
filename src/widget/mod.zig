@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const deadlock_graph = @import("deadlock_graph.zig");
+const btree_page_inspector = @import("btree_page_inspector.zig");
+const buffer_cache_map = @import("buffer_cache_map.zig");
+const wal_monitor = @import("wal_monitor.zig");
 const carbon_footprint_card = @import("carbon_footprint_card.zig");
 const tag_compliance_table = @import("tag_compliance_table.zig");
 const reservation_coverage = @import("reservation_coverage.zig");
@@ -1697,6 +1701,14 @@ pub const db = struct {
     pub const BucketBrowser = bucket_browser.BucketBrowser;
     pub const BucketObject = bucket_browser.BucketObject;
     pub const StorageClass = bucket_browser.StorageClass;
+    pub const WalMonitor = wal_monitor.WalMonitor;
+    pub const BufferCacheMap = buffer_cache_map.BufferCacheMap;
+    pub const CachedRelationRow = buffer_cache_map.CachedRelationRow;
+    pub const BtreePageInspector = btree_page_inspector.BtreePageInspector;
+    pub const PageSlotState = btree_page_inspector.PageSlotState;
+    pub const BtreeTupleSlot = btree_page_inspector.BtreeTupleSlot;
+    pub const DeadlockGraph = deadlock_graph.DeadlockGraph;
+    pub const DeadlockEdgeRow = deadlock_graph.DeadlockEdgeRow;
 };
 
 pub const net = struct {
@@ -2558,4 +2570,8 @@ test {
     _ = reservation_coverage;
     _ = tag_compliance_table;
     _ = carbon_footprint_card;
+    _ = wal_monitor;
+    _ = buffer_cache_map;
+    _ = btree_page_inspector;
+    _ = deadlock_graph;
 }
