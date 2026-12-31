@@ -90,6 +90,10 @@ pub const categories = [_]Category{
         "KnowledgeTriples",
         "CitationGraph",
         "QueryRewriteCard",
+        "DocIngestionQueue",
+        "DriftAlertCard",
+        "JudgeRubricCard",
+        "PairwiseArena",
     } },
     .{ .name = "Code editing", .widgets = &.{
         "CodeEditor",

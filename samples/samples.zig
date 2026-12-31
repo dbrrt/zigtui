@@ -462,6 +462,10 @@ pub const all: []const Sample = &.{
     .{ .name = "KnowledgeTriples", .size = .{ .width = 56, .height = 5 }, .draw = drawKnowledgeTriples },
     .{ .name = "CitationGraph", .size = .{ .width = 56, .height = 5 }, .draw = drawCitationGraph },
     .{ .name = "QueryRewriteCard", .size = .{ .width = 54, .height = 6 }, .draw = drawQueryRewriteCard },
+    .{ .name = "DocIngestionQueue", .size = .{ .width = 56, .height = 5 }, .draw = drawDocIngestionQueue },
+    .{ .name = "DriftAlertCard", .size = .{ .width = 56, .height = 5 }, .draw = drawDriftAlertCard },
+    .{ .name = "JudgeRubricCard", .size = .{ .width = 54, .height = 6 }, .draw = drawJudgeRubricCard },
+    .{ .name = "PairwiseArena", .size = .{ .width = 56, .height = 6 }, .draw = drawPairwiseArena },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -5938,5 +5942,63 @@ fn drawQueryRewriteCard(s: *Stage) !void {
             .{ .strategy = "synonym", .query = "broken butter sauce phase inversion fix", .hits = 6 },
             .{ .strategy = "lexical", .query = "\"hollandaise rescue\" ratio", .hits = 0 },
         },
+    });
+}
+
+fn drawDocIngestionQueue(s: *Stage) !void {
+    try s.widget(zui.ai.DocIngestionQueue{
+        .title = "Ingestion Pipeline",
+        .selected = 1,
+        .docs = &.{
+            .{ .name = "escoffier_sauces.pdf", .stage = .done, .chunks = 148, .progress_pct = 100 },
+            .{ .name = "sourdough_ferment.md", .stage = .embed, .chunks = 64, .progress_pct = 72 },
+            .{ .name = "pastry_ratios.jsonl", .stage = .chunk, .chunks = 31, .progress_pct = 38 },
+            .{ .name = "cellar_stock.csv", .stage = .failed, .chunks = 12, .progress_pct = 19 },
+        },
+    });
+}
+
+fn drawDriftAlertCard(s: *Stage) !void {
+    try s.widget(zui.ai.DriftAlertCard{
+        .title = "Embedding Drift Monitor",
+        .overall_psi = 0.27,
+        .threshold_psi = 0.20,
+        .selected = 0,
+        .clusters = &.{
+            .{ .topic = "koji_fermentation", .query_share_pct = 24.5, .psi_score = 0.34, .indexed = false },
+            .{ .topic = "induction_wok_heat", .query_share_pct = 18.0, .psi_score = 0.22, .indexed = false },
+            .{ .topic = "dry_aged_ribeye", .query_share_pct = 16.3, .psi_score = 0.14, .indexed = true },
+            .{ .topic = "classic_mother_sauces", .query_share_pct = 41.2, .psi_score = 0.06, .indexed = true },
+        },
+    });
+}
+
+fn drawJudgeRubricCard(s: *Stage) !void {
+    try s.widget(zui.ai.JudgeRubricCard{
+        .title = "Judge Rubric",
+        .judge_model = "claude-sonnet-4-5",
+        .pass_threshold = 0.75,
+        .selected = 0,
+        .axes = &.{
+            .{ .criterion = "Culinary Accuracy", .score = 5, .max_score = 5, .critique = "Exact 63C yolk coagulation chemistry cited" },
+            .{ .criterion = "Citation Grounding", .score = 4, .max_score = 5, .critique = "Backed by doc#4; resting time slightly brief" },
+            .{ .criterion = "Step Ordering", .score = 5, .max_score = 5, .critique = "Clean mise en place before heat application" },
+            .{ .criterion = "Safety Notes", .score = 3, .max_score = 5, .critique = "Mentioned pasteurized yolk window only briefly" },
+        },
+    });
+}
+
+fn drawPairwiseArena(s: *Stage) !void {
+    try s.widget(zui.ai.PairwiseArena{
+        .title = "Pairwise Arena",
+        .prompt = "Best fat and pan prep for searing dry-aged ribeye?",
+        .left_model = "claude-opus-4",
+        .right_model = "gpt-5",
+        .left_elo = 1294,
+        .right_elo = 1271,
+        .vote = .left,
+        .show_models = true,
+        .left_response = "Preheat cast iron to 240C.\nSear in beef tallow 90s/side,\nbaste w/ butter + thyme.",
+        .right_response = "Use avocado oil in carbon\nsteel, flip every 30s until\n52C internal core temp.",
     });
 }

@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const pairwise_arena = @import("pairwise_arena.zig");
+const judge_rubric_card = @import("judge_rubric_card.zig");
+const drift_alert_card = @import("drift_alert_card.zig");
+const doc_ingestion_queue = @import("doc_ingestion_queue.zig");
 const query_rewrite_card = @import("query_rewrite_card.zig");
 const citation_graph = @import("citation_graph.zig");
 const knowledge_triples = @import("knowledge_triples.zig");
@@ -800,6 +804,15 @@ pub const ai = struct {
     pub const ClaimLink = citation_graph.ClaimLink;
     pub const QueryRewriteCard = query_rewrite_card.QueryRewriteCard;
     pub const SubQueryItem = query_rewrite_card.SubQueryItem;
+    pub const DocIngestionQueue = doc_ingestion_queue.DocIngestionQueue;
+    pub const IngestionDoc = doc_ingestion_queue.IngestionDoc;
+    pub const IngestionStage = doc_ingestion_queue.IngestionStage;
+    pub const DriftAlertCard = drift_alert_card.DriftAlertCard;
+    pub const DriftCluster = drift_alert_card.DriftCluster;
+    pub const JudgeRubricCard = judge_rubric_card.JudgeRubricCard;
+    pub const RubricAxis = judge_rubric_card.RubricAxis;
+    pub const PairwiseArena = pairwise_arena.PairwiseArena;
+    pub const ArenaVote = pairwise_arena.ArenaVote;
 };
 
 pub const code = struct {
@@ -1711,4 +1724,8 @@ test {
     _ = knowledge_triples;
     _ = citation_graph;
     _ = query_rewrite_card;
+    _ = doc_ingestion_queue;
+    _ = drift_alert_card;
+    _ = judge_rubric_card;
+    _ = pairwise_arena;
 }
