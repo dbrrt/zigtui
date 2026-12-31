@@ -110,6 +110,8 @@ pub const categories = [_]Category{
         "ModelRouterCard",
         "FallbackChain",
         "CheckpointBrowser",
+        "InferenceQueue",
+        "ProviderHealth",
     } },
     .{ .name = "Code editing", .widgets = &.{
         "CodeEditor",
@@ -134,6 +136,8 @@ pub const categories = [_]Category{
         "WorkspaceBuffers",
         "SnippetPicker",
         "SymbolBreadcrumb",
+        "ModeLine",
+        "RegisterList",
     } },
     .{ .name = "Git and review", .widgets = &.{
         "StagingView",

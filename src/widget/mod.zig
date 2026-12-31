@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const register_list = @import("register_list.zig");
+const mode_line = @import("mode_line.zig");
+const provider_health = @import("provider_health.zig");
+const inference_queue = @import("inference_queue.zig");
 const checkpoint_browser = @import("checkpoint_browser.zig");
 const fallback_chain = @import("fallback_chain.zig");
 const model_router_card = @import("model_router_card.zig");
@@ -867,6 +871,12 @@ pub const ai = struct {
     pub const TrainingCheckpoint = checkpoint_browser.TrainingCheckpoint;
     pub const CheckpointAction = checkpoint_browser.CheckpointAction;
     pub const CheckpointRequest = checkpoint_browser.CheckpointRequest;
+    pub const InferenceQueue = inference_queue.InferenceQueue;
+    pub const InferenceRequest = inference_queue.InferenceRequest;
+    pub const PriorityTier = inference_queue.PriorityTier;
+    pub const ProviderHealth = provider_health.ProviderHealth;
+    pub const ProviderRow = provider_health.ProviderRow;
+    pub const ProviderStatus = provider_health.ProviderStatus;
 };
 
 pub const code = struct {
@@ -918,6 +928,11 @@ pub const code = struct {
     pub const SymbolBreadcrumb = symbol_breadcrumb.SymbolBreadcrumb;
     pub const BreadcrumbCrumb = symbol_breadcrumb.BreadcrumbCrumb;
     pub const BreadcrumbTarget = symbol_breadcrumb.BreadcrumbTarget;
+    pub const ModeLine = mode_line.ModeLine;
+    pub const EditorMode = mode_line.EditorMode;
+    pub const RegisterList = register_list.RegisterList;
+    pub const RegisterEntry = register_list.RegisterEntry;
+    pub const RegisterKind = register_list.RegisterKind;
 };
 
 pub const git = struct {
@@ -1798,4 +1813,8 @@ test {
     _ = model_router_card;
     _ = fallback_chain;
     _ = checkpoint_browser;
+    _ = inference_queue;
+    _ = provider_health;
+    _ = mode_line;
+    _ = register_list;
 }

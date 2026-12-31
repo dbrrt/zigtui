@@ -482,6 +482,10 @@ pub const all: []const Sample = &.{
     .{ .name = "ModelRouterCard", .size = .{ .width = 56, .height = 5 }, .draw = drawModelRouterCard },
     .{ .name = "FallbackChain", .size = .{ .width = 56, .height = 5 }, .draw = drawFallbackChain },
     .{ .name = "CheckpointBrowser", .size = .{ .width = 56, .height = 5 }, .draw = drawCheckpointBrowser },
+    .{ .name = "InferenceQueue", .size = .{ .width = 56, .height = 5 }, .draw = drawInferenceQueue },
+    .{ .name = "ProviderHealth", .size = .{ .width = 56, .height = 5 }, .draw = drawProviderHealth },
+    .{ .name = "ModeLine", .size = .{ .width = 56, .height = 3 }, .draw = drawModeLine },
+    .{ .name = "RegisterList", .size = .{ .width = 56, .height = 5 }, .draw = drawRegisterList },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -6233,6 +6237,58 @@ fn drawCheckpointBrowser(s: *Stage) !void {
             .{ .step = 800, .eval_score = 0.86, .delta_score = 0.07, .size_mb = 320 },
             .{ .step = 1200, .eval_score = 0.92, .delta_score = 0.06, .size_mb = 320, .promoted = true },
             .{ .step = 1600, .eval_score = 0.90, .delta_score = -0.02, .size_mb = 320 },
+        },
+    });
+}
+
+fn drawInferenceQueue(s: *Stage) !void {
+    try s.widget(zui.ai.InferenceQueue{
+        .title = "Inference Queue",
+        .selected = 0,
+        .requests = &.{
+            .{ .id = "req-84a", .tier = .realtime, .prompt_tokens = 2400, .wait_ms = 1420, .client = "sommelier" },
+            .{ .id = "req-84b", .tier = .realtime, .prompt_tokens = 1180, .wait_ms = 640, .client = "line-cook" },
+            .{ .id = "req-84c", .tier = .batch, .prompt_tokens = 8192, .wait_ms = 390, .client = "menu-i18n" },
+            .{ .id = "req-84d", .tier = .background, .prompt_tokens = 1520, .wait_ms = 95, .client = "tagger" },
+        },
+    });
+}
+
+fn drawProviderHealth(s: *Stage) !void {
+    try s.widget(zui.ai.ProviderHealth{
+        .title = "Provider Health Matrix",
+        .selected = 0,
+        .providers = &.{
+            .{ .name = "Anthropic", .status = .operational, .error_rate_pct = 0.2, .rpm = 840, .p95_ms = 620 },
+            .{ .name = "OpenAI", .status = .degraded, .error_rate_pct = 3.4, .rpm = 510, .p95_ms = 1480 },
+            .{ .name = "Bedrock", .status = .operational, .error_rate_pct = 0.1, .rpm = 690, .p95_ms = 490 },
+            .{ .name = "Local vLLM", .status = .operational, .error_rate_pct = 0.0, .rpm = 1220, .p95_ms = 210 },
+        },
+    });
+}
+
+fn drawModeLine(s: *Stage) !void {
+    try s.widget(zui.code.ModeLine{
+        .mode = .normal,
+        .file_path = "src/emulsion.zig",
+        .modified = true,
+        .pending_op = "d",
+        .active_register = "a",
+        .recording_macro = "q",
+        .cursor_line = 84,
+        .cursor_col = 19,
+    });
+}
+
+fn drawRegisterList(s: *Stage) !void {
+    try s.widget(zui.code.RegisterList{
+        .title = "Editor Registers",
+        .selected = 0,
+        .entries = &.{
+            .{ .slot = "\"\"", .kind = .linewise, .byte_len = 48, .preview = "pub fn whiskEmulsion(temp_c: f32) !Sauce {" },
+            .{ .slot = "\"a", .kind = .charwise, .byte_len = 19, .preview = "clarified_butter_ml" },
+            .{ .slot = "\"+", .kind = .blockwise, .byte_len = 64, .preview = "const ratio: f32 = 0.72;" },
+            .{ .slot = "@q", .kind = .macro, .byte_len = 14, .preview = "^f:lciw0.75^[j" },
         },
     });
 }
