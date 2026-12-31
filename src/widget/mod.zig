@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const kv_cache_meter = @import("kv_cache_meter.zig");
+const quantization_table = @import("quantization_table.zig");
+const lora_adapter_list = @import("lora_adapter_list.zig");
+const loss_curve = @import("loss_curve.zig");
 const golden_set_browser = @import("golden_set_browser.zig");
 const latency_histogram = @import("latency_histogram.zig");
 const toxicity_meter = @import("toxicity_meter.zig");
@@ -841,6 +845,13 @@ pub const ai = struct {
     pub const ModelLatencyRow = latency_histogram.ModelLatencyRow;
     pub const GoldenSetBrowser = golden_set_browser.GoldenSetBrowser;
     pub const GoldenCase = golden_set_browser.GoldenCase;
+    pub const LossCurve = loss_curve.LossCurve;
+    pub const LossPoint = loss_curve.LossPoint;
+    pub const LoraAdapterList = lora_adapter_list.LoraAdapterList;
+    pub const LoraAdapter = lora_adapter_list.LoraAdapter;
+    pub const QuantizationTable = quantization_table.QuantizationTable;
+    pub const QuantVariant = quantization_table.QuantVariant;
+    pub const KvCacheMeter = kv_cache_meter.KvCacheMeter;
 };
 
 pub const code = struct {
@@ -1764,4 +1775,8 @@ test {
     _ = toxicity_meter;
     _ = latency_histogram;
     _ = golden_set_browser;
+    _ = loss_curve;
+    _ = lora_adapter_list;
+    _ = quantization_table;
+    _ = kv_cache_meter;
 }

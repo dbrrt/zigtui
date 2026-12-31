@@ -474,6 +474,10 @@ pub const all: []const Sample = &.{
     .{ .name = "ToxicityMeter", .size = .{ .width = 52, .height = 5 }, .draw = drawToxicityMeter },
     .{ .name = "LatencyHistogram", .size = .{ .width = 56, .height = 5 }, .draw = drawLatencyHistogram },
     .{ .name = "GoldenSetBrowser", .size = .{ .width = 56, .height = 5 }, .draw = drawGoldenSetBrowser },
+    .{ .name = "LossCurve", .size = .{ .width = 52, .height = 7 }, .draw = drawLossCurve },
+    .{ .name = "LoraAdapterList", .size = .{ .width = 56, .height = 5 }, .draw = drawLoraAdapterList },
+    .{ .name = "QuantizationTable", .size = .{ .width = 56, .height = 5 }, .draw = drawQuantizationTable },
+    .{ .name = "KvCacheMeter", .size = .{ .width = 50, .height = 5 }, .draw = drawKvCacheMeter },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -6115,5 +6119,60 @@ fn drawGoldenSetBrowser(s: *Stage) !void {
             .{ .id = "G-03", .tag = "safety", .prompt = "Sous-vide poultry 60C", .expected_tool = "usda_hold_time" },
             .{ .id = "G-04", .tag = "wine", .prompt = "Pair Chablis w/ sole", .expected_tool = "cellar_lookup" },
         },
+    });
+}
+
+fn drawLossCurve(s: *Stage) !void {
+    try s.widget(zui.ai.LossCurve{
+        .title = "Fine-Tuning Loss",
+        .selected = 5,
+        .points = &.{
+            .{ .step = 100, .train_loss = 2.35, .val_loss = 2.42, .lr = 0.0001 },
+            .{ .step = 200, .train_loss = 1.88, .val_loss = 1.96, .lr = 0.0003 },
+            .{ .step = 300, .train_loss = 1.52, .val_loss = 1.61, .lr = 0.0003 },
+            .{ .step = 400, .train_loss = 1.24, .val_loss = 1.38, .lr = 0.00025 },
+            .{ .step = 500, .train_loss = 1.03, .val_loss = 1.21, .lr = 0.00018 },
+            .{ .step = 600, .train_loss = 0.89, .val_loss = 1.11, .lr = 0.00012 },
+            .{ .step = 700, .train_loss = 0.78, .val_loss = 1.14, .lr = 0.00006 },
+            .{ .step = 800, .train_loss = 0.71, .val_loss = 1.18, .lr = 0.00002 },
+        },
+    });
+}
+
+fn drawLoraAdapterList(s: *Stage) !void {
+    try s.widget(zui.ai.LoraAdapterList{
+        .title = "LoRA Adapters",
+        .selected = 0,
+        .adapters = &.{
+            .{ .name = "french-pastry-v3", .base_model = "llama3-8b", .rank = 32, .alpha = 64, .vram_mb = 164, .active = true },
+            .{ .name = "sommelier-notes", .base_model = "llama3-8b", .rank = 16, .alpha = 32, .vram_mb = 82, .active = true },
+            .{ .name = "sourdough-crumb", .base_model = "qwen2-7b", .rank = 16, .alpha = 32, .vram_mb = 78, .active = false },
+            .{ .name = "allergen-strict", .base_model = "qwen2-7b", .rank = 8, .alpha = 16, .vram_mb = 44, .active = false },
+        },
+    });
+}
+
+fn drawQuantizationTable(s: *Stage) !void {
+    try s.widget(zui.ai.QuantizationTable{
+        .title = "Quantization Tradeoffs",
+        .selected = 2,
+        .variants = &.{
+            .{ .format_name = "BF16", .bits_per_weight = 16.0, .vram_gb = 16.4, .tok_per_sec = 42.0, .perplexity = 5.41 },
+            .{ .format_name = "Q8_0", .bits_per_weight = 8.5, .vram_gb = 8.9, .tok_per_sec = 74.5, .perplexity = 5.43 },
+            .{ .format_name = "Q5_K_M", .bits_per_weight = 5.7, .vram_gb = 6.1, .tok_per_sec = 102.0, .perplexity = 5.48, .recommended = true },
+            .{ .format_name = "Q4_K_M", .bits_per_weight = 4.8, .vram_gb = 5.2, .tok_per_sec = 118.0, .perplexity = 5.56 },
+        },
+    });
+}
+
+fn drawKvCacheMeter(s: *Stage) !void {
+    try s.widget(zui.ai.KvCacheMeter{
+        .title = "Paged KV Cache",
+        .used_blocks = 1536,
+        .cached_prefix_blocks = 640,
+        .total_blocks = 2048,
+        .active_sequences = 28,
+        .preempted_requests = 2,
+        .prefix_hit_rate = 0.74,
     });
 }

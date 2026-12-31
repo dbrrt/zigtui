@@ -222,3 +222,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`RegressionDiff`](reference/regression_diff.md) | [`HallucinationList`](reference/hallucination_list.md) | [`PiiRedactionView`](reference/pii_redaction_view.md) | [`JailbreakMonitor`](reference/jailbreak_monitor.md) |
 | ![PolicyRuleList](screenshots/policy_rule_list.png) | ![ToxicityMeter](screenshots/toxicity_meter.png) | ![LatencyHistogram](screenshots/latency_histogram.png) | ![GoldenSetBrowser](screenshots/golden_set_browser.png) |
 | [`PolicyRuleList`](reference/policy_rule_list.md) | [`ToxicityMeter`](reference/toxicity_meter.md) | [`LatencyHistogram`](reference/latency_histogram.md) | [`GoldenSetBrowser`](reference/golden_set_browser.md) |
+| ![LossCurve](screenshots/loss_curve.png) | ![LoraAdapterList](screenshots/lora_adapter_list.png) | ![QuantizationTable](screenshots/quantization_table.png) | ![KvCacheMeter](screenshots/kv_cache_meter.png) |
+| [`LossCurve`](reference/loss_curve.md) | [`LoraAdapterList`](reference/lora_adapter_list.md) | [`QuantizationTable`](reference/quantization_table.md) | [`KvCacheMeter`](reference/kv_cache_meter.md) |

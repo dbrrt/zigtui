@@ -102,6 +102,10 @@ pub const categories = [_]Category{
         "ToxicityMeter",
         "LatencyHistogram",
         "GoldenSetBrowser",
+        "LossCurve",
+        "LoraAdapterList",
+        "QuantizationTable",
+        "KvCacheMeter",
     } },
     .{ .name = "Code editing", .widgets = &.{
         "CodeEditor",
