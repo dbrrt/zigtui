@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const rerank_comparison = @import("rerank_comparison.zig");
+const hybrid_ranker = @import("hybrid_ranker.zig");
+const chunk_splitter = @import("chunk_splitter.zig");
+const index_status_card = @import("index_status_card.zig");
 const human_queue = @import("human_queue.zig");
 const code_exec_card = @import("code_exec_card.zig");
 const browser_step_card = @import("browser_step_card.zig");
@@ -775,6 +779,14 @@ pub const ai = struct {
     pub const HumanQuestion = human_queue.HumanQuestion;
     pub const HumanReply = human_queue.HumanReply;
     pub const EscalationRisk = human_queue.EscalationRisk;
+    pub const IndexStatusCard = index_status_card.IndexStatusCard;
+    pub const IndexBuildState = index_status_card.IndexBuildState;
+    pub const ChunkSplitter = chunk_splitter.ChunkSplitter;
+    pub const SplitChunk = chunk_splitter.SplitChunk;
+    pub const HybridRanker = hybrid_ranker.HybridRanker;
+    pub const HybridCandidate = hybrid_ranker.HybridCandidate;
+    pub const RerankComparison = rerank_comparison.RerankComparison;
+    pub const RerankHit = rerank_comparison.RerankHit;
 };
 
 pub const code = struct {
@@ -1678,4 +1690,8 @@ test {
     _ = browser_step_card;
     _ = code_exec_card;
     _ = human_queue;
+    _ = index_status_card;
+    _ = chunk_splitter;
+    _ = hybrid_ranker;
+    _ = rerank_comparison;
 }

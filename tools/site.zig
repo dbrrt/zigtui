@@ -82,6 +82,10 @@ pub const categories = [_]Category{
         "BrowserStepCard",
         "CodeExecCard",
         "HumanQueue",
+        "IndexStatusCard",
+        "ChunkSplitter",
+        "HybridRanker",
+        "RerankComparison",
     } },
     .{ .name = "Code editing", .widgets = &.{
         "CodeEditor",

@@ -454,6 +454,10 @@ pub const all: []const Sample = &.{
     .{ .name = "BrowserStepCard", .size = .{ .width = 52, .height = 5 }, .draw = drawBrowserStepCard },
     .{ .name = "CodeExecCard", .size = .{ .width = 52, .height = 6 }, .draw = drawCodeExecCard },
     .{ .name = "HumanQueue", .size = .{ .width = 54, .height = 6 }, .draw = drawHumanQueue },
+    .{ .name = "IndexStatusCard", .size = .{ .width = 50, .height = 6 }, .draw = drawIndexStatusCard },
+    .{ .name = "ChunkSplitter", .size = .{ .width = 52, .height = 6 }, .draw = drawChunkSplitter },
+    .{ .name = "HybridRanker", .size = .{ .width = 54, .height = 6 }, .draw = drawHybridRanker },
+    .{ .name = "RerankComparison", .size = .{ .width = 52, .height = 6 }, .draw = drawRerankComparison },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -5817,6 +5821,65 @@ fn drawHumanQueue(s: *Stage) !void {
             .{ .agent = "buyer", .question = "Approve EUR 1,420 white truffle PO?", .age_sec = 95, .risk = .critical, .choices = &.{ "Approve", "Cap 800", "Reject" } },
             .{ .agent = "pastry", .question = "Swap Madagascar vanilla for Tahitian?", .age_sec = 32, .risk = .medium, .choices = &.{ "Yes", "Hold" } },
             .{ .agent = "host", .question = "Open patio table 14 for VIP walk-in?", .age_sec = 18, .risk = .low, .choices = &.{ "Seat", "Wait 15m" } },
+        },
+    });
+}
+
+fn drawIndexStatusCard(s: *Stage) !void {
+    try s.widget(zui.ai.IndexStatusCard{
+        .title = "Vector Index",
+        .index_name = "cookbook_hnsw",
+        .model_name = "bge-m3",
+        .doc_count = 4_820,
+        .vector_count = 28_940,
+        .dimensions = 1024,
+        .hnsw_progress = 0.92,
+        .stale_minutes = 3,
+        .state = .ready,
+        .selected_metric = 0,
+    });
+}
+
+fn drawChunkSplitter(s: *Stage) !void {
+    try s.widget(zui.ai.ChunkSplitter{
+        .title = "Cookbook Chunker",
+        .chunk_size = 256,
+        .overlap_size = 32,
+        .selected = 1,
+        .chunks = &.{
+            .{ .index = 1, .tokens = 244, .overlap_tokens = 0, .excerpt = "Ch.3: Brown Stocks and Mother Sauces..." },
+            .{ .index = 2, .tokens = 252, .overlap_tokens = 32, .excerpt = "...simmer roasted veal bones 8h, skim..." },
+            .{ .index = 3, .tokens = 278, .overlap_tokens = 32, .excerpt = "...reduce espagnole with mirepoix..." },
+            .{ .index = 4, .tokens = 198, .overlap_tokens = 32, .excerpt = "...strain through chinois and chill." },
+        },
+    });
+}
+
+fn drawHybridRanker(s: *Stage) !void {
+    try s.widget(zui.ai.HybridRanker{
+        .title = "Hybrid RRF Fusion",
+        .lexical_weight = 0.4,
+        .rrf_k = 60,
+        .selected = 0,
+        .candidates = &.{
+            .{ .doc_id = "d12", .title = "Saffron Bouillabaisse", .bm25_rank = 1, .vector_rank = 2 },
+            .{ .doc_id = "d04", .title = "Marseille Fish Fumets", .bm25_rank = 4, .vector_rank = 1 },
+            .{ .doc_id = "d19", .title = "Rouille Garlic Emulsion", .bm25_rank = 2, .vector_rank = 5 },
+            .{ .doc_id = "d27", .title = "Fennel & Orange Broth", .bm25_rank = 6, .vector_rank = 3 },
+        },
+    });
+}
+
+fn drawRerankComparison(s: *Stage) !void {
+    try s.widget(zui.ai.RerankComparison{
+        .title = "Cross-Encoder Rerank",
+        .reranker_model = "bge-reranker-v2",
+        .selected = 0,
+        .hits = &.{
+            .{ .title = "Classic Brown Veal Stock", .initial_rank = 6, .reranked_rank = 1, .score = 0.96 },
+            .{ .title = "Demi-Glace 2:1 Reduction", .initial_rank = 2, .reranked_rank = 2, .score = 0.89 },
+            .{ .title = "Roasted Bone Glace", .initial_rank = 5, .reranked_rank = 3, .score = 0.81 },
+            .{ .title = "Quick Chicken Bouillon", .initial_rank = 1, .reranked_rank = 4, .score = 0.46 },
         },
     });
 }
