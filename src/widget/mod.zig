@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const workspace_packages = @import("workspace_packages.zig");
+const license_matrix = @import("license_matrix.zig");
+const lockfile_diff = @import("lockfile_diff.zig");
+const dependency_tree = @import("dependency_tree.zig");
 const lsp_status_panel = @import("lsp_status_panel.zig");
 const semantic_tokens_view = @import("semantic_tokens_view.zig");
 const spellcheck_list = @import("spellcheck_list.zig");
@@ -1034,6 +1038,17 @@ pub const code = struct {
     pub const LspStatusPanel = lsp_status_panel.LspStatusPanel;
     pub const LspServerInfo = lsp_status_panel.LspServerInfo;
     pub const LspHealthState = lsp_status_panel.LspHealthState;
+    pub const DependencyTree = dependency_tree.DependencyTree;
+    pub const DepNode = dependency_tree.DepNode;
+    pub const LockfileDiff = lockfile_diff.LockfileDiff;
+    pub const LockPackageDiff = lockfile_diff.LockPackageDiff;
+    pub const LockChangeKind = lockfile_diff.LockChangeKind;
+    pub const SemverRisk = lockfile_diff.SemverRisk;
+    pub const LicenseMatrix = license_matrix.LicenseMatrix;
+    pub const PackageLicense = license_matrix.PackageLicense;
+    pub const PolicyVerdict = license_matrix.PolicyVerdict;
+    pub const WorkspacePackages = workspace_packages.WorkspacePackages;
+    pub const WorkspaceMember = workspace_packages.WorkspaceMember;
 };
 
 pub const git = struct {
@@ -1946,4 +1961,8 @@ test {
     _ = spellcheck_list;
     _ = semantic_tokens_view;
     _ = lsp_status_panel;
+    _ = dependency_tree;
+    _ = lockfile_diff;
+    _ = license_matrix;
+    _ = workspace_packages;
 }

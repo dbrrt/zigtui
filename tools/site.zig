@@ -166,6 +166,10 @@ pub const categories = [_]Category{
         "SpellcheckList",
         "SemanticTokensView",
         "LspStatusPanel",
+        "DependencyTree",
+        "LockfileDiff",
+        "LicenseMatrix",
+        "WorkspacePackages",
     } },
     .{ .name = "Git and review", .widgets = &.{
         "StagingView",

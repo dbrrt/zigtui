@@ -514,6 +514,10 @@ pub const all: []const Sample = &.{
     .{ .name = "SpellcheckList", .size = .{ .width = 56, .height = 5 }, .draw = drawSpellcheckList },
     .{ .name = "SemanticTokensView", .size = .{ .width = 56, .height = 5 }, .draw = drawSemanticTokensView },
     .{ .name = "LspStatusPanel", .size = .{ .width = 56, .height = 5 }, .draw = drawLspStatusPanel },
+    .{ .name = "DependencyTree", .size = .{ .width = 56, .height = 5 }, .draw = drawDependencyTree },
+    .{ .name = "LockfileDiff", .size = .{ .width = 56, .height = 5 }, .draw = drawLockfileDiff },
+    .{ .name = "LicenseMatrix", .size = .{ .width = 56, .height = 5 }, .draw = drawLicenseMatrix },
+    .{ .name = "WorkspacePackages", .size = .{ .width = 56, .height = 5 }, .draw = drawWorkspacePackages },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -6734,6 +6738,59 @@ fn drawLspStatusPanel(s: *Stage) !void {
             .{ .name = "pyright", .state = .indexing, .index_pct = 64, .latency_ms = 42, .capabilities = "def|diag" },
             .{ .name = "marksman", .state = .degraded, .index_pct = 100, .latency_ms = 310, .capabilities = "link|toc" },
             .{ .name = "sqls", .state = .stopped, .index_pct = 0, .latency_ms = 0, .capabilities = "comp|fmt" },
+        },
+    });
+}
+
+fn drawDependencyTree(s: *Stage) !void {
+    try s.widget(zui.code.DependencyTree{
+        .title = "Dependency Tree",
+        .selected = 2,
+        .nodes = &.{
+            .{ .name = "bistro-app", .version = "1.4.0", .depth = 0, .features = "tui,tls" },
+            .{ .name = "pantry-io", .version = "0.8.2", .depth = 1, .path_override = "../pantry" },
+            .{ .name = "spice-hash", .version = "0.3.1", .depth = 2, .duplicate = true, .features = "simd" },
+            .{ .name = "umami-fmt", .version = "0.5.0", .depth = 1, .optional = true, .features = "utf8" },
+        },
+    });
+}
+
+fn drawLockfileDiff(s: *Stage) !void {
+    try s.widget(zui.code.LockfileDiff{
+        .title = "Lockfile Diff",
+        .selected = 0,
+        .changes = &.{
+            .{ .name = "saffron-tls", .old_ver = "1.2.4", .new_ver = "2.0.0", .kind = .bumped, .risk = .major },
+            .{ .name = "pantry-toml", .old_ver = "0.4.1", .new_ver = "0.4.3", .kind = .bumped, .risk = .patch },
+            .{ .name = "umami-json", .new_ver = "0.9.0", .kind = .added, .risk = .minor },
+            .{ .name = "old-ladle", .old_ver = "0.1.9", .kind = .removed, .risk = .breaking },
+        },
+    });
+}
+
+fn drawLicenseMatrix(s: *Stage) !void {
+    try s.widget(zui.code.LicenseMatrix{
+        .title = "License Policy",
+        .policy_name = "permissive",
+        .selected = 2,
+        .packages = &.{
+            .{ .package = "pantry-io", .spdx = "MIT", .verdict = .allowed },
+            .{ .package = "saffron-xml", .spdx = "MPL-2.0", .verdict = .review, .copyleft = true },
+            .{ .package = "gastro-solver", .spdx = "GPL-3.0-only", .verdict = .denied, .copyleft = true },
+            .{ .package = "umami-fmt", .spdx = "Apache-2.0", .verdict = .allowed },
+        },
+    });
+}
+
+fn drawWorkspacePackages(s: *Stage) !void {
+    try s.widget(zui.code.WorkspacePackages{
+        .title = "Workspace Packages",
+        .selected = 0,
+        .members = &.{
+            .{ .name = "pantry-core", .path = "pkgs/core", .version = "1.2.0", .rev_deps = 9 },
+            .{ .name = "sauce-math", .path = "pkgs/sauce", .version = "0.7.1", .rev_deps = 4 },
+            .{ .name = "bistro-cli", .path = "apps/bistro", .version = "0.4.0", .private = true, .rev_deps = 0 },
+            .{ .name = "sommelier", .path = "apps/wine", .version = "0.2.3", .private = true, .rev_deps = 1 },
         },
     });
 }

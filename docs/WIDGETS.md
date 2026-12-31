@@ -242,3 +242,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`DocCoverageTable`](reference/doc_coverage_table.md) | [`DoctestRunner`](reference/doctest_runner.md) | [`NotebookCell`](reference/notebook_cell.md) | [`NotebookOutline`](reference/notebook_outline.md) |
 | ![ReplHistory](screenshots/repl_history.png) | ![SpellcheckList](screenshots/spellcheck_list.png) | ![SemanticTokensView](screenshots/semantic_tokens_view.png) | ![LspStatusPanel](screenshots/lsp_status_panel.png) |
 | [`ReplHistory`](reference/repl_history.md) | [`SpellcheckList`](reference/spellcheck_list.md) | [`SemanticTokensView`](reference/semantic_tokens_view.md) | [`LspStatusPanel`](reference/lsp_status_panel.md) |
+| ![DependencyTree](screenshots/dependency_tree.png) | ![LockfileDiff](screenshots/lockfile_diff.png) | ![LicenseMatrix](screenshots/license_matrix.png) | ![WorkspacePackages](screenshots/workspace_packages.png) |
+| [`DependencyTree`](reference/dependency_tree.md) | [`LockfileDiff`](reference/lockfile_diff.md) | [`LicenseMatrix`](reference/license_matrix.md) | [`WorkspacePackages`](reference/workspace_packages.md) |
