@@ -626,6 +626,10 @@ pub const all: []const Sample = &.{
     .{ .name = "CanaryScorecard", .size = .{ .width = 56, .height = 5 }, .draw = drawCanaryScorecard },
     .{ .name = "TrafficSplitBar", .size = .{ .width = 56, .height = 4 }, .draw = drawTrafficSplitBar },
     .{ .name = "BlueGreenSwitch", .size = .{ .width = 56, .height = 4 }, .draw = drawBlueGreenSwitch },
+    .{ .name = "EnvironmentMatrix", .size = .{ .width = 56, .height = 5 }, .draw = drawEnvironmentMatrix },
+    .{ .name = "FreezeBanner", .size = .{ .width = 56, .height = 3 }, .draw = drawFreezeBanner },
+    .{ .name = "ArtifactPromotion", .size = .{ .width = 56, .height = 5 }, .draw = drawArtifactPromotion },
+    .{ .name = "StateLockList", .size = .{ .width = 56, .height = 5 }, .draw = drawStateLockList },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -8313,6 +8317,53 @@ fn drawBlueGreenSwitch(s: *Stage) !void {
         .focused_slot = .green,
         .blue = .{ .version = "v2.8.4", .ready_pods = 6, .desired_pods = 6, .probe_ok = true, .smoke_passed = true, .p95_ms = 19 },
         .green = .{ .version = "v2.9.0", .ready_pods = 6, .desired_pods = 6, .probe_ok = true, .smoke_passed = true, .p95_ms = 17 },
+    });
+}
+
+
+fn drawEnvironmentMatrix(s: *Stage) !void {
+    try s.widget(zui.ops.EnvironmentMatrix{
+        .matrix_title = "Envs: dev│stg│eu│us",
+        .services = &.{
+            .{ .service = "order-api", .dev_ver = "2.9", .staging_ver = "2.9", .eu_prod_ver = "2.9", .us_prod_ver = "2.8", .prod_age = "2h" },
+            .{ .service = "kds-sync", .dev_ver = "1.5", .staging_ver = "1.5", .eu_prod_ver = "1.5", .us_prod_ver = "1.5", .prod_age = "1d" },
+            .{ .service = "menu-idx", .dev_ver = "4.2", .staging_ver = "4.1", .eu_prod_ver = "4.1", .us_prod_ver = "4.1", .prod_age = "5d" },
+            .{ .service = "oven-plc", .dev_ver = "0.9", .staging_ver = "0.9", .eu_prod_ver = "0.9", .us_prod_ver = "0.8", .prod_age = "4h" },
+        },
+    });
+}
+
+fn drawFreezeBanner(s: *Stage) !void {
+    try s.widget(zui.ops.FreezeBanner{
+        .policy_name = "Dinner-Rush Freeze",
+        .window_label = "Fri 18-23 UTC",
+        .reason = "Peak Friday table-ordering SLA lock",
+        .approvers = &.{ "@chef-ops", "@sre-lead", "@vp-eng" },
+    });
+}
+
+fn drawArtifactPromotion(s: *Stage) !void {
+    try s.widget(zui.ops.ArtifactPromotion{
+        .artifact_name = "oci://bistro/order-api",
+        .digest_short = "sha256:9f41c8",
+        .stages = &.{
+            .{ .stage_name = "ci-build", .gate_status = .promoted, .provenance_verified = true, .approver = "sigstore" },
+            .{ .stage_name = "staging", .gate_status = .promoted, .provenance_verified = true, .approver = "auto" },
+            .{ .stage_name = "eu-prod", .gate_status = .awaiting_approval, .provenance_verified = true, .approver = "kenji" },
+            .{ .stage_name = "us-prod", .gate_status = .queued, .provenance_verified = true, .approver = "sara" },
+        },
+    });
+}
+
+fn drawStateLockList(s: *Stage) !void {
+    try s.widget(zui.ops.StateLockList{
+        .title = "IaC Locks: bistro-infra",
+        .locks = &.{
+            .{ .workspace = "tf/prod-rds-recipes", .holder = "ci-481", .operation = "apply", .age_label = "42m", .stale = true },
+            .{ .workspace = "tf/eu-eks-kitchen", .holder = "mateo", .operation = "plan", .age_label = "2m", .stale = false },
+            .{ .workspace = "pulumi/edge-cdn", .holder = "camille", .operation = "up", .age_label = "5m", .stale = false },
+            .{ .workspace = "tf/iam-bastion", .holder = "ci-390", .operation = "refresh", .age_label = "1m", .stale = false },
+        },
     });
 }
 

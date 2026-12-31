@@ -342,6 +342,10 @@ pub const categories = [_]Category{
         "CanaryScorecard",
         "TrafficSplitBar",
         "BlueGreenSwitch",
+        "EnvironmentMatrix",
+        "FreezeBanner",
+        "ArtifactPromotion",
+        "StateLockList",
     } },
     .{ .name = "Databases", .widgets = &.{
         "ExplainPlan",

@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const state_lock_list = @import("state_lock_list.zig");
+const artifact_promotion = @import("artifact_promotion.zig");
+const freeze_banner = @import("freeze_banner.zig");
+const environment_matrix = @import("environment_matrix.zig");
 const blue_green_switch = @import("blue_green_switch.zig");
 const traffic_split_bar = @import("traffic_split_bar.zig");
 const canary_scorecard = @import("canary_scorecard.zig");
@@ -1600,6 +1604,14 @@ pub const ops = struct {
     pub const BlueGreenSwitch = blue_green_switch.BlueGreenSwitch;
     pub const DeployColorSlot = blue_green_switch.DeployColorSlot;
     pub const SlotEnvironment = blue_green_switch.SlotEnvironment;
+    pub const EnvironmentMatrix = environment_matrix.EnvironmentMatrix;
+    pub const ServiceEnvRow = environment_matrix.ServiceEnvRow;
+    pub const FreezeBanner = freeze_banner.FreezeBanner;
+    pub const ArtifactPromotion = artifact_promotion.ArtifactPromotion;
+    pub const PromotionGateStatus = artifact_promotion.PromotionGateStatus;
+    pub const PromotionStageRow = artifact_promotion.PromotionStageRow;
+    pub const StateLockList = state_lock_list.StateLockList;
+    pub const StateLockRow = state_lock_list.StateLockRow;
 };
 
 pub const db = struct {
@@ -2485,4 +2497,8 @@ test {
     _ = canary_scorecard;
     _ = traffic_split_bar;
     _ = blue_green_switch;
+    _ = environment_matrix;
+    _ = freeze_banner;
+    _ = artifact_promotion;
+    _ = state_lock_list;
 }
