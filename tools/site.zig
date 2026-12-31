@@ -509,6 +509,10 @@ pub const categories = [_]Category{
         "CronTimersTable",
         "GpioPinout",
         "LogicAnalyzer",
+        "UartConsole",
+        "I2cAddressGrid",
+        "CanBusMonitor",
+        "ModbusRegisters",
     } },
 };
 

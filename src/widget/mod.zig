@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const modbus_registers = @import("modbus_registers.zig");
+const can_bus_monitor = @import("can_bus_monitor.zig");
+const i2c_address_grid = @import("i2c_address_grid.zig");
+const uart_console = @import("uart_console.zig");
 const logic_analyzer = @import("logic_analyzer.zig");
 const gpio_pinout = @import("gpio_pinout.zig");
 const cron_timers_table = @import("cron_timers_table.zig");
@@ -2298,6 +2302,20 @@ pub const sys = struct {
     pub const LogicAnalyzer = logic_analyzer.LogicAnalyzer;
     pub const TriggerEdgeKind = logic_analyzer.TriggerEdgeKind;
     pub const LogicChannelRow = logic_analyzer.LogicChannelRow;
+    pub const UartConsole = uart_console.UartConsole;
+    pub const UartDirection = uart_console.UartDirection;
+    pub const UartLineEnding = uart_console.UartLineEnding;
+    pub const UartFrameRow = uart_console.UartFrameRow;
+    pub const I2cAddressGrid = i2c_address_grid.I2cAddressGrid;
+    pub const I2cSlotState = i2c_address_grid.I2cSlotState;
+    pub const I2cDeviceRow = i2c_address_grid.I2cDeviceRow;
+    pub const CanBusMonitor = can_bus_monitor.CanBusMonitor;
+    pub const CanBusProto = can_bus_monitor.CanBusProto;
+    pub const CanArbFrameRow = can_bus_monitor.CanArbFrameRow;
+    pub const ModbusRegisters = modbus_registers.ModbusRegisters;
+    pub const ModbusTableKind = modbus_registers.ModbusTableKind;
+    pub const ModbusEndianKind = modbus_registers.ModbusEndianKind;
+    pub const ModbusRegisterRow = modbus_registers.ModbusRegisterRow;
 };
 
 test {
@@ -2994,4 +3012,8 @@ test {
     _ = cron_timers_table;
     _ = gpio_pinout;
     _ = logic_analyzer;
+    _ = uart_console;
+    _ = i2c_address_grid;
+    _ = can_bus_monitor;
+    _ = modbus_registers;
 }

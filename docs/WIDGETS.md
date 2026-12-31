@@ -352,3 +352,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`BluetoothDevices`](reference/bluetooth_devices.md) | [`InputDevicesList`](reference/input_devices_list.md) | [`PrintQueue`](reference/print_queue.md) | [`BootBlameChart`](reference/boot_blame_chart.md) |
 | ![LoginSessions](screenshots/login_sessions.png) | ![CronTimersTable](screenshots/cron_timers_table.png) | ![GpioPinout](screenshots/gpio_pinout.png) | ![LogicAnalyzer](screenshots/logic_analyzer.png) |
 | [`LoginSessions`](reference/login_sessions.md) | [`CronTimersTable`](reference/cron_timers_table.md) | [`GpioPinout`](reference/gpio_pinout.md) | [`LogicAnalyzer`](reference/logic_analyzer.md) |
+| ![UartConsole](screenshots/uart_console.png) | ![I2cAddressGrid](screenshots/i2c_address_grid.png) | ![CanBusMonitor](screenshots/can_bus_monitor.png) | ![ModbusRegisters](screenshots/modbus_registers.png) |
+| [`UartConsole`](reference/uart_console.md) | [`I2cAddressGrid`](reference/i2c_address_grid.md) | [`CanBusMonitor`](reference/can_bus_monitor.md) | [`ModbusRegisters`](reference/modbus_registers.md) |

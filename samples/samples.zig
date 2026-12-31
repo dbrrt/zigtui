@@ -734,6 +734,10 @@ pub const all: []const Sample = &.{
     .{ .name = "CronTimersTable", .size = .{ .width = 56, .height = 5 }, .draw = drawCronTimersTable },
     .{ .name = "GpioPinout", .size = .{ .width = 56, .height = 5 }, .draw = drawGpioPinout },
     .{ .name = "LogicAnalyzer", .size = .{ .width = 56, .height = 5 }, .draw = drawLogicAnalyzer },
+    .{ .name = "UartConsole", .size = .{ .width = 56, .height = 5 }, .draw = drawUartConsole },
+    .{ .name = "I2cAddressGrid", .size = .{ .width = 56, .height = 5 }, .draw = drawI2cAddressGrid },
+    .{ .name = "CanBusMonitor", .size = .{ .width = 56, .height = 5 }, .draw = drawCanBusMonitor },
+    .{ .name = "ModbusRegisters", .size = .{ .width = 56, .height = 5 }, .draw = drawModbusRegisters },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -9663,6 +9667,50 @@ fn drawLogicAnalyzer(s: *Stage) !void {
             .{ .channel_name = "I2C_SCL", .samples_bits = "1101010101010101011", .decode_tag = "400kHz", .trigger_sample = 2, .has_trigger = true },
             .{ .channel_name = "I2C_SDA", .samples_bits = "1001001000011010001", .decode_tag = "0x48+ACK" },
             .{ .channel_name = "ALRT_N", .samples_bits = "1111111111110000011", .decode_tag = "IRQ_LOW", .trigger_sample = 12, .has_trigger = true },
+        },
+    });
+}
+
+fn drawUartConsole(s: *Stage) !void {
+    try s.widget(zui.sys.UartConsole{
+        .port_spec = "/dev/ttyUSB0 115200 8N1",
+        .frames = &.{
+            .{ .timestamp_ms = 120, .dir = .tx, .ascii_payload = "PID:SET=62.5C", .hex_bytes = "50 49 44" },
+            .{ .timestamp_ms = 128, .dir = .rx, .ascii_payload = "OK PWM=44%", .hex_bytes = "4F 4B 20" },
+            .{ .timestamp_ms = 240, .dir = .rx, .ascii_payload = "ERR:THERM_OPEN", .hex_bytes = "45 52 52", .framing_err = true },
+        },
+    });
+}
+
+fn drawI2cAddressGrid(s: *Stage) !void {
+    try s.widget(zui.sys.I2cAddressGrid{
+        .bus_title = "I2C Bus #1 (i2cdetect)",
+        .devices = &.{
+            .{ .addr_hex = 0x48, .row_grid = "48 49 --", .part_name = "TMP117-Oven", .bus_khz = 400, .state = .acked },
+            .{ .addr_hex = 0x68, .row_grid = "UU -- --", .part_name = "DS3231-RTC", .bus_khz = 400, .state = .kernel_bound_uu },
+            .{ .addr_hex = 0x76, .row_grid = "-- 76 77", .part_name = "BME280-Cellar", .bus_khz = 100, .state = .acked },
+        },
+    });
+}
+
+fn drawCanBusMonitor(s: *Stage) !void {
+    try s.widget(zui.sys.CanBusMonitor{
+        .iface_title = "Food-Truck CAN-FD (can0)",
+        .frames = &.{
+            .{ .arb_id_hex = "0x18F", .proto = .can_fd, .dlc = 8, .payload_hex = "14 A2 08 FF", .dbc_signal = "2180rpm", .period_ms = 10, .changed = true },
+            .{ .arb_id_hex = "0x241", .proto = .can_2a, .dlc = 6, .payload_hex = "01 94 00 3C", .dbc_signal = "-18.2C", .period_ms = 50 },
+            .{ .arb_id_hex = "0x310", .proto = .can_2a, .dlc = 4, .payload_hex = "32 64 01 00", .dbc_signal = "51.8V", .period_ms = 100, .changed = true },
+        },
+    });
+}
+
+fn drawModbusRegisters(s: *Stage) !void {
+    try s.widget(zui.sys.ModbusRegisters{
+        .slave_title = "Deck Oven PLC (Modbus #2)",
+        .registers = &.{
+            .{ .table = .holding_4x, .reg_addr = 40001, .name = "hearth_set", .raw_hex = "0x0960", .scaled_val = "240.0C" },
+            .{ .table = .input_3x, .reg_addr = 30012, .name = "steam_bar", .raw_hex = "0x014A", .scaled_val = "3.30bar", .endian = .mid_badc },
+            .{ .table = .coil_0x, .reg_addr = 18, .name = "damper_open", .raw_hex = "0xFF00", .scaled_val = "ON", .crc_err = true },
         },
     });
 }
