@@ -326,6 +326,10 @@ pub const categories = [_]Category{
         "NetworkPolicyMap",
         "ConfigDiffCard",
         "ClusterEventStream",
+        "ProbeHealthList",
+        "ResourceQuotaTable",
+        "IncidentTimeline",
+        "ResponderRoster",
     } },
     .{ .name = "Databases", .widgets = &.{
         "ExplainPlan",

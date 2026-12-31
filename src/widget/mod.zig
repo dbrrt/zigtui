@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const responder_roster = @import("responder_roster.zig");
+const incident_timeline = @import("incident_timeline.zig");
+const resource_quota_table = @import("resource_quota_table.zig");
+const probe_health_list = @import("probe_health_list.zig");
 const cluster_event_stream = @import("cluster_event_stream.zig");
 const config_diff_card = @import("config_diff_card.zig");
 const network_policy_map = @import("network_policy_map.zig");
@@ -1538,6 +1542,17 @@ pub const ops = struct {
     pub const ClusterEventStream = cluster_event_stream.ClusterEventStream;
     pub const ClusterEventSeverity = cluster_event_stream.ClusterEventSeverity;
     pub const ClusterEventRow = cluster_event_stream.ClusterEventRow;
+    pub const ProbeHealthList = probe_health_list.ProbeHealthList;
+    pub const ProbeKind = probe_health_list.ProbeKind;
+    pub const ProbeSpecRow = probe_health_list.ProbeSpecRow;
+    pub const ResourceQuotaTable = resource_quota_table.ResourceQuotaTable;
+    pub const NamespaceQuotaRow = resource_quota_table.NamespaceQuotaRow;
+    pub const IncidentTimeline = incident_timeline.IncidentTimeline;
+    pub const WarRoomEventSource = incident_timeline.WarRoomEventSource;
+    pub const WarRoomEventRow = incident_timeline.WarRoomEventRow;
+    pub const ResponderRoster = responder_roster.ResponderRoster;
+    pub const PagingAckState = responder_roster.PagingAckState;
+    pub const ResponderRoleRow = responder_roster.ResponderRoleRow;
 };
 
 pub const db = struct {
@@ -2407,4 +2422,8 @@ test {
     _ = network_policy_map;
     _ = config_diff_card;
     _ = cluster_event_stream;
+    _ = probe_health_list;
+    _ = resource_quota_table;
+    _ = incident_timeline;
+    _ = responder_roster;
 }

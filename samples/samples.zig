@@ -610,6 +610,10 @@ pub const all: []const Sample = &.{
     .{ .name = "NetworkPolicyMap", .size = .{ .width = 56, .height = 5 }, .draw = drawNetworkPolicyMap },
     .{ .name = "ConfigDiffCard", .size = .{ .width = 56, .height = 5 }, .draw = drawConfigDiffCard },
     .{ .name = "ClusterEventStream", .size = .{ .width = 56, .height = 5 }, .draw = drawClusterEventStream },
+    .{ .name = "ProbeHealthList", .size = .{ .width = 56, .height = 5 }, .draw = drawProbeHealthList },
+    .{ .name = "ResourceQuotaTable", .size = .{ .width = 56, .height = 5 }, .draw = drawResourceQuotaTable },
+    .{ .name = "IncidentTimeline", .size = .{ .width = 56, .height = 6 }, .draw = drawIncidentTimeline },
+    .{ .name = "ResponderRoster", .size = .{ .width = 56, .height = 5 }, .draw = drawResponderRoster },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -8098,6 +8102,56 @@ fn drawClusterEventStream(s: *Stage) !void {
             .{ .reason = "Unhealthy", .object_ref = "pod/ticket-7d4b-1", .message = "probe 503", .occurrences = 3, .first_seen = "2m", .last_seen = "18s", .severity = .warning },
             .{ .reason = "ScaledUp", .object_ref = "hpa/dinner-rush", .message = "5->9 pods", .occurrences = 1, .first_seen = "1m", .last_seen = "1m", .severity = .normal },
             .{ .reason = "Pulled", .object_ref = "pod/menu-api-9c", .message = "v2.4.1", .occurrences = 4, .first_seen = "5m", .last_seen = "40s", .severity = .normal },
+        },
+    });
+}
+
+fn drawProbeHealthList(s: *Stage) !void {
+    try s.widget(zui.ops.ProbeHealthList{
+        .title = "Probes: kitchen-prod",
+        .probes = &.{
+            .{ .workload = "order-api", .kind = .readiness, .endpoint = "/readyz", .interval_secs = 5, .consecutive_failures = 0, .failure_threshold = 3, .last_code = 200 },
+            .{ .workload = "oven-bridge", .kind = .liveness, .endpoint = "/livez", .interval_secs = 10, .consecutive_failures = 3, .failure_threshold = 3, .last_code = 503 },
+            .{ .workload = "menu-cache", .kind = .startup, .endpoint = "/bootz", .interval_secs = 2, .consecutive_failures = 1, .failure_threshold = 5, .last_code = 429 },
+            .{ .workload = "pos-receipt", .kind = .readiness, .endpoint = "/readyz", .interval_secs = 5, .consecutive_failures = 0, .failure_threshold = 3, .last_code = 200 },
+        },
+    });
+}
+
+fn drawResourceQuotaTable(s: *Stage) !void {
+    try s.widget(zui.ops.ResourceQuotaTable{
+        .namespace_title = "Quota: kitchen-prod",
+        .warn_pct = 80,
+        .quotas = &.{
+            .{ .resource_name = "requests.cpu", .used_amount = 29, .hard_limit = 32, .unit = "c" },
+            .{ .resource_name = "limits.mem", .used_amount = 54, .hard_limit = 64, .unit = "G" },
+            .{ .resource_name = "nvidia/gpu", .used_amount = 4, .hard_limit = 4 },
+            .{ .resource_name = "pods", .used_amount = 48, .hard_limit = 120 },
+        },
+    });
+}
+
+fn drawIncidentTimeline(s: *Stage) !void {
+    try s.widget(zui.ops.IncidentTimeline{
+        .incident_title = "INC-402 Dinner Rush 5xx",
+        .events = &.{
+            .{ .timestamp = "19:01", .source = .deploy, .actor = "ci", .summary = "order-api v2.9.0 rollout" },
+            .{ .timestamp = "19:03", .source = .alert, .actor = "pager", .summary = "checkout 5xx > 14%" },
+            .{ .timestamp = "19:05", .source = .chat_pin, .actor = "camille", .summary = "pg pool saturated" },
+            .{ .timestamp = "19:07", .source = .status_page, .actor = "sara", .summary = "posted degraded orders" },
+            .{ .timestamp = "19:11", .source = .mitigation, .actor = "kenji", .summary = "rolled back v2.8.4" },
+        },
+    });
+}
+
+fn drawResponderRoster(s: *Stage) !void {
+    try s.widget(zui.ops.ResponderRoster{
+        .incident_id = "INC-402 War-Room",
+        .roles = &.{
+            .{ .role_title = "Commander", .responder_handle = "camille", .handoff_in = "1h45m", .state = .active },
+            .{ .role_title = "Ops Lead", .responder_handle = "kenji", .handoff_in = "20m", .state = .handoff_due },
+            .{ .role_title = "Comms", .responder_handle = "sara", .handoff_in = "2h10m", .state = .acked },
+            .{ .role_title = "DB Scribe", .responder_handle = "mateo", .handoff_in = "3h00m", .state = .paged },
         },
     });
 }
