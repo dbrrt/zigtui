@@ -562,6 +562,10 @@ pub const all: []const Sample = &.{
     .{ .name = "BundleInspector", .size = .{ .width = 56, .height = 5 }, .draw = drawBundleInspector },
     .{ .name = "PackfileStats", .size = .{ .width = 56, .height = 6 }, .draw = drawPackfileStats },
     .{ .name = "BackportMatrix", .size = .{ .width = 56, .height = 5 }, .draw = drawBackportMatrix },
+    .{ .name = "StepTimeline", .size = .{ .width = 56, .height = 6 }, .draw = drawStepTimeline },
+    .{ .name = "SignalTable", .size = .{ .width = 56, .height = 5 }, .draw = drawSignalTable },
+    .{ .name = "SimdRegisters", .size = .{ .width = 56, .height = 5 }, .draw = drawSimdRegisters },
+    .{ .name = "FpuStateCard", .size = .{ .width = 56, .height = 6 }, .draw = drawFpuStateCard },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -7421,6 +7425,59 @@ fn drawBackportMatrix(s: *Stage) !void {
             .{ .pr_number = 419, .title = "fix brine overflow", .cells = .{ .conflict, .pending, .landed, .not_needed } },
             .{ .pr_number = 425, .title = "guard timer underflow", .cells = .{ .not_needed, .pending, .landed, .not_needed } },
             .{ .pr_number = 431, .title = "escape recipe quotes", .cells = .{ .pending, .landed, .landed, .not_needed } },
+        },
+    });
+}
+
+fn drawStepTimeline(s: *Stage) !void {
+    try s.widget(zui.dev.StepTimeline{
+        .title = "Time-Travel Trace",
+        .selected = 2,
+        .events = &.{
+            .{ .tick = 1020, .kind = .bookmark, .symbol = "snap:pre_emulsion", .detail = "62.0C" },
+            .{ .tick = 1034, .kind = .call, .symbol = "sauce.whiskBatch", .detail = "n=64" },
+            .{ .tick = 1044, .kind = .syscall, .symbol = "sys_write", .detail = "fd=4" },
+            .{ .tick = 1051, .kind = .branch, .symbol = "whiskBatch+0x1c", .detail = "taken" },
+        },
+    });
+}
+
+fn drawSignalTable(s: *Stage) !void {
+    try s.widget(zui.dev.SignalTable{
+        .title = "POSIX Signals",
+        .signals = &.{
+            .{ .signum = 2, .name = "SIGINT", .stop = true, .print = true, .pass = false, .description = "Terminal interrupt" },
+            .{ .signum = 11, .name = "SIGSEGV", .stop = true, .print = true, .pass = false, .description = "Invalid memory ref" },
+            .{ .signum = 13, .name = "SIGPIPE", .stop = false, .print = true, .pass = true, .description = "Broken socket pipe" },
+            .{ .signum = 14, .name = "SIGALRM", .stop = false, .print = false, .pass = true, .description = "Oven timer alarm" },
+        },
+    });
+}
+
+fn drawSimdRegisters(s: *Stage) !void {
+    try s.widget(zui.dev.SimdRegisters{
+        .isa_label = "NEON v128",
+        .mode = .f32x4,
+        .registers = &.{
+            .{ .name = "v0", .f32_lanes = .{ 62.50, 63.10, 63.80, 64.25 }, .changed_mask = 0b0101 },
+            .{ .name = "v1", .f32_lanes = .{ 1.02, 0.98, 1.05, 1.01 }, .changed_mask = 0b0010 },
+            .{ .name = "v2", .f32_lanes = .{ 0.00, 0.00, 12.40, 18.75 }, .changed_mask = 0b1000 },
+            .{ .name = "v3", .f32_lanes = .{ 250.0, 250.0, 250.0, 250.0 }, .changed_mask = 0b0000 },
+        },
+    });
+}
+
+fn drawFpuStateCard(s: *Stage) !void {
+    try s.widget(zui.dev.FpuStateCard{
+        .title = "FPCR / MXCSR",
+        .rounding = .nearest_even,
+        .flag_inexact = true,
+        .flag_underflow = true,
+        .registers = &.{
+            .{ .name = "d0", .value = 62.5, .hex_bits = 0x404f400000000000, .dirty = true },
+            .{ .name = "d1", .value = 3.141593, .hex_bits = 0x400921fb54442d18, .dirty = false },
+            .{ .name = "d2", .value = 0.000125, .hex_bits = 0x3f20624dd2f1a9fc, .dirty = true },
+            .{ .name = "d3", .value = 180.75, .hex_bits = 0x4066980000000000, .dirty = false },
         },
     });
 }

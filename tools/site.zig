@@ -256,6 +256,10 @@ pub const categories = [_]Category{
         "FuzzDashboard",
         "SyscallTrace",
         "DebugToolbar",
+        "StepTimeline",
+        "SignalTable",
+        "SimdRegisters",
+        "FpuStateCard",
     } },
     .{ .name = "Operations", .widgets = &.{
         "UptimeBar",

@@ -266,3 +266,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`SbomBrowser`](reference/sbom_browser.md) | [`ProvenanceCard`](reference/provenance_card.md) | [`SecretScanAlerts`](reference/secret_scan_alerts.md) | [`HookRunner`](reference/hook_runner.md) |
 | ![MirrorStatus](screenshots/mirror_status.png) | ![BundleInspector](screenshots/bundle_inspector.png) | ![PackfileStats](screenshots/packfile_stats.png) | ![BackportMatrix](screenshots/backport_matrix.png) |
 | [`MirrorStatus`](reference/mirror_status.md) | [`BundleInspector`](reference/bundle_inspector.md) | [`PackfileStats`](reference/packfile_stats.md) | [`BackportMatrix`](reference/backport_matrix.md) |
+| ![StepTimeline](screenshots/step_timeline.png) | ![SignalTable](screenshots/signal_table.png) | ![SimdRegisters](screenshots/simd_registers.png) | ![FpuStateCard](screenshots/fpu_state_card.png) |
+| [`StepTimeline`](reference/step_timeline.md) | [`SignalTable`](reference/signal_table.md) | [`SimdRegisters`](reference/simd_registers.md) | [`FpuStateCard`](reference/fpu_state_card.md) |

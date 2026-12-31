@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const fpu_state_card = @import("fpu_state_card.zig");
+const simd_registers = @import("simd_registers.zig");
+const signal_table = @import("signal_table.zig");
+const step_timeline = @import("step_timeline.zig");
 const backport_matrix = @import("backport_matrix.zig");
 const packfile_stats = @import("packfile_stats.zig");
 const bundle_inspector = @import("bundle_inspector.zig");
@@ -1313,6 +1317,19 @@ pub const dev = struct {
     pub const DebugToolbar = debug_toolbar.DebugToolbar;
     pub const DebugState = debug_toolbar.DebugState;
     pub const DebugCommand = debug_toolbar.DebugCommand;
+    pub const StepTimeline = step_timeline.StepTimeline;
+    pub const TraceEventKind = step_timeline.TraceEventKind;
+    pub const TraceStepEvent = step_timeline.TraceStepEvent;
+    pub const SignalTable = signal_table.SignalTable;
+    pub const SignalToggleField = signal_table.SignalToggleField;
+    pub const SignalToggleRequest = signal_table.SignalToggleRequest;
+    pub const SignalConfigRow = signal_table.SignalConfigRow;
+    pub const SimdRegisters = simd_registers.SimdRegisters;
+    pub const SimdLaneMode = simd_registers.SimdLaneMode;
+    pub const SimdRegRow = simd_registers.SimdRegRow;
+    pub const FpuStateCard = fpu_state_card.FpuStateCard;
+    pub const FpRoundingMode = fpu_state_card.FpRoundingMode;
+    pub const FpScalarReg = fpu_state_card.FpScalarReg;
 };
 
 pub const ops = struct {
@@ -2181,4 +2198,8 @@ test {
     _ = bundle_inspector;
     _ = packfile_stats;
     _ = backport_matrix;
+    _ = step_timeline;
+    _ = signal_table;
+    _ = simd_registers;
+    _ = fpu_state_card;
 }
