@@ -702,6 +702,10 @@ pub const all: []const Sample = &.{
     .{ .name = "OpenapiExplorer", .size = .{ .width = 56, .height = 5 }, .draw = drawOpenapiExplorer },
     .{ .name = "GraphqlTraceCard", .size = .{ .width = 56, .height = 5 }, .draw = drawGraphqlTraceCard },
     .{ .name = "MockRoutesList", .size = .{ .width = 56, .height = 5 }, .draw = drawMockRoutesList },
+    .{ .name = "WafEventsList", .size = .{ .width = 56, .height = 5 }, .draw = drawWafEventsList },
+    .{ .name = "IdsAlertStream", .size = .{ .width = 56, .height = 5 }, .draw = drawIdsAlertStream },
+    .{ .name = "IpReputationCard", .size = .{ .width = 56, .height = 5 }, .draw = drawIpReputationCard },
+    .{ .name = "KeyringBrowser", .size = .{ .width = 56, .height = 5 }, .draw = drawKeyringBrowser },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -9272,6 +9276,53 @@ fn drawMockRoutesList(s: *Stage) !void {
             .{ .method_and_pattern = "GET /v2/menus/*", .status_code = 200, .fixed_delay_ms = 15, .fixture_name = "menu.json", .hit_count = 42 },
             .{ .method_and_pattern = "POST /v2/cards/auth", .status_code = 503, .fixed_delay_ms = 1200, .fixture_name = "timeout.json", .hit_count = 8 },
             .{ .method_and_pattern = "GET /v2/cellar/stock", .status_code = 429, .fixed_delay_ms = 120, .fixture_name = "quota.json", .hit_count = 19 },
+        },
+    });
+}
+
+fn drawWafEventsList(s: *Stage) !void {
+    try s.widget(zui.net.WafEventsList{
+        .policy_title = "WAF CRS 4.0: bistro.paris",
+        .events = &.{
+            .{ .owasp_rule_id = "942100", .client_asn = "AS4134", .matched_snippet = "' OR 1=1-- in /v2/reservations", .action = .blocked_403 },
+            .{ .owasp_rule_id = "932130", .client_asn = "AS9009", .matched_snippet = "$(curl evil) in note", .action = .blocked_403 },
+            .{ .owasp_rule_id = "913100", .client_asn = "AS16509", .matched_snippet = "headless menu scraper", .action = .js_challenge },
+        },
+    });
+}
+
+fn drawIdsAlertStream(s: *Stage) !void {
+    try s.widget(zui.net.IdsAlertStream{
+        .sensor_title = "IDS Sensor: tap0 (Suricata 7)",
+        .alerts = &.{
+            .{ .severity = .critical_p1, .signature_title = "SSH Credential Stuffing", .flow_tuple = "185.220.101.4->:22", .category_tag = "AUTH", .pcap_offset_kb = 128 },
+            .{ .severity = .medium_p2, .signature_title = "PostgreSQL Port Probe", .flow_tuple = "45.148.10.22->:5432", .category_tag = "RECON", .pcap_offset_kb = 384 },
+            .{ .severity = .notice_p3, .signature_title = "Legacy TLS 1.1 Handshake", .flow_tuple = "10.44.2.9->:443", .category_tag = "POLICY", .pcap_offset_kb = 512 },
+        },
+    });
+}
+
+fn drawIpReputationCard(s: *Stage) !void {
+    try s.widget(zui.net.IpReputationCard{
+        .ip_address = "185.220.101.4",
+        .asn_and_geo = "AS205100 DE",
+        .ptr_record = "exit4.relay.net",
+        .abuse_score = 91,
+        .feeds = &.{
+            .{ .feed_name = "Spamhaus DROP", .category_label = "botnet", .confidence_pct = 98, .listed = true },
+            .{ .feed_name = "CrowdSec Bistro", .category_label = "ssh-bf", .confidence_pct = 94, .listed = true },
+            .{ .feed_name = "GreyNoise RIOT", .category_label = "benign", .confidence_pct = 100, .listed = false },
+        },
+    });
+}
+
+fn drawKeyringBrowser(s: *Stage) !void {
+    try s.widget(zui.net.KeyringBrowser{
+        .vault_title = "Keyring: gnupg + ssh-agent",
+        .keys = &.{
+            .{ .identity_label = "chef@bistro.paris", .algo_tag = "Ed25519", .fingerprint_short = "9F4A12", .expiry_label = "2027-09", .trust = .ultimate_trust },
+            .{ .identity_label = "cellar-backup.age", .algo_tag = "X25519", .fingerprint_short = "7B22D0", .expiry_label = "2028-01", .trust = .marginal_trust },
+            .{ .identity_label = "pos-deploy-2023", .algo_tag = "RSA4096", .fingerprint_short = "C01E88", .expiry_label = "2024-01", .trust = .expired_or_revoked },
         },
     });
 }

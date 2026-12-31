@@ -458,6 +458,10 @@ pub const categories = [_]Category{
         "OpenapiExplorer",
         "GraphqlTraceCard",
         "MockRoutesList",
+        "WafEventsList",
+        "IdsAlertStream",
+        "IpReputationCard",
+        "KeyringBrowser",
     } },
     .{ .name = "System", .widgets = &.{
         "ProcessList",

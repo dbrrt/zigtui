@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const keyring_browser = @import("keyring_browser.zig");
+const ip_reputation_card = @import("ip_reputation_card.zig");
+const ids_alert_stream = @import("ids_alert_stream.zig");
+const waf_events_list = @import("waf_events_list.zig");
 const mock_routes_list = @import("mock_routes_list.zig");
 const graphql_trace_card = @import("graphql_trace_card.zig");
 const openapi_explorer = @import("openapi_explorer.zig");
@@ -1962,6 +1966,17 @@ pub const net = struct {
     pub const GraphqlResolverSpan = graphql_trace_card.GraphqlResolverSpan;
     pub const MockRoutesList = mock_routes_list.MockRoutesList;
     pub const MockStubRuleRow = mock_routes_list.MockStubRuleRow;
+    pub const WafEventsList = waf_events_list.WafEventsList;
+    pub const WafActionKind = waf_events_list.WafActionKind;
+    pub const WafEventRow = waf_events_list.WafEventRow;
+    pub const IdsAlertStream = ids_alert_stream.IdsAlertStream;
+    pub const IdsSeverity = ids_alert_stream.IdsSeverity;
+    pub const IdsAlertRow = ids_alert_stream.IdsAlertRow;
+    pub const IpReputationCard = ip_reputation_card.IpReputationCard;
+    pub const IpFeedHitRow = ip_reputation_card.IpFeedHitRow;
+    pub const KeyringBrowser = keyring_browser.KeyringBrowser;
+    pub const KeyTrustLevel = keyring_browser.KeyTrustLevel;
+    pub const KeyringItemRow = keyring_browser.KeyringItemRow;
 };
 
 pub const charts = struct {
@@ -2838,4 +2853,8 @@ test {
     _ = openapi_explorer;
     _ = graphql_trace_card;
     _ = mock_routes_list;
+    _ = waf_events_list;
+    _ = ids_alert_stream;
+    _ = ip_reputation_card;
+    _ = keyring_browser;
 }
