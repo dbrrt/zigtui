@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const carbon_footprint_card = @import("carbon_footprint_card.zig");
+const tag_compliance_table = @import("tag_compliance_table.zig");
+const reservation_coverage = @import("reservation_coverage.zig");
+const idle_resources_list = @import("idle_resources_list.zig");
 const unit_economics_card = @import("unit_economics_card.zig");
 const compliance_checklist = @import("compliance_checklist.zig");
 const session_audit_list = @import("session_audit_list.zig");
@@ -1644,6 +1648,15 @@ pub const ops = struct {
     pub const UnitEconomicsCard = unit_economics_card.UnitEconomicsCard;
     pub const CostTrendDir = unit_economics_card.CostTrendDir;
     pub const UnitCostMetricRow = unit_economics_card.UnitCostMetricRow;
+    pub const IdleResourcesList = idle_resources_list.IdleResourcesList;
+    pub const WasteResourceKind = idle_resources_list.WasteResourceKind;
+    pub const IdleResourceRow = idle_resources_list.IdleResourceRow;
+    pub const ReservationCoverage = reservation_coverage.ReservationCoverage;
+    pub const CommitmentPoolRow = reservation_coverage.CommitmentPoolRow;
+    pub const TagComplianceTable = tag_compliance_table.TagComplianceTable;
+    pub const TagAuditRow = tag_compliance_table.TagAuditRow;
+    pub const CarbonFootprintCard = carbon_footprint_card.CarbonFootprintCard;
+    pub const RegionCarbonRow = carbon_footprint_card.RegionCarbonRow;
 };
 
 pub const db = struct {
@@ -2541,4 +2554,8 @@ test {
     _ = session_audit_list;
     _ = compliance_checklist;
     _ = unit_economics_card;
+    _ = idle_resources_list;
+    _ = reservation_coverage;
+    _ = tag_compliance_table;
+    _ = carbon_footprint_card;
 }

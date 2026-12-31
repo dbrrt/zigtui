@@ -354,6 +354,10 @@ pub const categories = [_]Category{
         "SessionAuditList",
         "ComplianceChecklist",
         "UnitEconomicsCard",
+        "IdleResourcesList",
+        "ReservationCoverage",
+        "TagComplianceTable",
+        "CarbonFootprintCard",
     } },
     .{ .name = "Databases", .widgets = &.{
         "ExplainPlan",

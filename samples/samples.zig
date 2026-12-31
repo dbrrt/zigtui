@@ -638,6 +638,10 @@ pub const all: []const Sample = &.{
     .{ .name = "SessionAuditList", .size = .{ .width = 56, .height = 5 }, .draw = drawSessionAuditList },
     .{ .name = "ComplianceChecklist", .size = .{ .width = 56, .height = 5 }, .draw = drawComplianceChecklist },
     .{ .name = "UnitEconomicsCard", .size = .{ .width = 56, .height = 5 }, .draw = drawUnitEconomicsCard },
+    .{ .name = "IdleResourcesList", .size = .{ .width = 56, .height = 5 }, .draw = drawIdleResourcesList },
+    .{ .name = "ReservationCoverage", .size = .{ .width = 56, .height = 5 }, .draw = drawReservationCoverage },
+    .{ .name = "TagComplianceTable", .size = .{ .width = 56, .height = 5 }, .draw = drawTagComplianceTable },
+    .{ .name = "CarbonFootprintCard", .size = .{ .width = 56, .height = 5 }, .draw = drawCarbonFootprintCard },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -8470,6 +8474,57 @@ fn drawUnitEconomicsCard(s: *Stage) !void {
             .{ .unit_label = "$ / location", .current_cost = "$42.10", .target_cost = "$45.00", .trend_delta = "-3%", .spark = "▓▓▒▒", .trend = .improving },
             .{ .unit_label = "$ / GB logs", .current_cost = "$0.62", .target_cost = "$0.45", .trend_delta = "+14%", .spark = "░▒▓█", .trend = .regressing },
             .{ .unit_label = "$ / 1M menu req", .current_cost = "$0.09", .target_cost = "$0.09", .trend_delta = "0%", .spark = "▒▒▒▒", .trend = .flat },
+        },
+    });
+}
+
+
+fn drawIdleResourcesList(s: *Stage) !void {
+    try s.widget(zui.ops.IdleResourcesList{
+        .title = "Cloud Waste: bistro",
+        .resources = &.{
+            .{ .resource_id = "vol-09a2-old-recipes", .kind = .unattached_vol, .idle_age = "38d", .savings_usd_mo = 420 },
+            .{ .resource_id = "i-04c8-menu-ml-gpu", .kind = .oversized_vm, .idle_age = "14d", .savings_usd_mo = 890 },
+            .{ .resource_id = "alb-staging-tacos", .kind = .idle_lb, .idle_age = "21d", .savings_usd_mo = 95 },
+            .{ .resource_id = "snap-2024-pos-arch", .kind = .stale_snapshot, .idle_age = "190d", .savings_usd_mo = 65 },
+        },
+    });
+}
+
+fn drawReservationCoverage(s: *Stage) !void {
+    try s.widget(zui.ops.ReservationCoverage{
+        .title = "RI & Savings Plans",
+        .target_coverage_pct = 75,
+        .pools = &.{
+            .{ .pool_name = "Compute SP (eu)", .coverage_pct = 86, .utilization_pct = 98, .spillover_label = "$920 OD" },
+            .{ .pool_name = "RDS RI (recipes)", .coverage_pct = 62, .utilization_pct = 100, .spillover_label = "$3.1k OD" },
+            .{ .pool_name = "ElastiCache (pos)", .coverage_pct = 91, .utilization_pct = 74, .spillover_label = "$140 OD" },
+            .{ .pool_name = "Compute SP (us)", .coverage_pct = 78, .utilization_pct = 95, .spillover_label = "$1.2k OD" },
+        },
+    });
+}
+
+fn drawTagComplianceTable(s: *Stage) !void {
+    try s.widget(zui.ops.TagComplianceTable{
+        .title = "Tag Audit: bistro-org",
+        .min_coverage_pct = 90,
+        .scopes = &.{
+            .{ .scope_name = "prod-eu / eks", .missing_tag_hint = "owner", .coverage_pct = 98, .untagged_count = 2 },
+            .{ .scope_name = "sandbox / ec2", .missing_tag_hint = "cost-ctr", .coverage_pct = 67, .untagged_count = 24 },
+            .{ .scope_name = "data-lake / s3", .missing_tag_hint = "retention", .coverage_pct = 84, .untagged_count = 9 },
+            .{ .scope_name = "prod-us / rds", .missing_tag_hint = "env", .coverage_pct = 95, .untagged_count = 1 },
+        },
+    });
+}
+
+fn drawCarbonFootprintCard(s: *Stage) !void {
+    try s.widget(zui.ops.CarbonFootprintCard{
+        .card_title = "Carbon: bistro-fleet",
+        .regions = &.{
+            .{ .region_code = "eu-north-1 (hydro)", .power_kwh = 520, .intensity_gco2 = 28, .low_carbon_window = "all-day" },
+            .{ .region_code = "eu-west-3 (nuclear)", .power_kwh = 460, .intensity_gco2 = 54, .low_carbon_window = "00-08Z" },
+            .{ .region_code = "us-west-2 (mixed)", .power_kwh = 390, .intensity_gco2 = 165, .low_carbon_window = "18-23Z" },
+            .{ .region_code = "us-east-1 (batch)", .power_kwh = 410, .intensity_gco2 = 355, .low_carbon_window = "03-07Z" },
         },
     });
 }
