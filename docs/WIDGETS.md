@@ -254,3 +254,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`VendorAuditList`](reference/vendor_audit_list.md) | [`AffectedTargets`](reference/affected_targets.md) | [`ConflictQueue`](reference/conflict_queue.md) | [`HunkNavigator`](reference/hunk_navigator.md) |
 | ![FileHistoryList](screenshots/file_history_list.png) | ![LineLogView](screenshots/line_log_view.png) | ![RangeDiffView](screenshots/range_diff_view.png) | ![PatchSeries](screenshots/patch_series.png) |
 | [`FileHistoryList`](reference/file_history_list.md) | [`LineLogView`](reference/line_log_view.md) | [`RangeDiffView`](reference/range_diff_view.md) | [`PatchSeries`](reference/patch_series.md) |
+| ![StackGraph](screenshots/stack_graph.png) | ![RerereList](screenshots/rerere_list.png) | ![LfsObjects](screenshots/lfs_objects.png) | ![SparseCheckoutTree](screenshots/sparse_checkout_tree.png) |
+| [`StackGraph`](reference/stack_graph.md) | [`RerereList`](reference/rerere_list.md) | [`LfsObjects`](reference/lfs_objects.md) | [`SparseCheckoutTree`](reference/sparse_checkout_tree.md) |

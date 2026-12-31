@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const sparse_checkout_tree = @import("sparse_checkout_tree.zig");
+const lfs_objects = @import("lfs_objects.zig");
+const rerere_list = @import("rerere_list.zig");
+const stack_graph = @import("stack_graph.zig");
 const patch_series = @import("patch_series.zig");
 const range_diff_view = @import("range_diff_view.zig");
 const line_log_view = @import("line_log_view.zig");
@@ -1181,6 +1185,16 @@ pub const git = struct {
     pub const PatchSeries = patch_series.PatchSeries;
     pub const PatchMailItem = patch_series.PatchMailItem;
     pub const PatchMailState = patch_series.PatchMailState;
+    pub const StackGraph = stack_graph.StackGraph;
+    pub const StackBranchNode = stack_graph.StackBranchNode;
+    pub const RerereList = rerere_list.RerereList;
+    pub const RerereCacheEntry = rerere_list.RerereCacheEntry;
+    pub const RerereAction = rerere_list.RerereAction;
+    pub const RerereRequest = rerere_list.RerereRequest;
+    pub const LfsObjects = lfs_objects.LfsObjects;
+    pub const LfsBlobEntry = lfs_objects.LfsBlobEntry;
+    pub const SparseCheckoutTree = sparse_checkout_tree.SparseCheckoutTree;
+    pub const SparseDirNode = sparse_checkout_tree.SparseDirNode;
 };
 
 pub const dev = struct {
@@ -2072,4 +2086,8 @@ test {
     _ = line_log_view;
     _ = range_diff_view;
     _ = patch_series;
+    _ = stack_graph;
+    _ = rerere_list;
+    _ = lfs_objects;
+    _ = sparse_checkout_tree;
 }

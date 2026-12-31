@@ -209,6 +209,10 @@ pub const categories = [_]Category{
         "LineLogView",
         "RangeDiffView",
         "PatchSeries",
+        "StackGraph",
+        "RerereList",
+        "LfsObjects",
+        "SparseCheckoutTree",
     } },
     .{ .name = "Build, test and debug", .widgets = &.{
         "TestExplorer",

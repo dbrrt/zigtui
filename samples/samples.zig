@@ -538,6 +538,10 @@ pub const all: []const Sample = &.{
     .{ .name = "LineLogView", .size = .{ .width = 56, .height = 5 }, .draw = drawLineLogView },
     .{ .name = "RangeDiffView", .size = .{ .width = 56, .height = 5 }, .draw = drawRangeDiffView },
     .{ .name = "PatchSeries", .size = .{ .width = 56, .height = 5 }, .draw = drawPatchSeries },
+    .{ .name = "StackGraph", .size = .{ .width = 56, .height = 5 }, .draw = drawStackGraph },
+    .{ .name = "RerereList", .size = .{ .width = 56, .height = 5 }, .draw = drawRerereList },
+    .{ .name = "LfsObjects", .size = .{ .width = 56, .height = 5 }, .draw = drawLfsObjects },
+    .{ .name = "SparseCheckoutTree", .size = .{ .width = 56, .height = 5 }, .draw = drawSparseCheckoutTree },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -7088,6 +7092,56 @@ fn drawPatchSeries(s: *Stage) !void {
             .{ .index = 1, .subject = "sauce: add brix refractometer", .state = .acked, .acks = 2 },
             .{ .index = 2, .subject = "sauce: clamp hollandaise heat", .state = .needs_revision, .acks = 0 },
             .{ .index = 3, .subject = "sauce: strain chinois mesh", .state = .acked, .acks = 3 },
+        },
+    });
+}
+
+fn drawStackGraph(s: *Stage) !void {
+    try s.widget(zui.git.StackGraph{
+        .title = "Stacked PR Chain",
+        .trunk = "main",
+        .stack = &.{
+            .{ .branch = "feat/sauce-types", .pr_number = 412, .approved = true, .ahead = 2 },
+            .{ .branch = "feat/brix-sensor", .pr_number = 413, .needs_restack = true, .ahead = 4 },
+            .{ .branch = "feat/emulsion-pid", .pr_number = 414, .approved = true, .ahead = 3 },
+            .{ .branch = "feat/plating-ui", .pr_number = 415, .ahead = 1 },
+        },
+    });
+}
+
+fn drawRerereList(s: *Stage) !void {
+    try s.widget(zui.git.RerereList{
+        .title = "Rerere Cache",
+        .entries = &.{
+            .{ .id = "8c2f91a", .path = "src/hollandaise.zig", .age_days = 4, .applied_count = 3 },
+            .{ .id = "19e0b4d", .path = "src/roux_table.zig", .age_days = 42, .applied_count = 1 },
+            .{ .id = "5a71c3e", .path = "recipes/tasting.toml", .age_days = 11, .applied_count = 5 },
+            .{ .id = "f3028ab", .path = "src/saffron_glaze.zig", .age_days = 1, .applied_count = 2 },
+        },
+    });
+}
+
+fn drawLfsObjects(s: *Stage) !void {
+    try s.widget(zui.git.LfsObjects{
+        .title = "Git LFS Objects",
+        .objects = &.{
+            .{ .path = "assets/plating_4k.png", .oid = "7f12a8c", .hydrated = true, .lock_owner = "chef", .size_kb = 4820 },
+            .{ .path = "models/aroma.bin", .oid = "b901e4d", .hydrated = false, .size_kb = 98400 },
+            .{ .path = "scans/truffle_ct.raw", .oid = "3c44f10", .hydrated = true, .lock_owner = "sous", .size_kb = 16200 },
+            .{ .path = "audio/sizzle_ref.wav", .oid = "e58a902", .hydrated = true, .size_kb = 3150 },
+        },
+    });
+}
+
+fn drawSparseCheckoutTree(s: *Stage) !void {
+    try s.widget(zui.git.SparseCheckoutTree{
+        .title = "Sparse Checkout",
+        .cone_mode = true,
+        .dirs = &.{
+            .{ .path = "pkgs/pantry-core/", .depth = 0, .included = true, .size_mb = 18 },
+            .{ .path = "apps/bistro-tui/", .depth = 0, .included = true, .size_mb = 12 },
+            .{ .path = "datasets/wine-archive/", .depth = 0, .included = false, .size_mb = 640 },
+            .{ .path = "docs/historic-menus/", .depth = 0, .included = false, .size_mb = 215 },
         },
     });
 }
