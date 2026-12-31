@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const human_queue = @import("human_queue.zig");
+const code_exec_card = @import("code_exec_card.zig");
+const browser_step_card = @import("browser_step_card.zig");
+const webhook_tool_card = @import("webhook_tool_card.zig");
 const mcp_prompt_list = @import("mcp_prompt_list.zig");
 const mcp_resource_tree = @import("mcp_resource_tree.zig");
 const tool_retry_card = @import("tool_retry_card.zig");
@@ -760,6 +764,17 @@ pub const ai = struct {
     pub const McpResourceKind = mcp_resource_tree.McpResourceKind;
     pub const McpPromptList = mcp_prompt_list.McpPromptList;
     pub const McpPromptItem = mcp_prompt_list.McpPromptItem;
+    pub const WebhookToolCard = webhook_tool_card.WebhookToolCard;
+    pub const HttpMethod = webhook_tool_card.HttpMethod;
+    pub const WebhookHeader = webhook_tool_card.WebhookHeader;
+    pub const BrowserStepCard = browser_step_card.BrowserStepCard;
+    pub const BrowserActionKind = browser_step_card.BrowserActionKind;
+    pub const CodeExecCard = code_exec_card.CodeExecCard;
+    pub const ExecStreamLine = code_exec_card.ExecStreamLine;
+    pub const HumanQueue = human_queue.HumanQueue;
+    pub const HumanQuestion = human_queue.HumanQuestion;
+    pub const HumanReply = human_queue.HumanReply;
+    pub const EscalationRisk = human_queue.EscalationRisk;
 };
 
 pub const code = struct {
@@ -1659,4 +1674,8 @@ test {
     _ = tool_retry_card;
     _ = mcp_resource_tree;
     _ = mcp_prompt_list;
+    _ = webhook_tool_card;
+    _ = browser_step_card;
+    _ = code_exec_card;
+    _ = human_queue;
 }

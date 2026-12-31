@@ -78,6 +78,10 @@ pub const categories = [_]Category{
         "ToolRetryCard",
         "McpResourceTree",
         "McpPromptList",
+        "WebhookToolCard",
+        "BrowserStepCard",
+        "CodeExecCard",
+        "HumanQueue",
     } },
     .{ .name = "Code editing", .widgets = &.{
         "CodeEditor",

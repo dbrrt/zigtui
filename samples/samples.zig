@@ -450,6 +450,10 @@ pub const all: []const Sample = &.{
     .{ .name = "ToolRetryCard", .size = .{ .width = 52, .height = 5 }, .draw = drawToolRetryCard },
     .{ .name = "McpResourceTree", .size = .{ .width = 52, .height = 6 }, .draw = drawMcpResourceTree },
     .{ .name = "McpPromptList", .size = .{ .width = 52, .height = 6 }, .draw = drawMcpPromptList },
+    .{ .name = "WebhookToolCard", .size = .{ .width = 54, .height = 6 }, .draw = drawWebhookToolCard },
+    .{ .name = "BrowserStepCard", .size = .{ .width = 52, .height = 5 }, .draw = drawBrowserStepCard },
+    .{ .name = "CodeExecCard", .size = .{ .width = 52, .height = 6 }, .draw = drawCodeExecCard },
+    .{ .name = "HumanQueue", .size = .{ .width = 54, .height = 6 }, .draw = drawHumanQueue },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -5754,6 +5758,65 @@ fn drawMcpPromptList(s: *Stage) !void {
             .{ .server = "cellar", .name = "pair-course", .required_args = &.{ "dish", "course" }, .description = "Match vintage bottles from cellar inventory." },
             .{ .server = "pantry", .name = "cost-portion", .required_args = &.{"recipe_id"}, .description = "Compute per-plate food cost percentage." },
             .{ .server = "prep", .name = "scale-batch", .required_args = &.{ "recipe", "covers" }, .description = "Scale yields and station prep lead times." },
+        },
+    });
+}
+
+fn drawWebhookToolCard(s: *Stage) !void {
+    try s.widget(zui.ai.WebhookToolCard{
+        .title = "Supplier Webhook",
+        .method = .post,
+        .url = "https://orders.dairy-coop.example/v2/reserve",
+        .status_code = 201,
+        .latency_ms = 184,
+        .selected = 0,
+        .headers = &.{
+            .{ .name = "Authorization", .value = "Bearer sk-live-8842", .redacted = true },
+            .{ .name = "Content-Type", .value = "application/json" },
+        },
+        .body_preview = "{\"lot\":\"butter-25kg\",\"status\":\"reserved\"}",
+    });
+}
+
+fn drawBrowserStepCard(s: *Stage) !void {
+    try s.widget(zui.ai.BrowserStepCard{
+        .title = "Market Scraper",
+        .step_number = 4,
+        .action = .extract,
+        .url = "https://rungis-market.example/produce/morels",
+        .selector = "table.spot-quotes tr:first-child",
+        .excerpt = "Fresh Morels (Jura) - EUR 68.00/kg - In Stock",
+        .http_status = 200,
+        .duration_ms = 412,
+    });
+}
+
+fn drawCodeExecCard(s: *Stage) !void {
+    try s.widget(zui.ai.CodeExecCard{
+        .title = "Dough Solver",
+        .language = "python3",
+        .stdin_preview = "hydration(flour_g=1000, water_g=720)",
+        .exit_code = 0,
+        .runtime_ms = 64,
+        .memory_mb = 38,
+        .selected = 0,
+        .output = &.{
+            .{ .text = "dough_mass = 1742g (2.2% sea salt)" },
+            .{ .is_stderr = true, .text = "warn: levain activity assumed 100%" },
+            .{ .text = "bulk_ferment = 4.5h @ 24C" },
+        },
+    });
+}
+
+fn drawHumanQueue(s: *Stage) !void {
+    try s.widget(zui.ai.HumanQueue{
+        .title = "Chef Escalations",
+        .selected = 0,
+        .active_choice = 0,
+        .questions = &.{
+            .{ .agent = "buyer", .question = "Approve EUR 1,420 white truffle PO?", .age_sec = 95, .risk = .critical, .choices = &.{ "Approve", "Cap 800", "Reject" } },
+            .{ .agent = "pastry", .question = "Swap Madagascar vanilla for Tahitian?", .age_sec = 32, .risk = .medium, .choices = &.{ "Yes", "Hold" } },
+            .{ .agent = "host", .question = "Open patio table 14 for VIP walk-in?", .age_sec = 18, .risk = .low, .choices = &.{ "Seat", "Wait 15m" } },
         },
     });
 }
