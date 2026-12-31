@@ -404,6 +404,10 @@ pub const categories = [_]Category{
         "FreshnessMatrix",
         "LakehouseSnapshots",
         "SmallFilesGauge",
+        "WatermarkTimeline",
+        "WarehouseCredits",
+        "QueryParamsBar",
+        "ColumnProfiler",
     } },
     .{ .name = "Network", .widgets = &.{
         "RequestList",

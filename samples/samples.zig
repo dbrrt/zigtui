@@ -670,6 +670,10 @@ pub const all: []const Sample = &.{
     .{ .name = "FreshnessMatrix", .size = .{ .width = 56, .height = 5 }, .draw = drawFreshnessMatrix },
     .{ .name = "LakehouseSnapshots", .size = .{ .width = 56, .height = 5 }, .draw = drawLakehouseSnapshots },
     .{ .name = "SmallFilesGauge", .size = .{ .width = 56, .height = 5 }, .draw = drawSmallFilesGauge },
+    .{ .name = "WatermarkTimeline", .size = .{ .width = 56, .height = 5 }, .draw = drawWatermarkTimeline },
+    .{ .name = "WarehouseCredits", .size = .{ .width = 56, .height = 5 }, .draw = drawWarehouseCredits },
+    .{ .name = "QueryParamsBar", .size = .{ .width = 56, .height = 5 }, .draw = drawQueryParamsBar },
+    .{ .name = "ColumnProfiler", .size = .{ .width = 56, .height = 5 }, .draw = drawColumnProfiler },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -8883,6 +8887,50 @@ fn drawSmallFilesGauge(s: *Stage) !void {
             .{ .partition_key = "dt=2026-04-20", .file_count = 1480, .avg_file_mb = 3, .small_pct = 94, .est_target_files = 35 },
             .{ .partition_key = "dt=2026-04-19", .file_count = 32, .avg_file_mb = 124, .small_pct = 6, .est_target_files = 31 },
             .{ .partition_key = "dt=2026-04-18", .file_count = 29, .avg_file_mb = 128, .small_pct = 4, .est_target_files = 29 },
+        },
+    });
+}
+
+fn drawWatermarkTimeline(s: *Stage) !void {
+    try s.widget(zui.db.WatermarkTimeline{
+        .job_title = "Watermarks: flink-kds-tumbling",
+        .operators = &.{
+            .{ .operator_name = "src_pos_kafka", .event_time_label = "21:04:18", .watermark_lag_ms = 280, .windows_open = 2 },
+            .{ .operator_name = "join_menu_cost", .event_time_label = "21:04:14", .watermark_lag_ms = 4_120, .windows_open = 4 },
+            .{ .operator_name = "win_5m_revenue", .event_time_label = "21:04:01", .watermark_lag_ms = 17_200, .late_drops_per_min = 42, .windows_open = 6 },
+        },
+    });
+}
+
+fn drawWarehouseCredits(s: *Stage) !void {
+    try s.widget(zui.db.WarehouseCredits{
+        .title = "Warehouse Credits: bistro-dw",
+        .warehouses = &.{
+            .{ .warehouse_name = "WH_DBT_HOURLY", .size_tier = "L", .credits_today_x10 = 412, .idle_pct = 9, .spilling_remote = true },
+            .{ .warehouse_name = "WH_BI_FINANCE", .size_tier = "M", .credits_today_x10 = 185, .idle_pct = 18 },
+            .{ .warehouse_name = "WH_CHEF_ADHOC", .size_tier = "S", .credits_today_x10 = 64, .idle_pct = 54 },
+        },
+    });
+}
+
+fn drawQueryParamsBar(s: *Stage) !void {
+    try s.widget(zui.db.QueryParamsBar{
+        .profile_name = "Bind Params [dinner-rush]",
+        .params = &.{
+            .{ .placeholder = ":service_date", .param_type = .date_time, .value_repr = "2026-04-20T19:00Z" },
+            .{ .placeholder = ":bistro_city", .param_type = .text, .value_repr = "Paris-11e" },
+            .{ .placeholder = ":promo_code", .param_type = .text, .value_repr = "", .is_null = true },
+        },
+    });
+}
+
+fn drawColumnProfiler(s: *Stage) !void {
+    try s.widget(zui.db.ColumnProfiler{
+        .result_title = "Column Profile (10,000 rows)",
+        .columns = &.{
+            .{ .column_name = "ticket_total_eur", .sql_type = "numeric", .null_pct = 0, .distinct_label = "3.2k", .range_summary = "6..420" },
+            .{ .column_name = "station_code", .sql_type = "varchar", .null_pct = 0, .distinct_label = "6", .range_summary = "GRL..PST" },
+            .{ .column_name = "sommelier_note", .sql_type = "text", .null_pct = 68, .distinct_label = "410", .range_summary = "a..z" },
         },
     });
 }

@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const column_profiler = @import("column_profiler.zig");
+const query_params_bar = @import("query_params_bar.zig");
+const warehouse_credits = @import("warehouse_credits.zig");
+const watermark_timeline = @import("watermark_timeline.zig");
 const small_files_gauge = @import("small_files_gauge.zig");
 const lakehouse_snapshots = @import("lakehouse_snapshots.zig");
 const freshness_matrix = @import("freshness_matrix.zig");
@@ -1797,6 +1801,15 @@ pub const db = struct {
     pub const LakehouseSnapshotRow = lakehouse_snapshots.LakehouseSnapshotRow;
     pub const SmallFilesGauge = small_files_gauge.SmallFilesGauge;
     pub const PartitionFilesRow = small_files_gauge.PartitionFilesRow;
+    pub const WatermarkTimeline = watermark_timeline.WatermarkTimeline;
+    pub const StreamOperatorWatermarkRow = watermark_timeline.StreamOperatorWatermarkRow;
+    pub const WarehouseCredits = warehouse_credits.WarehouseCredits;
+    pub const WarehouseBurnRow = warehouse_credits.WarehouseBurnRow;
+    pub const QueryParamsBar = query_params_bar.QueryParamsBar;
+    pub const SqlParamType = query_params_bar.SqlParamType;
+    pub const SqlBindParamRow = query_params_bar.SqlBindParamRow;
+    pub const ColumnProfiler = column_profiler.ColumnProfiler;
+    pub const ColumnProfileRow = column_profiler.ColumnProfileRow;
 };
 
 pub const net = struct {
@@ -2686,4 +2699,8 @@ test {
     _ = freshness_matrix;
     _ = lakehouse_snapshots;
     _ = small_files_gauge;
+    _ = watermark_timeline;
+    _ = warehouse_credits;
+    _ = query_params_bar;
+    _ = column_profiler;
 }
