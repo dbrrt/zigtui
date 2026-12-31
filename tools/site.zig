@@ -392,6 +392,10 @@ pub const categories = [_]Category{
         "CompactionQueue",
         "TtlHistogram",
         "HotKeyTracker",
+        "ShardAllocationGrid",
+        "AnalyzerPreview",
+        "TimeSeriesChunks",
+        "CacheTierMeter",
     } },
     .{ .name = "Network", .widgets = &.{
         "RequestList",

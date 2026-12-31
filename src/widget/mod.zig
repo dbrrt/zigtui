@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const cache_tier_meter = @import("cache_tier_meter.zig");
+const time_series_chunks = @import("time_series_chunks.zig");
+const analyzer_preview = @import("analyzer_preview.zig");
+const shard_allocation_grid = @import("shard_allocation_grid.zig");
 const hot_key_tracker = @import("hot_key_tracker.zig");
 const ttl_histogram = @import("ttl_histogram.zig");
 const compaction_queue = @import("compaction_queue.zig");
@@ -1753,6 +1757,16 @@ pub const db = struct {
     pub const TtlBucketRow = ttl_histogram.TtlBucketRow;
     pub const HotKeyTracker = hot_key_tracker.HotKeyTracker;
     pub const HotKeyRow = hot_key_tracker.HotKeyRow;
+    pub const ShardAllocationGrid = shard_allocation_grid.ShardAllocationGrid;
+    pub const ShardPlacementKind = shard_allocation_grid.ShardPlacementKind;
+    pub const NodeShardRow = shard_allocation_grid.NodeShardRow;
+    pub const AnalyzerPreview = analyzer_preview.AnalyzerPreview;
+    pub const AnalyzedTokenRow = analyzer_preview.AnalyzedTokenRow;
+    pub const TimeSeriesChunks = time_series_chunks.TimeSeriesChunks;
+    pub const TsChunkTier = time_series_chunks.TsChunkTier;
+    pub const TsChunkRow = time_series_chunks.TsChunkRow;
+    pub const CacheTierMeter = cache_tier_meter.CacheTierMeter;
+    pub const CacheTierRow = cache_tier_meter.CacheTierRow;
 };
 
 pub const net = struct {
@@ -2630,4 +2644,8 @@ test {
     _ = compaction_queue;
     _ = ttl_histogram;
     _ = hot_key_tracker;
+    _ = shard_allocation_grid;
+    _ = analyzer_preview;
+    _ = time_series_chunks;
+    _ = cache_tier_meter;
 }

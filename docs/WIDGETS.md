@@ -314,3 +314,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`TriggerList`](reference/trigger_list.md) | [`SequenceMonitor`](reference/sequence_monitor.md) | [`RaftClusterCard`](reference/raft_cluster_card.md) | [`HashRingView`](reference/hash_ring_view.md) |
 | ![LsmLevels](screenshots/lsm_levels.png) | ![CompactionQueue](screenshots/compaction_queue.png) | ![TtlHistogram](screenshots/ttl_histogram.png) | ![HotKeyTracker](screenshots/hot_key_tracker.png) |
 | [`LsmLevels`](reference/lsm_levels.md) | [`CompactionQueue`](reference/compaction_queue.md) | [`TtlHistogram`](reference/ttl_histogram.md) | [`HotKeyTracker`](reference/hot_key_tracker.md) |
+| ![ShardAllocationGrid](screenshots/shard_allocation_grid.png) | ![AnalyzerPreview](screenshots/analyzer_preview.png) | ![TimeSeriesChunks](screenshots/time_series_chunks.png) | ![CacheTierMeter](screenshots/cache_tier_meter.png) |
+| [`ShardAllocationGrid`](reference/shard_allocation_grid.md) | [`AnalyzerPreview`](reference/analyzer_preview.md) | [`TimeSeriesChunks`](reference/time_series_chunks.md) | [`CacheTierMeter`](reference/cache_tier_meter.md) |

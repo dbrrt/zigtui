@@ -658,6 +658,10 @@ pub const all: []const Sample = &.{
     .{ .name = "CompactionQueue", .size = .{ .width = 56, .height = 5 }, .draw = drawCompactionQueue },
     .{ .name = "TtlHistogram", .size = .{ .width = 56, .height = 5 }, .draw = drawTtlHistogram },
     .{ .name = "HotKeyTracker", .size = .{ .width = 56, .height = 5 }, .draw = drawHotKeyTracker },
+    .{ .name = "ShardAllocationGrid", .size = .{ .width = 56, .height = 5 }, .draw = drawShardAllocationGrid },
+    .{ .name = "AnalyzerPreview", .size = .{ .width = 56, .height = 5 }, .draw = drawAnalyzerPreview },
+    .{ .name = "TimeSeriesChunks", .size = .{ .width = 56, .height = 5 }, .draw = drawTimeSeriesChunks },
+    .{ .name = "CacheTierMeter", .size = .{ .width = 56, .height = 5 }, .draw = drawCacheTierMeter },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -8735,6 +8739,53 @@ fn drawHotKeyTracker(s: *Stage) !void {
             .{ .key_pattern = "menu:daily_special:paris", .hash_slot = 9412, .ops_per_sec = 48_200, .traffic_share_pct = 41, .pinned_hot = true },
             .{ .key_pattern = "stock:saffron:grams", .hash_slot = 3104, .ops_per_sec = 19_400, .traffic_share_pct = 17 },
             .{ .key_pattern = "table:status:terrace", .hash_slot = 1820, .ops_per_sec = 6_800, .traffic_share_pct = 6 },
+        },
+    });
+}
+
+fn drawShardAllocationGrid(s: *Stage) !void {
+    try s.widget(zui.db.ShardAllocationGrid{
+        .index_title = "Shards: recipes-search-v4",
+        .unassigned_count = 1,
+        .nodes = &.{
+            .{ .node_label = "es-paris-01", .disk_pct = 62, .cells = &.{ .primary, .replica, .none, .relocating } },
+            .{ .node_label = "es-lyon-02", .disk_pct = 74, .cells = &.{ .replica, .primary, .primary, .none } },
+            .{ .node_label = "es-milan-03", .disk_pct = 88, .cells = &.{ .none, .none, .replica, .unassigned } },
+        },
+    });
+}
+
+fn drawAnalyzerPreview(s: *Stage) !void {
+    try s.widget(zui.db.AnalyzerPreview{
+        .analyzer_name = "Analyzer: culinary_en_stemmer",
+        .tokens = &.{
+            .{ .surface = "Braising", .stem = "brais", .position = 0, .char_span = "0..8" },
+            .{ .surface = "in", .stem = "", .position = 1, .char_span = "9..11", .stopword_dropped = true },
+            .{ .surface = "Shallots", .stem = "shallot|allium", .position = 2, .char_span = "12..20", .synonym_expanded = true },
+        },
+    });
+}
+
+fn drawTimeSeriesChunks(s: *Stage) !void {
+    try s.widget(zui.db.TimeSeriesChunks{
+        .hypertable_title = "TSDB Chunks: oven_telemetry",
+        .retention_policy = "90d",
+        .chunks = &.{
+            .{ .chunk_window = "2026-04-20 (today)", .tier = .hot_uncompressed, .compressed_mb = 640, .ratio_x10 = 10, .points_label = "22M" },
+            .{ .chunk_window = "2026-04-19", .tier = .warm_columnar, .compressed_mb = 68, .ratio_x10 = 96, .points_label = "24M" },
+            .{ .chunk_window = "2026-01-22", .tier = .cold_object_store, .compressed_mb = 62, .ratio_x10 = 102, .points_label = "23M" },
+        },
+    });
+}
+
+fn drawCacheTierMeter(s: *Stage) !void {
+    try s.widget(zui.db.CacheTierMeter{
+        .title = "Cache Waterfall: recipe-blobs",
+        .total_reads_per_sec = 64_200,
+        .tiers = &.{
+            .{ .tier_name = "L1 DRAM", .served_pct = 74, .p95_latency_label = "0.2ms", .capacity_label = "16GB" },
+            .{ .tier_name = "L2 NVMe", .served_pct = 21, .p95_latency_label = "1.4ms", .capacity_label = "512GB" },
+            .{ .tier_name = "L3 S3 Origin", .served_pct = 5, .p95_latency_label = "38ms", .capacity_label = "bucket", .is_origin_miss = true },
         },
     });
 }
