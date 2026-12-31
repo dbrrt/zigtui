@@ -497,6 +497,10 @@ pub const categories = [_]Category{
         "RaidStatusCard",
         "LvmVolumeMap",
         "IpcResources",
+        "CpuFreqBars",
+        "ThermalZones",
+        "PowerDrawCard",
+        "DisplayTopology",
     } },
 };
 

@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const display_topology = @import("display_topology.zig");
+const power_draw_card = @import("power_draw_card.zig");
+const thermal_zones = @import("thermal_zones.zig");
+const cpu_freq_bars = @import("cpu_freq_bars.zig");
 const ipc_resources = @import("ipc_resources.zig");
 const lvm_volume_map = @import("lvm_volume_map.zig");
 const raid_status_card = @import("raid_status_card.zig");
@@ -2248,6 +2252,19 @@ pub const sys = struct {
     pub const IpcResources = ipc_resources.IpcResources;
     pub const IpcKind = ipc_resources.IpcKind;
     pub const IpcResourceRow = ipc_resources.IpcResourceRow;
+    pub const CpuFreqBars = cpu_freq_bars.CpuFreqBars;
+    pub const CpuGovernorKind = cpu_freq_bars.CpuGovernorKind;
+    pub const CpuCoreTier = cpu_freq_bars.CpuCoreTier;
+    pub const CpuCoreFreqRow = cpu_freq_bars.CpuCoreFreqRow;
+    pub const ThermalZones = thermal_zones.ThermalZones;
+    pub const ThermalState = thermal_zones.ThermalState;
+    pub const ThermalZoneRow = thermal_zones.ThermalZoneRow;
+    pub const PowerDrawCard = power_draw_card.PowerDrawCard;
+    pub const RaplDomainKind = power_draw_card.RaplDomainKind;
+    pub const PowerDomainRow = power_draw_card.PowerDomainRow;
+    pub const DisplayTopology = display_topology.DisplayTopology;
+    pub const DisplayRotation = display_topology.DisplayRotation;
+    pub const DisplayOutputRow = display_topology.DisplayOutputRow;
 };
 
 test {
@@ -2932,4 +2949,8 @@ test {
     _ = raid_status_card;
     _ = lvm_volume_map;
     _ = ipc_resources;
+    _ = cpu_freq_bars;
+    _ = thermal_zones;
+    _ = power_draw_card;
+    _ = display_topology;
 }

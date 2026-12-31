@@ -346,3 +346,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`SysctlEditor`](reference/sysctl_editor.md) | [`EbpfPrograms`](reference/ebpf_programs.md) | [`PsiPressureMeters`](reference/psi_pressure_meters.md) | [`SlabTopTable`](reference/slab_top_table.md) |
 | ![ZfsPoolTree](screenshots/zfs_pool_tree.png) | ![RaidStatusCard](screenshots/raid_status_card.png) | ![LvmVolumeMap](screenshots/lvm_volume_map.png) | ![IpcResources](screenshots/ipc_resources.png) |
 | [`ZfsPoolTree`](reference/zfs_pool_tree.md) | [`RaidStatusCard`](reference/raid_status_card.md) | [`LvmVolumeMap`](reference/lvm_volume_map.md) | [`IpcResources`](reference/ipc_resources.md) |
+| ![CpuFreqBars](screenshots/cpu_freq_bars.png) | ![ThermalZones](screenshots/thermal_zones.png) | ![PowerDrawCard](screenshots/power_draw_card.png) | ![DisplayTopology](screenshots/display_topology.png) |
+| [`CpuFreqBars`](reference/cpu_freq_bars.md) | [`ThermalZones`](reference/thermal_zones.md) | [`PowerDrawCard`](reference/power_draw_card.md) | [`DisplayTopology`](reference/display_topology.md) |

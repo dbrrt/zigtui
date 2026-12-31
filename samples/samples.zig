@@ -722,6 +722,10 @@ pub const all: []const Sample = &.{
     .{ .name = "RaidStatusCard", .size = .{ .width = 56, .height = 5 }, .draw = drawRaidStatusCard },
     .{ .name = "LvmVolumeMap", .size = .{ .width = 56, .height = 5 }, .draw = drawLvmVolumeMap },
     .{ .name = "IpcResources", .size = .{ .width = 56, .height = 5 }, .draw = drawIpcResources },
+    .{ .name = "CpuFreqBars", .size = .{ .width = 56, .height = 5 }, .draw = drawCpuFreqBars },
+    .{ .name = "ThermalZones", .size = .{ .width = 56, .height = 5 }, .draw = drawThermalZones },
+    .{ .name = "PowerDrawCard", .size = .{ .width = 56, .height = 5 }, .draw = drawPowerDrawCard },
+    .{ .name = "DisplayTopology", .size = .{ .width = 56, .height = 5 }, .draw = drawDisplayTopology },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -9516,6 +9520,51 @@ fn drawIpcResources(s: *Stage) !void {
             .{ .kind = .shm_segment, .key_or_path = "pg_shared_buf", .owner_pid = 1842, .perms_octal = "0600", .size_kib = 262144 },
             .{ .kind = .unix_socket, .key_or_path = "/run/kds.sock", .owner_pid = 2410, .perms_octal = "0660", .size_kib = 64 },
             .{ .kind = .msg_queue, .key_or_path = "0x4200beef", .owner_pid = 0, .perms_octal = "0640", .size_kib = 16, .orphaned = true },
+        },
+    });
+}
+
+fn drawCpuFreqBars(s: *Stage) !void {
+    try s.widget(zui.sys.CpuFreqBars{
+        .title = "KDS Host CPU Clocks",
+        .governor = .schedutil,
+        .cores = &.{
+            .{ .core_label = "cpu0 (prep)", .tier = .p_core, .cur_mhz = 4850, .max_mhz = 5000, .boost_active = true },
+            .{ .core_label = "cpu1 (pos)", .tier = .p_core, .cur_mhz = 3900, .max_mhz = 5000 },
+            .{ .core_label = "cpu4 (sync)", .tier = .e_core, .cur_mhz = 1800, .max_mhz = 3200 },
+        },
+    });
+}
+
+fn drawThermalZones(s: *Stage) !void {
+    try s.widget(zui.sys.ThermalZones{
+        .title = "Kitchen Server Thermals",
+        .zones = &.{
+            .{ .zone_name = "x86_pkg_temp", .temp_c = 88, .trip_c = 95, .fan_rpm = 3850, .pwm_pct = 92, .state = .warm_trip },
+            .{ .zone_name = "nvme_ledger", .temp_c = 51, .trip_c = 75, .fan_rpm = 2100, .pwm_pct = 48, .state = .cool },
+            .{ .zone_name = "pch_ambient", .temp_c = 44, .trip_c = 80, .fan_rpm = 1450, .pwm_pct = 35, .state = .cool },
+        },
+    });
+}
+
+fn drawPowerDrawCard(s: *Stage) !void {
+    try s.widget(zui.sys.PowerDrawCard{
+        .title = "RAPL Wattage: bistro-node1",
+        .domains = &.{
+            .{ .domain = .package, .name = "soc-pkg0", .watts_mw = 63800, .cap_mw = 65000, .sparkline = "░▒▓██", .capped = true },
+            .{ .domain = .cpu_core, .name = "pp0-cores", .watts_mw = 44200, .cap_mw = 55000, .sparkline = "░▒▓▓▓" },
+            .{ .domain = .dram, .name = "ddr5-ecc", .watts_mw = 6900, .cap_mw = 15000, .sparkline = "░░▒░░" },
+        },
+    });
+}
+
+fn drawDisplayTopology(s: *Stage) !void {
+    try s.widget(zui.sys.DisplayTopology{
+        .title = "Pass & KDS Wall Outputs",
+        .outputs = &.{
+            .{ .connector = "DP-1", .resolution = "3840x2160", .refresh_hz = 120, .scale_pct = 200, .primary = true },
+            .{ .connector = "HDMI-A-1", .resolution = "1920x1080", .refresh_hz = 60, .scale_pct = 100, .rotation = .right_90 },
+            .{ .connector = "HDMI-A-2", .resolution = "2560x1440", .refresh_hz = 75, .scale_pct = 125 },
         },
     });
 }
