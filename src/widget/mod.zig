@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const lsp_status_panel = @import("lsp_status_panel.zig");
+const semantic_tokens_view = @import("semantic_tokens_view.zig");
+const spellcheck_list = @import("spellcheck_list.zig");
+const repl_history = @import("repl_history.zig");
 const notebook_outline = @import("notebook_outline.zig");
 const notebook_cell = @import("notebook_cell.zig");
 const doctest_runner = @import("doctest_runner.zig");
@@ -1019,6 +1023,17 @@ pub const code = struct {
     pub const NotebookOutline = notebook_outline.NotebookOutline;
     pub const OutlineCellEntry = notebook_outline.OutlineCellEntry;
     pub const KernelState = notebook_outline.KernelState;
+    pub const ReplHistory = repl_history.ReplHistory;
+    pub const ReplEvalEntry = repl_history.ReplEvalEntry;
+    pub const SpellcheckList = spellcheck_list.SpellcheckList;
+    pub const SpellTypo = spellcheck_list.SpellTypo;
+    pub const SpellAction = spellcheck_list.SpellAction;
+    pub const SpellDecision = spellcheck_list.SpellDecision;
+    pub const SemanticTokensView = semantic_tokens_view.SemanticTokensView;
+    pub const SemanticTokenRow = semantic_tokens_view.SemanticTokenRow;
+    pub const LspStatusPanel = lsp_status_panel.LspStatusPanel;
+    pub const LspServerInfo = lsp_status_panel.LspServerInfo;
+    pub const LspHealthState = lsp_status_panel.LspHealthState;
 };
 
 pub const git = struct {
@@ -1927,4 +1942,8 @@ test {
     _ = doctest_runner;
     _ = notebook_cell;
     _ = notebook_outline;
+    _ = repl_history;
+    _ = spellcheck_list;
+    _ = semantic_tokens_view;
+    _ = lsp_status_panel;
 }

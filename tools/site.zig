@@ -162,6 +162,10 @@ pub const categories = [_]Category{
         "DoctestRunner",
         "NotebookCell",
         "NotebookOutline",
+        "ReplHistory",
+        "SpellcheckList",
+        "SemanticTokensView",
+        "LspStatusPanel",
     } },
     .{ .name = "Git and review", .widgets = &.{
         "StagingView",

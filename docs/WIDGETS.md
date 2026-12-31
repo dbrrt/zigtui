@@ -240,3 +240,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`CouplingMatrix`](reference/coupling_matrix.md) | [`CodeMetricsCard`](reference/code_metrics_card.md) | [`LintRuleBrowser`](reference/lint_rule_browser.md) | [`FormatDiffCard`](reference/format_diff_card.md) |
 | ![DocCoverageTable](screenshots/doc_coverage_table.png) | ![DoctestRunner](screenshots/doctest_runner.png) | ![NotebookCell](screenshots/notebook_cell.png) | ![NotebookOutline](screenshots/notebook_outline.png) |
 | [`DocCoverageTable`](reference/doc_coverage_table.md) | [`DoctestRunner`](reference/doctest_runner.md) | [`NotebookCell`](reference/notebook_cell.md) | [`NotebookOutline`](reference/notebook_outline.md) |
+| ![ReplHistory](screenshots/repl_history.png) | ![SpellcheckList](screenshots/spellcheck_list.png) | ![SemanticTokensView](screenshots/semantic_tokens_view.png) | ![LspStatusPanel](screenshots/lsp_status_panel.png) |
+| [`ReplHistory`](reference/repl_history.md) | [`SpellcheckList`](reference/spellcheck_list.md) | [`SemanticTokensView`](reference/semantic_tokens_view.md) | [`LspStatusPanel`](reference/lsp_status_panel.md) |

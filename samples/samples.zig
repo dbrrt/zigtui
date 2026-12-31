@@ -510,6 +510,10 @@ pub const all: []const Sample = &.{
     .{ .name = "DoctestRunner", .size = .{ .width = 56, .height = 6 }, .draw = drawDoctestRunner },
     .{ .name = "NotebookCell", .size = .{ .width = 56, .height = 6 }, .draw = drawNotebookCell },
     .{ .name = "NotebookOutline", .size = .{ .width = 56, .height = 5 }, .draw = drawNotebookOutline },
+    .{ .name = "ReplHistory", .size = .{ .width = 56, .height = 5 }, .draw = drawReplHistory },
+    .{ .name = "SpellcheckList", .size = .{ .width = 56, .height = 5 }, .draw = drawSpellcheckList },
+    .{ .name = "SemanticTokensView", .size = .{ .width = 56, .height = 5 }, .draw = drawSemanticTokensView },
+    .{ .name = "LspStatusPanel", .size = .{ .width = 56, .height = 5 }, .draw = drawLspStatusPanel },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -6678,6 +6682,58 @@ fn drawNotebookOutline(s: *Stage) !void {
             .{ .heading = "loadBrixSamples()", .exec_order = 1 },
             .{ .heading = "fitReductionCurve()", .exec_order = 2, .dirty = true },
             .{ .heading = "plotViscosity()", .exec_order = 3 },
+        },
+    });
+}
+
+fn drawReplHistory(s: *Stage) !void {
+    try s.widget(zui.code.ReplHistory{
+        .title = "REPL History",
+        .selected = 1,
+        .entries = &.{
+            .{ .seq = 1, .expr = "brix(1200, 540)", .result = "14.8", .type_name = "f32" },
+            .{ .seq = 2, .expr = "whisk(74.0)", .result = "error.BrokenSauce", .type_name = "!Emulsion", .is_error = true },
+            .{ .seq = 3, .expr = "Course.dessert", .result = ".dessert", .type_name = "Course" },
+            .{ .seq = 4, .expr = "foldLayers(3)", .result = "27", .type_name = "u16" },
+        },
+    });
+}
+
+fn drawSpellcheckList(s: *Stage) !void {
+    try s.widget(zui.code.SpellcheckList{
+        .title = "Identifier Spellcheck",
+        .selected = 0,
+        .typos = &.{
+            .{ .token = "calcHolandaise", .subword = "Holandaise", .suggestion = "Hollandaise", .file = "sauce.zig", .line = 19 },
+            .{ .token = "mirepiox_g", .subword = "mirepiox", .suggestion = "mirepoix", .file = "stock.zig", .line = 44 },
+            .{ .token = "bechamelViscocity", .subword = "Viscocity", .suggestion = "Viscosity", .file = "roux.zig", .line = 62 },
+            .{ .token = "caramlize_ms", .subword = "caramlize", .suggestion = "caramelize", .file = "glaze.zig", .line = 11 },
+        },
+    });
+}
+
+fn drawSemanticTokensView(s: *Stage) !void {
+    try s.widget(zui.code.SemanticTokensView{
+        .title = "Semantic Tokens",
+        .selected = 0,
+        .tokens = &.{
+            .{ .lexeme = "whisk", .lsp_type = "fn", .modifiers = "pub", .tm_scope = "entity.name.fn", .resolved = "cyan+b" },
+            .{ .lexeme = "temp_c", .lsp_type = "param", .modifiers = "ro", .tm_scope = "variable.param", .resolved = "fg" },
+            .{ .lexeme = "Course", .lsp_type = "enum", .modifiers = "decl", .tm_scope = "entity.name.type", .resolved = "mag+b" },
+            .{ .lexeme = "MAX_BRIX", .lsp_type = "const", .modifiers = "static", .tm_scope = "constant.numeric", .resolved = "yel" },
+        },
+    });
+}
+
+fn drawLspStatusPanel(s: *Stage) !void {
+    try s.widget(zui.code.LspStatusPanel{
+        .title = "Language Servers",
+        .selected = 0,
+        .servers = &.{
+            .{ .name = "zls", .state = .ready, .index_pct = 100, .latency_ms = 8, .capabilities = "def|hov|fmt" },
+            .{ .name = "pyright", .state = .indexing, .index_pct = 64, .latency_ms = 42, .capabilities = "def|diag" },
+            .{ .name = "marksman", .state = .degraded, .index_pct = 100, .latency_ms = 310, .capabilities = "link|toc" },
+            .{ .name = "sqls", .state = .stopped, .index_pct = 0, .latency_ms = 0, .capabilities = "comp|fmt" },
         },
     });
 }
