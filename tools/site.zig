@@ -268,6 +268,10 @@ pub const categories = [_]Category{
         "AsyncTaskTree",
         "IrPassDiff",
         "CfgGraph",
+        "ComptimeTrace",
+        "SymbolDemangler",
+        "RelocationTable",
+        "DwarfBrowser",
     } },
     .{ .name = "Operations", .widgets = &.{
         "UptimeBar",

@@ -574,6 +574,10 @@ pub const all: []const Sample = &.{
     .{ .name = "AsyncTaskTree", .size = .{ .width = 56, .height = 5 }, .draw = drawAsyncTaskTree },
     .{ .name = "IrPassDiff", .size = .{ .width = 56, .height = 6 }, .draw = drawIrPassDiff },
     .{ .name = "CfgGraph", .size = .{ .width = 56, .height = 5 }, .draw = drawCfgGraph },
+    .{ .name = "ComptimeTrace", .size = .{ .width = 56, .height = 5 }, .draw = drawComptimeTrace },
+    .{ .name = "SymbolDemangler", .size = .{ .width = 56, .height = 6 }, .draw = drawSymbolDemangler },
+    .{ .name = "RelocationTable", .size = .{ .width = 56, .height = 5 }, .draw = drawRelocationTable },
+    .{ .name = "DwarfBrowser", .size = .{ .width = 56, .height = 5 }, .draw = drawDwarfBrowser },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -7605,6 +7609,57 @@ fn drawCfgGraph(s: *Stage) !void {
             .{ .label = "%header", .dom_parent = "%entry", .true_target = "%body", .false_target = "%exit", .is_loop_header = true, .inst_count = 5 },
             .{ .label = "%body", .dom_parent = "%header", .true_target = "%header", .inst_count = 9 },
             .{ .label = "%exit", .dom_parent = "%header", .inst_count = 2 },
+        },
+    });
+}
+
+fn drawComptimeTrace(s: *Stage) !void {
+    try s.widget(zui.dev.ComptimeTrace{
+        .title = "Comptime Trace",
+        .branch_quota = 1000,
+        .nodes = &.{
+            .{ .expr = "SauceGrid(f32, 4)", .result = "type", .quota_steps = 210, .depth = 0 },
+            .{ .expr = "@typeInfo(f32)", .result = ".float", .quota_steps = 12, .depth = 1 },
+            .{ .expr = "brixLut(256)", .result = "[256]u16", .quota_steps = 384, .depth = 1 },
+            .{ .expr = "SauceGrid(f32, 4)", .result = "type", .quota_steps = 210, .depth = 1, .memoized = true },
+        },
+    });
+}
+
+fn drawSymbolDemangler(s: *Stage) !void {
+    try s.widget(zui.dev.SymbolDemangler{
+        .mangled = "_RNvCs6bistro5sauce9whiskSimd",
+        .demangled = "fn bistro::sauce::whiskSimd<f32, 4>(*[4]f32)",
+        .scheme = .rust_v0,
+        .calling_conv = "aapcs64",
+        .parts = &.{
+            .{ .part_kind = "Namespace", .value = "bistro::sauce" },
+            .{ .part_kind = "Generics", .value = "<T=f32, LANES=4>" },
+            .{ .part_kind = "ABI / Link", .value = "Rust v0 · weak_odr" },
+        },
+    });
+}
+
+fn drawRelocationTable(s: *Stage) !void {
+    try s.widget(zui.dev.RelocationTable{
+        .section_title = "sauce.o (.rela.text)",
+        .entries = &.{
+            .{ .offset = 0x001c, .reloc_type = "R_X86_64_PLT32", .symbol = "whiskBatch", .addend = -4 },
+            .{ .offset = 0x0038, .reloc_type = "R_X86_64_PC32", .symbol = ".rodata.brix", .addend = 16 },
+            .{ .offset = 0x0054, .reloc_type = "R_X86_64_GOTPCREL", .symbol = "oven_clock", .addend = -4 },
+            .{ .offset = 0x0070, .reloc_type = "R_X86_64_PLT32", .symbol = "clampTemp", .addend = -4 },
+        },
+    });
+}
+
+fn drawDwarfBrowser(s: *Stage) !void {
+    try s.widget(zui.dev.DwarfBrowser{
+        .unit_name = ".debug_info (sauce.zig)",
+        .dies = &.{
+            .{ .die_offset = 0x01e, .tag = "DW_TAG_structure", .name = "SauceBatch", .src_loc = "L14", .byte_size = 32, .depth = 0 },
+            .{ .die_offset = 0x032, .tag = "DW_TAG_member", .name = "temp_c", .src_loc = "L15", .byte_size = 4, .depth = 1 },
+            .{ .die_offset = 0x048, .tag = "DW_TAG_member", .name = "brix_q8", .src_loc = "L16", .byte_size = 2, .depth = 1 },
+            .{ .die_offset = 0x064, .tag = "DW_TAG_subprog", .name = "whiskSimd", .src_loc = "L42", .byte_size = 96, .depth = 0 },
         },
     });
 }

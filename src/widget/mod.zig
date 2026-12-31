@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const dwarf_browser = @import("dwarf_browser.zig");
+const relocation_table = @import("relocation_table.zig");
+const symbol_demangler = @import("symbol_demangler.zig");
+const comptime_trace = @import("comptime_trace.zig");
 const cfg_graph = @import("cfg_graph.zig");
 const ir_pass_diff = @import("ir_pass_diff.zig");
 const async_task_tree = @import("async_task_tree.zig");
@@ -1360,6 +1364,15 @@ pub const dev = struct {
     pub const IrOptPass = ir_pass_diff.IrOptPass;
     pub const CfgGraph = cfg_graph.CfgGraph;
     pub const CfgBlockNode = cfg_graph.CfgBlockNode;
+    pub const ComptimeTrace = comptime_trace.ComptimeTrace;
+    pub const ComptimeEvalNode = comptime_trace.ComptimeEvalNode;
+    pub const SymbolDemangler = symbol_demangler.SymbolDemangler;
+    pub const MangledAbiScheme = symbol_demangler.MangledAbiScheme;
+    pub const SymbolPartRow = symbol_demangler.SymbolPartRow;
+    pub const RelocationTable = relocation_table.RelocationTable;
+    pub const RelocationEntry = relocation_table.RelocationEntry;
+    pub const DwarfBrowser = dwarf_browser.DwarfBrowser;
+    pub const DwarfDieRow = dwarf_browser.DwarfDieRow;
 };
 
 pub const ops = struct {
@@ -2240,4 +2253,8 @@ test {
     _ = async_task_tree;
     _ = ir_pass_diff;
     _ = cfg_graph;
+    _ = comptime_trace;
+    _ = symbol_demangler;
+    _ = relocation_table;
+    _ = dwarf_browser;
 }

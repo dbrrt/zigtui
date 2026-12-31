@@ -272,3 +272,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`StackLayoutView`](reference/stack_layout_view.md) | [`WatchpointList`](reference/watchpoint_list.md) | [`SourceAsmSplit`](reference/source_asm_split.md) | [`ExceptionCard`](reference/exception_card.md) |
 | ![CoreThreadMatrix](screenshots/core_thread_matrix.png) | ![AsyncTaskTree](screenshots/async_task_tree.png) | ![IrPassDiff](screenshots/ir_pass_diff.png) | ![CfgGraph](screenshots/cfg_graph.png) |
 | [`CoreThreadMatrix`](reference/core_thread_matrix.md) | [`AsyncTaskTree`](reference/async_task_tree.md) | [`IrPassDiff`](reference/ir_pass_diff.md) | [`CfgGraph`](reference/cfg_graph.md) |
+| ![ComptimeTrace](screenshots/comptime_trace.png) | ![SymbolDemangler](screenshots/symbol_demangler.png) | ![RelocationTable](screenshots/relocation_table.png) | ![DwarfBrowser](screenshots/dwarf_browser.png) |
+| [`ComptimeTrace`](reference/comptime_trace.md) | [`SymbolDemangler`](reference/symbol_demangler.md) | [`RelocationTable`](reference/relocation_table.md) | [`DwarfBrowser`](reference/dwarf_browser.md) |
