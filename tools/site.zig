@@ -400,6 +400,10 @@ pub const categories = [_]Category{
         "SchemaRegistryBrowser",
         "PipelineRunGrid",
         "BackfillProgress",
+        "DataQualityCard",
+        "FreshnessMatrix",
+        "LakehouseSnapshots",
+        "SmallFilesGauge",
     } },
     .{ .name = "Network", .widgets = &.{
         "RequestList",

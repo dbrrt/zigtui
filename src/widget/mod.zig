@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const small_files_gauge = @import("small_files_gauge.zig");
+const lakehouse_snapshots = @import("lakehouse_snapshots.zig");
+const freshness_matrix = @import("freshness_matrix.zig");
+const data_quality_card = @import("data_quality_card.zig");
 const backfill_progress = @import("backfill_progress.zig");
 const pipeline_run_grid = @import("pipeline_run_grid.zig");
 const schema_registry_browser = @import("schema_registry_browser.zig");
@@ -1782,6 +1786,17 @@ pub const db = struct {
     pub const PipelineDagRow = pipeline_run_grid.PipelineDagRow;
     pub const BackfillProgress = backfill_progress.BackfillProgress;
     pub const BackfillJobRow = backfill_progress.BackfillJobRow;
+    pub const DataQualityCard = data_quality_card.DataQualityCard;
+    pub const DqAssertionOutcome = data_quality_card.DqAssertionOutcome;
+    pub const DqAssertionRow = data_quality_card.DqAssertionRow;
+    pub const FreshnessMatrix = freshness_matrix.FreshnessMatrix;
+    pub const TableFreshnessState = freshness_matrix.TableFreshnessState;
+    pub const TableFreshnessRow = freshness_matrix.TableFreshnessRow;
+    pub const LakehouseSnapshots = lakehouse_snapshots.LakehouseSnapshots;
+    pub const SnapshotOpKind = lakehouse_snapshots.SnapshotOpKind;
+    pub const LakehouseSnapshotRow = lakehouse_snapshots.LakehouseSnapshotRow;
+    pub const SmallFilesGauge = small_files_gauge.SmallFilesGauge;
+    pub const PartitionFilesRow = small_files_gauge.PartitionFilesRow;
 };
 
 pub const net = struct {
@@ -2667,4 +2682,8 @@ test {
     _ = schema_registry_browser;
     _ = pipeline_run_grid;
     _ = backfill_progress;
+    _ = data_quality_card;
+    _ = freshness_matrix;
+    _ = lakehouse_snapshots;
+    _ = small_files_gauge;
 }

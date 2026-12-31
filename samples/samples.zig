@@ -666,6 +666,10 @@ pub const all: []const Sample = &.{
     .{ .name = "SchemaRegistryBrowser", .size = .{ .width = 56, .height = 5 }, .draw = drawSchemaRegistryBrowser },
     .{ .name = "PipelineRunGrid", .size = .{ .width = 56, .height = 5 }, .draw = drawPipelineRunGrid },
     .{ .name = "BackfillProgress", .size = .{ .width = 56, .height = 5 }, .draw = drawBackfillProgress },
+    .{ .name = "DataQualityCard", .size = .{ .width = 56, .height = 5 }, .draw = drawDataQualityCard },
+    .{ .name = "FreshnessMatrix", .size = .{ .width = 56, .height = 5 }, .draw = drawFreshnessMatrix },
+    .{ .name = "LakehouseSnapshots", .size = .{ .width = 56, .height = 5 }, .draw = drawLakehouseSnapshots },
+    .{ .name = "SmallFilesGauge", .size = .{ .width = 56, .height = 5 }, .draw = drawSmallFilesGauge },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -8834,6 +8838,51 @@ fn drawBackfillProgress(s: *Stage) !void {
             .{ .target_model = "fct_dish_margins", .date_window = "2025-H2", .done_chunks = 148, .total_chunks = 180, .workers = 12, .eta_label = "8m" },
             .{ .target_model = "fct_wine_pairings", .date_window = "2026-Q1", .done_chunks = 62, .total_chunks = 90, .workers = 6, .eta_label = "err", .failed_chunks = 2 },
             .{ .target_model = "dim_seasonal_menus", .date_window = "2024", .done_chunks = 52, .total_chunks = 52, .workers = 4, .eta_label = "done" },
+        },
+    });
+}
+
+fn drawDataQualityCard(s: *Stage) !void {
+    try s.widget(zui.db.DataQualityCard{
+        .dataset_title = "DQ Scorecard: mart.daily_revenue",
+        .assertions = &.{
+            .{ .rule_name = "not_null_pk", .target_column = "order_id", .bad_rows = 0, .outcome = .passed },
+            .{ .rule_name = "row_count_drift", .target_column = "service_dt", .bad_rows = 3, .outcome = .warned },
+            .{ .rule_name = "positive_total", .target_column = "gross_eur", .bad_rows = 14, .outcome = .failed },
+        },
+    });
+}
+
+fn drawFreshnessMatrix(s: *Stage) !void {
+    try s.widget(zui.db.FreshnessMatrix{
+        .title = "Source & Mart Freshness",
+        .tables = &.{
+            .{ .table_name = "raw.pos_orders", .age_label = "3m", .sla_label = "15m", .cadence_tag = "5m", .state = .fresh },
+            .{ .table_name = "mart.kitchen_prep", .age_label = "52m", .sla_label = "60m", .cadence_tag = "30m", .state = .approaching_sla },
+            .{ .table_name = "raw.supplier_invoices", .age_label = "7h40m", .sla_label = "4h", .cadence_tag = "1h", .state = .stale_breach },
+        },
+    });
+}
+
+fn drawLakehouseSnapshots(s: *Stage) !void {
+    try s.widget(zui.db.LakehouseSnapshots{
+        .table_title = "Iceberg Snapshots: lake.orders",
+        .snapshots = &.{
+            .{ .snapshot_id = "89140229104", .op = .append, .added_files = 18, .delta_rows_label = "+142k", .age_label = "4m", .is_current_head = true },
+            .{ .snapshot_id = "89139804512", .op = .compact_replace, .added_files = 4, .delta_rows_label = "+0", .age_label = "1h" },
+            .{ .snapshot_id = "89138110249", .op = .overwrite, .added_files = 29, .delta_rows_label = "+610k", .age_label = "6h" },
+        },
+    });
+}
+
+fn drawSmallFilesGauge(s: *Stage) !void {
+    try s.widget(zui.db.SmallFilesGauge{
+        .table_title = "Small Files: lake.kds_events",
+        .target_file_mb = 128,
+        .partitions = &.{
+            .{ .partition_key = "dt=2026-04-20", .file_count = 1480, .avg_file_mb = 3, .small_pct = 94, .est_target_files = 35 },
+            .{ .partition_key = "dt=2026-04-19", .file_count = 32, .avg_file_mb = 124, .small_pct = 6, .est_target_files = 31 },
+            .{ .partition_key = "dt=2026-04-18", .file_count = 29, .avg_file_mb = 128, .small_pct = 4, .est_target_files = 29 },
         },
     });
 }
