@@ -194,3 +194,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`RenkoChart`](reference/renko_chart.md) | [`HeikinAshiChart`](reference/heikin_ashi_chart.md) | [`PointFigureChart`](reference/point_figure_chart.md) | [`YieldCurve`](reference/yield_curve.md) |
 | ![PayoffDiagram](screenshots/payoff_diagram.png) | ![DrawdownChart](screenshots/drawdown_chart.png) | ![CorrelationGrid](screenshots/correlation_grid.png) | ![RiskHeatmap](screenshots/risk_heatmap.png) |
 | [`PayoffDiagram`](reference/payoff_diagram.md) | [`DrawdownChart`](reference/drawdown_chart.md) | [`CorrelationGrid`](reference/correlation_grid.md) | [`RiskHeatmap`](reference/risk_heatmap.md) |
+| ![AbTestCard](screenshots/ab_test_card.png) | ![GoalFunnel](screenshots/goal_funnel.png) | ![OptionChain](screenshots/option_chain.png) | ![PortfolioWeights](screenshots/portfolio_weights.png) |
+| [`AbTestCard`](reference/ab_test_card.md) | [`GoalFunnel`](reference/goal_funnel.md) | [`OptionChain`](reference/option_chain.md) | [`PortfolioWeights`](reference/portfolio_weights.md) |

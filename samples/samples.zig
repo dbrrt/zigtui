@@ -418,6 +418,10 @@ pub const all: []const Sample = &.{
     .{ .name = "DrawdownChart", .size = .{ .width = 46, .height = 8 }, .draw = drawDrawdownChart },
     .{ .name = "CorrelationGrid", .size = .{ .width = 42, .height = 7 }, .draw = drawCorrelationGrid },
     .{ .name = "RiskHeatmap", .size = .{ .width = 46, .height = 6 }, .draw = drawRiskHeatmap },
+    .{ .name = "AbTestCard", .size = .{ .width = 48, .height = 6 }, .draw = drawAbTestCard },
+    .{ .name = "GoalFunnel", .size = .{ .width = 48, .height = 6 }, .draw = drawGoalFunnel },
+    .{ .name = "OptionChain", .size = .{ .width = 48, .height = 7 }, .draw = drawOptionChain },
+    .{ .name = "PortfolioWeights", .size = .{ .width = 48, .height = 6 }, .draw = drawPortfolioWeights },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -5274,6 +5278,62 @@ fn drawRiskHeatmap(s: *Stage) !void {
             &.{ -26, -12, -1, 13, 27 },
             &.{ -21, -9, 0, 14, 28 },
             &.{ -16, -6, 2, 16, 30 },
+        },
+    });
+}
+
+fn drawAbTestCard(s: *Stage) !void {
+    try s.widget(zui.charts.AbTestCard{
+        .title = "Tasting Menu Checkout A/B",
+        .selected = 1,
+        .variants = &.{
+            .{ .name = "Control", .visitors = 4800, .conversions = 240, .is_control = true },
+            .{ .name = "1-Tap Pay", .visitors = 4760, .conversions = 295, .lift_pct = 23.9, .ci_low_pct = 9.2, .ci_high_pct = 38.6, .p_value = 0.003 },
+            .{ .name = "Wine Pair", .visitors = 4720, .conversions = 259, .lift_pct = 9.7, .ci_low_pct = -3.4, .ci_high_pct = 22.8, .p_value = 0.14 },
+            .{ .name = "Pre-Auth", .visitors = 4690, .conversions = 192, .lift_pct = -18.1, .ci_low_pct = -30.5, .ci_high_pct = -5.7, .p_value = 0.008 },
+        },
+    });
+}
+
+fn drawGoalFunnel(s: *Stage) !void {
+    try s.widget(zui.charts.GoalFunnel{
+        .title = "Dinner Booking Funnel",
+        .selected = 2,
+        .steps = &.{
+            .{ .name = "View Menu", .primary_count = 3200, .compare_count = 3000 },
+            .{ .name = "Pick Seat", .primary_count = 1984, .compare_count = 1710 },
+            .{ .name = "Add Notes", .primary_count = 1280, .compare_count = 1050 },
+            .{ .name = "Confirmed", .primary_count = 928, .compare_count = 720 },
+        },
+    });
+}
+
+fn drawOptionChain(s: *Stage) !void {
+    try s.widget(zui.charts.OptionChain{
+        .title = "Cocoa Jul",
+        .expiry = "45D",
+        .spot_price = 100.0,
+        .selected_row = 2,
+        .strikes = &.{
+            .{ .strike = 90, .call_bid = 11.4, .call_ask = 11.8, .call_iv = 26, .call_oi = 640, .put_bid = 1.1, .put_ask = 1.3, .put_iv = 27, .put_oi = 980 },
+            .{ .strike = 95, .call_bid = 7.2, .call_ask = 7.5, .call_iv = 24, .call_oi = 1120, .put_bid = 2.0, .put_ask = 2.2, .put_iv = 25, .put_oi = 1340 },
+            .{ .strike = 100, .call_bid = 3.8, .call_ask = 4.1, .call_iv = 22, .call_oi = 2190, .put_bid = 3.7, .put_ask = 4.0, .put_iv = 22, .put_oi = 2050 },
+            .{ .strike = 105, .call_bid = 1.7, .call_ask = 1.9, .call_iv = 23, .call_oi = 1540, .put_bid = 6.6, .put_ask = 6.9, .put_iv = 24, .put_oi = 890 },
+            .{ .strike = 110, .call_bid = 0.7, .call_ask = 0.9, .call_iv = 25, .call_oi = 930, .put_bid = 10.5, .put_ask = 10.9, .put_iv = 26, .put_oi = 510 },
+        },
+    });
+}
+
+fn drawPortfolioWeights(s: *Stage) !void {
+    try s.widget(zui.charts.PortfolioWeights{
+        .title = "Pantry Basket Weights",
+        .drift_band_pct = 2.0,
+        .selected = 0,
+        .holdings = &.{
+            .{ .symbol = "WHEAT", .actual_pct = 33.8, .target_pct = 28.0 },
+            .{ .symbol = "COCOA", .actual_pct = 19.4, .target_pct = 24.0 },
+            .{ .symbol = "OLIVE", .actual_pct = 24.6, .target_pct = 24.0 },
+            .{ .symbol = "COFFEE", .actual_pct = 22.2, .target_pct = 24.0 },
         },
     });
 }

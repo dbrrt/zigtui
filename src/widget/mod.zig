@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const portfolio_weights = @import("portfolio_weights.zig");
+const option_chain = @import("option_chain.zig");
+const goal_funnel = @import("goal_funnel.zig");
+const ab_test_card = @import("ab_test_card.zig");
 const risk_heatmap = @import("risk_heatmap.zig");
 const correlation_grid = @import("correlation_grid.zig");
 const drawdown_chart = @import("drawdown_chart.zig");
@@ -1105,6 +1109,16 @@ pub const charts = struct {
     pub const DrawdownChart = drawdown_chart.DrawdownChart;
     pub const CorrelationGrid = correlation_grid.CorrelationGrid;
     pub const RiskHeatmap = risk_heatmap.RiskHeatmap;
+    pub const AbTestCard = ab_test_card.AbTestCard;
+    pub const AbVariant = ab_test_card.AbVariant;
+    pub const AbVerdict = ab_test_card.AbVerdict;
+    pub const GoalFunnel = goal_funnel.GoalFunnel;
+    pub const GoalFunnelStep = goal_funnel.GoalFunnelStep;
+    pub const OptionChain = option_chain.OptionChain;
+    pub const OptionStrikeRow = option_chain.OptionStrikeRow;
+    pub const PortfolioWeights = portfolio_weights.PortfolioWeights;
+    pub const WeightHolding = portfolio_weights.WeightHolding;
+    pub const RebalanceAction = portfolio_weights.RebalanceAction;
 };
 
 pub const sys = struct {
@@ -1525,4 +1539,8 @@ test {
     _ = drawdown_chart;
     _ = correlation_grid;
     _ = risk_heatmap;
+    _ = ab_test_card;
+    _ = goal_funnel;
+    _ = option_chain;
+    _ = portfolio_weights;
 }
