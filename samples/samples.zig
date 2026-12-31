@@ -598,6 +598,10 @@ pub const all: []const Sample = &.{
     .{ .name = "FlakyTestTable", .size = .{ .width = 56, .height = 5 }, .draw = drawFlakyTestTable },
     .{ .name = "SnapshotReview", .size = .{ .width = 56, .height = 6 }, .draw = drawSnapshotReview },
     .{ .name = "MutationScoreCard", .size = .{ .width = 56, .height = 5 }, .draw = drawMutationScoreCard },
+    .{ .name = "CoverageDiffView", .size = .{ .width = 56, .height = 5 }, .draw = drawCoverageDiffView },
+    .{ .name = "TestShardMatrix", .size = .{ .width = 56, .height = 5 }, .draw = drawTestShardMatrix },
+    .{ .name = "FixtureInspector", .size = .{ .width = 56, .height = 5 }, .draw = drawFixtureInspector },
+    .{ .name = "ReproCommandCard", .size = .{ .width = 56, .height = 5 }, .draw = drawReproCommandCard },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -7930,6 +7934,57 @@ fn drawMutationScoreCard(s: *Stage) !void {
             .{ .location = "sauce.zig:58", .operator = "arith", .diff_preview = "ppm + dx -> -", .outcome = .killed },
             .{ .location = "sauce.zig:71", .operator = "negate", .diff_preview = "== .boil -> !=", .outcome = .killed },
             .{ .location = "sauce.zig:94", .operator = "step", .diff_preview = "tick += 1 -> 0", .outcome = .timed_out },
+        },
+    });
+}
+
+fn drawCoverageDiffView(s: *Stage) !void {
+    try s.widget(zui.dev.CoverageDiffView{
+        .file_path = "src/sauce_pid.zig",
+        .target_pct = 80,
+        .lines = &.{
+            .{ .line_no = 41, .code = "pub fn stepBrix(x: u16) u16 {", .status = .context },
+            .{ .line_no = 42, .code = "  if (x > 92) return 92;", .hits = 0, .status = .uncovered_added },
+            .{ .line_no = 43, .code = "  // simmer reduction guard", .status = .non_exec_added },
+            .{ .line_no = 44, .code = "  return x + 1;", .hits = 18, .status = .covered_added },
+        },
+    });
+}
+
+fn drawTestShardMatrix(s: *Stage) !void {
+    try s.widget(zui.dev.TestShardMatrix{
+        .title = "Shards: bistro-ci",
+        .skew_warn_pct = 20,
+        .shards = &.{
+            .{ .shard_id = "shard-1", .wall_ms = 1120, .test_count = 134 },
+            .{ .shard_id = "shard-2", .wall_ms = 1790, .test_count = 148 },
+            .{ .shard_id = "shard-3", .wall_ms = 1180, .test_count = 131 },
+            .{ .shard_id = "shard-4", .wall_ms = 990, .test_count = 119, .failed_count = 1 },
+        },
+    });
+}
+
+fn drawFixtureInspector(s: *Stage) !void {
+    try s.widget(zui.dev.FixtureInspector{
+        .suite_title = "Fixtures: kitchen_e2e",
+        .fixtures = &.{
+            .{ .name = "pg_pantry", .depth = 0, .duration_ms = 118, .temp_path = "/tmp/pantry1", .state = .ready },
+            .{ .name = "seed_recipes", .depth = 1, .duration_ms = 36, .temp_path = "/tmp/menu2", .state = .ready },
+            .{ .name = "oven_mock", .depth = 1, .duration_ms = 49, .temp_path = "/tmp/oven3", .state = .setup_running },
+            .{ .name = "pos_spool", .depth = 2, .duration_ms = 82, .temp_path = "/tmp/spool4", .state = .teardown_failed },
+        },
+    });
+}
+
+fn drawReproCommandCard(s: *Stage) !void {
+    try s.widget(zui.dev.ReproCommandCard{
+        .failure_title = "Repro: prop_brine_ratio",
+        .seed = 0xcafe9e37,
+        .target_filter = "sauce.test.prop_brine_ratio",
+        .cli_command = "zig build test -- --seed=0xcafe9e37",
+        .env_vars = &.{
+            .{ .key = "BISTRO_OVEN", .value = "strict" },
+            .{ .key = "TZ", .value = "UTC" },
         },
     });
 }

@@ -292,6 +292,10 @@ pub const categories = [_]Category{
         "FlakyTestTable",
         "SnapshotReview",
         "MutationScoreCard",
+        "CoverageDiffView",
+        "TestShardMatrix",
+        "FixtureInspector",
+        "ReproCommandCard",
     } },
     .{ .name = "Operations", .widgets = &.{
         "UptimeBar",

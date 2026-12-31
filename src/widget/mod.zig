@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const repro_command_card = @import("repro_command_card.zig");
+const fixture_inspector = @import("fixture_inspector.zig");
+const test_shard_matrix = @import("test_shard_matrix.zig");
+const coverage_diff_view = @import("coverage_diff_view.zig");
 const mutation_score_card = @import("mutation_score_card.zig");
 const snapshot_review = @import("snapshot_review.zig");
 const flaky_test_table = @import("flaky_test_table.zig");
@@ -1445,6 +1449,16 @@ pub const dev = struct {
     pub const MutationScoreCard = mutation_score_card.MutationScoreCard;
     pub const MutantOutcome = mutation_score_card.MutantOutcome;
     pub const MutantEntry = mutation_score_card.MutantEntry;
+    pub const CoverageDiffView = coverage_diff_view.CoverageDiffView;
+    pub const PatchLineCoverage = coverage_diff_view.PatchLineCoverage;
+    pub const CoveragePatchLine = coverage_diff_view.CoveragePatchLine;
+    pub const TestShardMatrix = test_shard_matrix.TestShardMatrix;
+    pub const TestShardRow = test_shard_matrix.TestShardRow;
+    pub const FixtureInspector = fixture_inspector.FixtureInspector;
+    pub const FixtureLifecycle = fixture_inspector.FixtureLifecycle;
+    pub const FixtureNodeRow = fixture_inspector.FixtureNodeRow;
+    pub const ReproCommandCard = repro_command_card.ReproCommandCard;
+    pub const ReproEnvPair = repro_command_card.ReproEnvPair;
 };
 
 pub const ops = struct {
@@ -2349,4 +2363,8 @@ test {
     _ = flaky_test_table;
     _ = snapshot_review;
     _ = mutation_score_card;
+    _ = coverage_diff_view;
+    _ = test_shard_matrix;
+    _ = fixture_inspector;
+    _ = repro_command_card;
 }
