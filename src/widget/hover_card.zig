@@ -57,11 +57,14 @@ pub const HoverCard = struct {
         }
         const n = self.doc_lines.len;
         if (key.is(.up) or key.matches('k', .{})) {
-            self.scroll -|= 1;
+            self.scroll = if (n > 0) @min(self.scroll, n - 1) -| 1 else 0;
             return true;
         }
         if (key.is(.down) or key.matches('j', .{})) {
-            if (n > 0) self.scroll = @min(self.scroll + 1, n - 1);
+            if (n > 0) {
+                const cur: usize = @min(self.scroll, n - 1);
+                self.scroll = @min(cur + 1, n - 1);
+            }
             return true;
         }
         return false;
@@ -71,11 +74,14 @@ pub const HoverCard = struct {
         if (area.isEmpty() or !area.contains(event.position())) return false;
         const n = self.doc_lines.len;
         if (event.action == .scroll_up) {
-            self.scroll -|= 1;
+            self.scroll = if (n > 0) @min(self.scroll, n - 1) -| 1 else 0;
             return true;
         }
         if (event.action == .scroll_down) {
-            if (n > 0) self.scroll = @min(self.scroll + 1, n - 1);
+            if (n > 0) {
+                const cur: usize = @min(self.scroll, n - 1);
+                self.scroll = @min(cur + 1, n - 1);
+            }
             return true;
         }
         if (event.isLeft(.press)) {
