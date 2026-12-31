@@ -177,6 +177,10 @@ pub const categories = [_]Category{
         "PeekView",
         "OutputPanel",
         "ExtensionList",
+        "FeatureFlagMatrix",
+        "ToolchainPicker",
+        "CrossTargetGrid",
+        "FfiBindingsView",
     } },
     .{ .name = "Git and review", .widgets = &.{
         "StagingView",

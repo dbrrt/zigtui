@@ -526,6 +526,10 @@ pub const all: []const Sample = &.{
     .{ .name = "OutputPanel", .size = .{ .width = 58, .height = 6 }, .draw = drawOutputPanel },
     .{ .name = "DebugToolbar", .size = .{ .width = 56, .height = 1 }, .draw = drawDebugToolbar },
     .{ .name = "ExtensionList", .size = .{ .width = 58, .height = 6 }, .draw = drawExtensionList },
+    .{ .name = "FeatureFlagMatrix", .size = .{ .width = 56, .height = 5 }, .draw = drawFeatureFlagMatrix },
+    .{ .name = "ToolchainPicker", .size = .{ .width = 56, .height = 5 }, .draw = drawToolchainPicker },
+    .{ .name = "CrossTargetGrid", .size = .{ .width = 56, .height = 5 }, .draw = drawCrossTargetGrid },
+    .{ .name = "FfiBindingsView", .size = .{ .width = 56, .height = 5 }, .draw = drawFfiBindingsView },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -6923,6 +6927,55 @@ fn drawExtensionList(s: *Stage) !void {
             .{ .id = "eamodio.gitlens", .name = "GitLens", .publisher = "gitkraken", .version = "15.2", .downloads = "32M", .rating = 46, .state = .update_available },
             .{ .id = "rust-lang.rust-analyzer", .name = "rust-analyzer", .publisher = "rust-lang", .version = "0.4.1", .downloads = "5.8M", .rating = 48, .state = .available },
             .{ .id = "ms.spell", .name = "Code Spell", .publisher = "streetsidesoftware", .version = "3.0", .state = .disabled },
+        },
+    });
+}
+
+fn drawFeatureFlagMatrix(s: *Stage) !void {
+    try s.widget(zui.code.FeatureFlagMatrix{
+        .title = "Pantry Build Features",
+        .features = &.{
+            .{ .name = "simd-brix", .implies = "std-math", .profiles = .{ true, false, true, true } },
+            .{ .name = "tls-saffron", .implies = "crypto", .profiles = .{ true, false, true, false } },
+            .{ .name = "trace-roux", .implies = "ring-log", .profiles = .{ false, false, true, true } },
+            .{ .name = "ffi-oven", .implies = "libc", .profiles = .{ false, false, true, false } },
+        },
+    });
+}
+
+fn drawToolchainPicker(s: *Stage) !void {
+    try s.widget(zui.code.ToolchainPicker{
+        .title = "Installed Toolchains",
+        .toolchains = &.{
+            .{ .version = "zig-0.16.0", .channel = "release", .target = "aarch64-macos", .sha256 = "9f41c8a", .active = true },
+            .{ .version = "zig-0.17.0-dev", .channel = "nightly", .target = "x86_64-linux", .sha256 = "3b8e20d" },
+            .{ .version = "wasi-sdk-24", .channel = "release", .target = "wasm32-wasi", .sha256 = "7c10a4f" },
+            .{ .version = "clang-19.1", .channel = "release", .target = "native-gnu", .sha256 = "e25d91b" },
+        },
+    });
+}
+
+fn drawCrossTargetGrid(s: *Stage) !void {
+    try s.widget(zui.code.CrossTargetGrid{
+        .title = "Targets",
+        .targets = &.{
+            .{ .os_name = "linux", .cells = .{ .passed, .passed, .passed, .unsupported } },
+            .{ .os_name = "macos", .cells = .{ .passed, .passed, .unsupported, .unsupported } },
+            .{ .os_name = "windows", .cells = .{ .passed, .failed, .unsupported, .unsupported } },
+            .{ .os_name = "wasi", .cells = .{ .unsupported, .unsupported, .unsupported, .building } },
+        },
+    });
+}
+
+fn drawFfiBindingsView(s: *Stage) !void {
+    try s.widget(zui.code.FfiBindingsView{
+        .title = "FFI Bindings",
+        .header_name = "espresso.h",
+        .bindings = &.{
+            .{ .c_decl = "boiler_t", .host_sig = "extern struct Boiler", .abi = "C", .size_bytes = 24, .status = .verified },
+            .{ .c_decl = "pump_bar", .host_sig = "fn(f32) c_int", .abi = "sysv", .status = .mismatch },
+            .{ .c_decl = "shot_cfg", .host_sig = "extern struct ShotCfg", .abi = "C", .size_bytes = 16, .status = .verified },
+            .{ .c_decl = "steam_cb", .host_sig = "?*const fn() void", .abi = "C", .size_bytes = 8, .status = .unchecked },
         },
     });
 }

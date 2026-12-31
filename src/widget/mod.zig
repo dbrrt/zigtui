@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const ffi_bindings_view = @import("ffi_bindings_view.zig");
+const cross_target_grid = @import("cross_target_grid.zig");
+const toolchain_picker = @import("toolchain_picker.zig");
+const feature_flag_matrix = @import("feature_flag_matrix.zig");
 const activity_bar = @import("activity_bar.zig");
 const file_explorer = @import("file_explorer.zig");
 const editor_tabs = @import("editor_tabs.zig");
@@ -1087,6 +1091,17 @@ pub const code = struct {
     pub const ExtensionFilter = extension_list.ExtensionFilter;
     pub const ExtensionAction = extension_list.ExtensionAction;
     pub const ExtensionRequest = extension_list.ExtensionRequest;
+    pub const FeatureFlagMatrix = feature_flag_matrix.FeatureFlagMatrix;
+    pub const PackageFeatureRow = feature_flag_matrix.PackageFeatureRow;
+    pub const ToolchainPicker = toolchain_picker.ToolchainPicker;
+    pub const ToolchainEntry = toolchain_picker.ToolchainEntry;
+    pub const CrossTargetGrid = cross_target_grid.CrossTargetGrid;
+    pub const TargetOsRow = cross_target_grid.TargetOsRow;
+    pub const TargetBuildState = cross_target_grid.TargetBuildState;
+    pub const CrossTargetCell = cross_target_grid.CrossTargetCell;
+    pub const FfiBindingsView = ffi_bindings_view.FfiBindingsView;
+    pub const FfiSymbolBinding = ffi_bindings_view.FfiSymbolBinding;
+    pub const FfiAbiStatus = ffi_bindings_view.FfiAbiStatus;
 };
 
 pub const git = struct {
@@ -2014,4 +2029,8 @@ test {
     _ = output_panel;
     _ = debug_toolbar;
     _ = extension_list;
+    _ = feature_flag_matrix;
+    _ = toolchain_picker;
+    _ = cross_target_grid;
+    _ = ffi_bindings_view;
 }
