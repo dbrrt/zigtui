@@ -412,6 +412,10 @@ pub const categories = [_]Category{
         "JoinBuilder",
         "ImportWizardCard",
         "ExportFormatBar",
+        "DataDictionary",
+        "MaskingRulesList",
+        "SavedQueriesTree",
+        "TransactionBar",
     } },
     .{ .name = "Network", .widgets = &.{
         "RequestList",

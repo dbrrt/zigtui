@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const transaction_bar = @import("transaction_bar.zig");
+const saved_queries_tree = @import("saved_queries_tree.zig");
+const masking_rules_list = @import("masking_rules_list.zig");
+const data_dictionary = @import("data_dictionary.zig");
 const export_format_bar = @import("export_format_bar.zig");
 const import_wizard_card = @import("import_wizard_card.zig");
 const join_builder = @import("join_builder.zig");
@@ -1826,6 +1830,19 @@ pub const db = struct {
     pub const ExportFormatBar = export_format_bar.ExportFormatBar;
     pub const ResultExportFormat = export_format_bar.ResultExportFormat;
     pub const ExportPresetOption = export_format_bar.ExportPresetOption;
+    pub const DataDictionary = data_dictionary.DataDictionary;
+    pub const PiiSensitivityLevel = data_dictionary.PiiSensitivityLevel;
+    pub const CatalogEntryRow = data_dictionary.CatalogEntryRow;
+    pub const MaskingRulesList = masking_rules_list.MaskingRulesList;
+    pub const MaskingStrategyKind = masking_rules_list.MaskingStrategyKind;
+    pub const MaskingPolicyRow = masking_rules_list.MaskingPolicyRow;
+    pub const SavedQueriesTree = saved_queries_tree.SavedQueriesTree;
+    pub const QuerySnippetScope = saved_queries_tree.QuerySnippetScope;
+    pub const SavedQueryRow = saved_queries_tree.SavedQueryRow;
+    pub const TransactionBar = transaction_bar.TransactionBar;
+    pub const SqlIsolationLevel = transaction_bar.SqlIsolationLevel;
+    pub const SqlSessionTxState = transaction_bar.SqlSessionTxState;
+    pub const TxControlAction = transaction_bar.TxControlAction;
 };
 
 pub const net = struct {
@@ -2723,4 +2740,8 @@ test {
     _ = join_builder;
     _ = import_wizard_card;
     _ = export_format_bar;
+    _ = data_dictionary;
+    _ = masking_rules_list;
+    _ = saved_queries_tree;
+    _ = transaction_bar;
 }

@@ -678,6 +678,10 @@ pub const all: []const Sample = &.{
     .{ .name = "JoinBuilder", .size = .{ .width = 56, .height = 5 }, .draw = drawJoinBuilder },
     .{ .name = "ImportWizardCard", .size = .{ .width = 56, .height = 5 }, .draw = drawImportWizardCard },
     .{ .name = "ExportFormatBar", .size = .{ .width = 56, .height = 5 }, .draw = drawExportFormatBar },
+    .{ .name = "DataDictionary", .size = .{ .width = 56, .height = 5 }, .draw = drawDataDictionary },
+    .{ .name = "MaskingRulesList", .size = .{ .width = 56, .height = 5 }, .draw = drawMaskingRulesList },
+    .{ .name = "SavedQueriesTree", .size = .{ .width = 56, .height = 5 }, .draw = drawSavedQueriesTree },
+    .{ .name = "TransactionBar", .size = .{ .width = 56, .height = 3 }, .draw = drawTransactionBar },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -8982,5 +8986,50 @@ fn drawExportFormatBar(s: *Stage) !void {
             .{ .preset_label = "Audit JSONL", .format = .jsonl, .delimiter = "\\n", .null_token = "null", .row_limit = 50_000 },
             .{ .preset_label = "Fixture SQL", .format = .sql_insert, .delimiter = ",", .null_token = "NULL", .row_limit = 500 },
         },
+    });
+}
+
+fn drawDataDictionary(s: *Stage) !void {
+    try s.widget(zui.db.DataDictionary{
+        .catalog_name = "Data Dictionary: bistro_dw",
+        .entries = &.{
+            .{ .fq_column = "guests.phone_e164", .pii_level = .restricted_pii, .steward_owner = "@privacy", .glossary_note = "SMS booking" },
+            .{ .fq_column = "recipes.cost_eur", .pii_level = .confidential, .steward_owner = "@finance", .glossary_note = "COGS unit" },
+            .{ .fq_column = "menus.course_slug", .pii_level = .public_data, .steward_owner = "@culinary", .glossary_note = "Web slug" },
+        },
+    });
+}
+
+fn drawMaskingRulesList(s: *Stage) !void {
+    try s.widget(zui.db.MaskingRulesList{
+        .title = "Masking & RLS Policies",
+        .policies = &.{
+            .{ .target_column = "guests.card_last4", .strategy = .partial_mask, .exempt_role = "billing_bot", .masked_preview = "****-4821", .enforced = true },
+            .{ .target_column = "guests.email_addr", .strategy = .salted_hash, .exempt_role = "crm_sync", .masked_preview = "9a4f..e1c", .enforced = true },
+            .{ .target_column = "orders.bistro_id", .strategy = .rls_predicate, .exempt_role = "hq_analyst", .masked_preview = "tenant=cur", .enforced = false },
+        },
+    });
+}
+
+fn drawSavedQueriesTree(s: *Stage) !void {
+    try s.widget(zui.db.SavedQueriesTree{
+        .workspace_name = "Saved SQL Snippets",
+        .queries = &.{
+            .{ .folder_tag = "finance", .query_title = "food_cost_margin", .scope = .shared_team, .bind_var_count = 2, .last_run_ms = 145 },
+            .{ .folder_tag = "cellar", .query_title = "vintage_par_alert", .scope = .shared_team, .bind_var_count = 1, .last_run_ms = 82 },
+            .{ .folder_tag = "chef", .query_title = "spoilage_outliers", .scope = .personal, .bind_var_count = 3, .last_run_ms = 1_640 },
+        },
+    });
+}
+
+fn drawTransactionBar(s: *Stage) !void {
+    try s.widget(zui.db.TransactionBar{
+        .session_label = "pg://bistro-prod/orders",
+        .xid_label = "xid:984120",
+        .tx_state = .in_transaction,
+        .isolation = .repeatable_read,
+        .dirty_rows = 14,
+        .open_seconds = 9,
+        .selected = 1,
     });
 }
