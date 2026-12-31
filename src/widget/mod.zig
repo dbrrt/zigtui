@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const ipc_resources = @import("ipc_resources.zig");
+const lvm_volume_map = @import("lvm_volume_map.zig");
+const raid_status_card = @import("raid_status_card.zig");
+const zfs_pool_tree = @import("zfs_pool_tree.zig");
 const slab_top_table = @import("slab_top_table.zig");
 const psi_pressure_meters = @import("psi_pressure_meters.zig");
 const ebpf_programs = @import("ebpf_programs.zig");
@@ -2232,6 +2236,18 @@ pub const sys = struct {
     pub const PsiResourceRow = psi_pressure_meters.PsiResourceRow;
     pub const SlabTopTable = slab_top_table.SlabTopTable;
     pub const SlabCacheRow = slab_top_table.SlabCacheRow;
+    pub const ZfsPoolTree = zfs_pool_tree.ZfsPoolTree;
+    pub const ZfsVdevHealth = zfs_pool_tree.ZfsVdevHealth;
+    pub const ZfsVdevNodeRow = zfs_pool_tree.ZfsVdevNodeRow;
+    pub const RaidStatusCard = raid_status_card.RaidStatusCard;
+    pub const RaidSyncState = raid_status_card.RaidSyncState;
+    pub const RaidArrayRow = raid_status_card.RaidArrayRow;
+    pub const LvmVolumeMap = lvm_volume_map.LvmVolumeMap;
+    pub const LvmTierKind = lvm_volume_map.LvmTierKind;
+    pub const LvmEntityRow = lvm_volume_map.LvmEntityRow;
+    pub const IpcResources = ipc_resources.IpcResources;
+    pub const IpcKind = ipc_resources.IpcKind;
+    pub const IpcResourceRow = ipc_resources.IpcResourceRow;
 };
 
 test {
@@ -2912,4 +2928,8 @@ test {
     _ = ebpf_programs;
     _ = psi_pressure_meters;
     _ = slab_top_table;
+    _ = zfs_pool_tree;
+    _ = raid_status_card;
+    _ = lvm_volume_map;
+    _ = ipc_resources;
 }

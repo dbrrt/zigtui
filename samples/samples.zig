@@ -718,6 +718,10 @@ pub const all: []const Sample = &.{
     .{ .name = "EbpfPrograms", .size = .{ .width = 56, .height = 5 }, .draw = drawEbpfPrograms },
     .{ .name = "PsiPressureMeters", .size = .{ .width = 56, .height = 5 }, .draw = drawPsiPressureMeters },
     .{ .name = "SlabTopTable", .size = .{ .width = 56, .height = 5 }, .draw = drawSlabTopTable },
+    .{ .name = "ZfsPoolTree", .size = .{ .width = 56, .height = 5 }, .draw = drawZfsPoolTree },
+    .{ .name = "RaidStatusCard", .size = .{ .width = 56, .height = 5 }, .draw = drawRaidStatusCard },
+    .{ .name = "LvmVolumeMap", .size = .{ .width = 56, .height = 5 }, .draw = drawLvmVolumeMap },
+    .{ .name = "IpcResources", .size = .{ .width = 56, .height = 5 }, .draw = drawIpcResources },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -9468,6 +9472,50 @@ fn drawSlabTopTable(s: *Stage) !void {
             .{ .cache_name = "dentry", .active_objs = 214000, .obj_size_bytes = 192, .cache_kib = 40125, .use_pct = 96, .reclaimable = true },
             .{ .cache_name = "ext4_inode_cache", .active_objs = 48200, .obj_size_bytes = 1096, .cache_kib = 51600, .use_pct = 94, .reclaimable = true },
             .{ .cache_name = "kmalloc-2k", .active_objs = 6200, .obj_size_bytes = 2048, .cache_kib = 18400, .use_pct = 68, .reclaimable = false },
+        },
+    });
+}
+
+fn drawZfsPoolTree(s: *Stage) !void {
+    try s.widget(zui.sys.ZfsPoolTree{
+        .pool_title = "zpool: cellar_tank (scrub 84%)",
+        .vdevs = &.{
+            .{ .depth = 0, .vdev_name = "raidz2-0", .alloc_note = "3.8T/8T", .health = .degraded_resilver },
+            .{ .depth = 1, .vdev_name = "nvme0n1", .alloc_note = "OK", .health = .online },
+            .{ .depth = 1, .vdev_name = "nvme2n1", .cksum_errs = 4, .alloc_note = "resilv", .health = .degraded_resilver },
+        },
+    });
+}
+
+fn drawRaidStatusCard(s: *Stage) !void {
+    try s.widget(zui.sys.RaidStatusCard{
+        .title = "mdadm Arrays (/proc/mdstat)",
+        .arrays = &.{
+            .{ .array_name = "md0", .raid_level = "raid1", .slot_bitmap = "[UU]", .chunk_label = "64K", .sync_pct = 100, .state = .clean_optimal },
+            .{ .array_name = "md1", .raid_level = "raid10", .slot_bitmap = "[UU_U]", .chunk_label = "512K", .sync_pct = 68, .state = .rebuilding_sync },
+            .{ .array_name = "md2", .raid_level = "raid5", .slot_bitmap = "[UUU]", .chunk_label = "256K", .sync_pct = 100, .state = .clean_optimal },
+        },
+    });
+}
+
+fn drawLvmVolumeMap(s: *Stage) !void {
+    try s.widget(zui.sys.LvmVolumeMap{
+        .vg_title = "LVM2 Topology: vg_bistro",
+        .entities = &.{
+            .{ .tier = .vg_group, .entity_name = "vg_bistro", .size_label = "2.0T", .extents_note = "512k", .used_pct = 64 },
+            .{ .tier = .thin_pool, .entity_name = "tp_pgdata", .size_label = "1.2T", .extents_note = "307k", .used_pct = 88 },
+            .{ .tier = .lv_volume, .entity_name = "lv_backups", .size_label = "400G", .extents_note = "102k", .used_pct = 41 },
+        },
+    });
+}
+
+fn drawIpcResources(s: *Stage) !void {
+    try s.widget(zui.sys.IpcResources{
+        .title = "IPC & Unix Sockets (ipcs)",
+        .items = &.{
+            .{ .kind = .shm_segment, .key_or_path = "pg_shared_buf", .owner_pid = 1842, .perms_octal = "0600", .size_kib = 262144 },
+            .{ .kind = .unix_socket, .key_or_path = "/run/kds.sock", .owner_pid = 2410, .perms_octal = "0660", .size_kib = 64 },
+            .{ .kind = .msg_queue, .key_or_path = "0x4200beef", .owner_pid = 0, .perms_octal = "0640", .size_kib = 16, .orphaned = true },
         },
     });
 }

@@ -493,6 +493,10 @@ pub const categories = [_]Category{
         "EbpfPrograms",
         "PsiPressureMeters",
         "SlabTopTable",
+        "ZfsPoolTree",
+        "RaidStatusCard",
+        "LvmVolumeMap",
+        "IpcResources",
     } },
 };
 

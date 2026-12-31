@@ -344,3 +344,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`DnssecChain`](reference/dnssec_chain.md) | [`PortKnockStatus`](reference/port_knock_status.md) | [`IrqMatrix`](reference/irq_matrix.md) | [`KernelModules`](reference/kernel_modules.md) |
 | ![SysctlEditor](screenshots/sysctl_editor.png) | ![EbpfPrograms](screenshots/ebpf_programs.png) | ![PsiPressureMeters](screenshots/psi_pressure_meters.png) | ![SlabTopTable](screenshots/slab_top_table.png) |
 | [`SysctlEditor`](reference/sysctl_editor.md) | [`EbpfPrograms`](reference/ebpf_programs.md) | [`PsiPressureMeters`](reference/psi_pressure_meters.md) | [`SlabTopTable`](reference/slab_top_table.md) |
+| ![ZfsPoolTree](screenshots/zfs_pool_tree.png) | ![RaidStatusCard](screenshots/raid_status_card.png) | ![LvmVolumeMap](screenshots/lvm_volume_map.png) | ![IpcResources](screenshots/ipc_resources.png) |
+| [`ZfsPoolTree`](reference/zfs_pool_tree.md) | [`RaidStatusCard`](reference/raid_status_card.md) | [`LvmVolumeMap`](reference/lvm_volume_map.md) | [`IpcResources`](reference/ipc_resources.md) |
