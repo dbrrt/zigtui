@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const notebook_outline = @import("notebook_outline.zig");
+const notebook_cell = @import("notebook_cell.zig");
+const doctest_runner = @import("doctest_runner.zig");
+const doc_coverage_table = @import("doc_coverage_table.zig");
 const format_diff_card = @import("format_diff_card.zig");
 const lint_rule_browser = @import("lint_rule_browser.zig");
 const code_metrics_card = @import("code_metrics_card.zig");
@@ -1005,6 +1009,16 @@ pub const code = struct {
     pub const FormatDiffCard = format_diff_card.FormatDiffCard;
     pub const FormatPairLine = format_diff_card.FormatPairLine;
     pub const FormatWrapMode = format_diff_card.FormatWrapMode;
+    pub const DocCoverageTable = doc_coverage_table.DocCoverageTable;
+    pub const ModuleDocCoverage = doc_coverage_table.ModuleDocCoverage;
+    pub const DoctestRunner = doctest_runner.DoctestRunner;
+    pub const DoctestCase = doctest_runner.DoctestCase;
+    pub const DoctestStatus = doctest_runner.DoctestStatus;
+    pub const NotebookCell = notebook_cell.NotebookCell;
+    pub const CellRunState = notebook_cell.CellRunState;
+    pub const NotebookOutline = notebook_outline.NotebookOutline;
+    pub const OutlineCellEntry = notebook_outline.OutlineCellEntry;
+    pub const KernelState = notebook_outline.KernelState;
 };
 
 pub const git = struct {
@@ -1909,4 +1923,8 @@ test {
     _ = code_metrics_card;
     _ = lint_rule_browser;
     _ = format_diff_card;
+    _ = doc_coverage_table;
+    _ = doctest_runner;
+    _ = notebook_cell;
+    _ = notebook_outline;
 }

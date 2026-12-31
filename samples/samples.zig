@@ -506,6 +506,10 @@ pub const all: []const Sample = &.{
     .{ .name = "CodeMetricsCard", .size = .{ .width = 56, .height = 5 }, .draw = drawCodeMetricsCard },
     .{ .name = "LintRuleBrowser", .size = .{ .width = 56, .height = 6 }, .draw = drawLintRuleBrowser },
     .{ .name = "FormatDiffCard", .size = .{ .width = 56, .height = 6 }, .draw = drawFormatDiffCard },
+    .{ .name = "DocCoverageTable", .size = .{ .width = 56, .height = 5 }, .draw = drawDocCoverageTable },
+    .{ .name = "DoctestRunner", .size = .{ .width = 56, .height = 6 }, .draw = drawDoctestRunner },
+    .{ .name = "NotebookCell", .size = .{ .width = 56, .height = 6 }, .draw = drawNotebookCell },
+    .{ .name = "NotebookOutline", .size = .{ .width = 56, .height = 5 }, .draw = drawNotebookOutline },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -6619,6 +6623,61 @@ fn drawFormatDiffCard(s: *Stage) !void {
             .{ .before = "const r={.salt=2,.butter=18};", .after = "const r = .{ .salt = 2, .butter = 18 };", .changed = true },
             .{ .before = "if(t>62){return error.Split;}", .after = "if (t > 62) return error.Split;", .changed = true },
             .{ .before = "return whisk(r);", .after = "return whisk(r);", .changed = false },
+        },
+    });
+}
+
+fn drawDocCoverageTable(s: *Stage) !void {
+    try s.widget(zui.code.DocCoverageTable{
+        .title = "Doc Coverage",
+        .selected = 1,
+        .modules = &.{
+            .{ .module = "sauce", .documented = 19, .missing = 1, .broken_examples = 0 },
+            .{ .module = "stock", .documented = 13, .missing = 7, .broken_examples = 2 },
+            .{ .module = "pastry", .documented = 16, .missing = 0, .broken_examples = 0 },
+            .{ .module = "garnish", .documented = 9, .missing = 3, .broken_examples = 0 },
+        },
+    });
+}
+
+fn drawDoctestRunner(s: *Stage) !void {
+    try s.widget(zui.code.DoctestRunner{
+        .title = "Doctest Runner",
+        .selected = 1,
+        .cases = &.{
+            .{ .symbol = "sauce.whiskEmulsion", .block_index = 1, .status = .passed, .duration_ms = 14, .expected_out = "61.5C", .actual_out = "61.5C" },
+            .{ .symbol = "stock.reduceRatio", .block_index = 2, .status = .failed, .duration_ms = 22, .expected_out = "0.50", .actual_out = "0.48" },
+            .{ .symbol = "pastry.foldLayers", .block_index = 1, .status = .passed, .duration_ms = 9, .expected_out = "27 layers", .actual_out = "27 layers" },
+        },
+    });
+}
+
+fn drawNotebookCell(s: *Stage) !void {
+    try s.widget(zui.code.NotebookCell{
+        .exec_count = 7,
+        .language = "zig",
+        .state = .done,
+        .elapsed_ms = 19,
+        .source_lines = &.{
+            "const stock = reduce(1200, 0.45);",
+            "stock.brix()",
+        },
+        .output_lines = &.{
+            "14.8 Brix (demi-glace glaze)",
+        },
+    });
+}
+
+fn drawNotebookOutline(s: *Stage) !void {
+    try s.widget(zui.code.NotebookOutline{
+        .title = "Notebook Outline",
+        .kernel = .idle,
+        .selected = 1,
+        .cells = &.{
+            .{ .heading = "# Sauce Reduction Study", .is_markdown = true },
+            .{ .heading = "loadBrixSamples()", .exec_order = 1 },
+            .{ .heading = "fitReductionCurve()", .exec_order = 2, .dirty = true },
+            .{ .heading = "plotViscosity()", .exec_order = 3 },
         },
     });
 }

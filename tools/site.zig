@@ -158,6 +158,10 @@ pub const categories = [_]Category{
         "CodeMetricsCard",
         "LintRuleBrowser",
         "FormatDiffCard",
+        "DocCoverageTable",
+        "DoctestRunner",
+        "NotebookCell",
+        "NotebookOutline",
     } },
     .{ .name = "Git and review", .widgets = &.{
         "StagingView",

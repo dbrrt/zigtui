@@ -238,3 +238,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`DeadCodeList`](reference/dead_code_list.md) | [`ImportOrganizer`](reference/import_organizer.md) | [`ApiDiffView`](reference/api_diff_view.md) | [`TraitMatrix`](reference/trait_matrix.md) |
 | ![CouplingMatrix](screenshots/coupling_matrix.png) | ![CodeMetricsCard](screenshots/code_metrics_card.png) | ![LintRuleBrowser](screenshots/lint_rule_browser.png) | ![FormatDiffCard](screenshots/format_diff_card.png) |
 | [`CouplingMatrix`](reference/coupling_matrix.md) | [`CodeMetricsCard`](reference/code_metrics_card.md) | [`LintRuleBrowser`](reference/lint_rule_browser.md) | [`FormatDiffCard`](reference/format_diff_card.md) |
+| ![DocCoverageTable](screenshots/doc_coverage_table.png) | ![DoctestRunner](screenshots/doctest_runner.png) | ![NotebookCell](screenshots/notebook_cell.png) | ![NotebookOutline](screenshots/notebook_outline.png) |
+| [`DocCoverageTable`](reference/doc_coverage_table.md) | [`DoctestRunner`](reference/doctest_runner.md) | [`NotebookCell`](reference/notebook_cell.md) | [`NotebookOutline`](reference/notebook_outline.md) |
