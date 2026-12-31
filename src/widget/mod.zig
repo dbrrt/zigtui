@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const query_rewrite_card = @import("query_rewrite_card.zig");
+const citation_graph = @import("citation_graph.zig");
+const knowledge_triples = @import("knowledge_triples.zig");
+const vector_collection_list = @import("vector_collection_list.zig");
 const rerank_comparison = @import("rerank_comparison.zig");
 const hybrid_ranker = @import("hybrid_ranker.zig");
 const chunk_splitter = @import("chunk_splitter.zig");
@@ -787,6 +791,15 @@ pub const ai = struct {
     pub const HybridCandidate = hybrid_ranker.HybridCandidate;
     pub const RerankComparison = rerank_comparison.RerankComparison;
     pub const RerankHit = rerank_comparison.RerankHit;
+    pub const VectorCollectionList = vector_collection_list.VectorCollectionList;
+    pub const VectorCollection = vector_collection_list.VectorCollection;
+    pub const DistanceMetric = vector_collection_list.DistanceMetric;
+    pub const KnowledgeTriples = knowledge_triples.KnowledgeTriples;
+    pub const KnowledgeTriple = knowledge_triples.KnowledgeTriple;
+    pub const CitationGraph = citation_graph.CitationGraph;
+    pub const ClaimLink = citation_graph.ClaimLink;
+    pub const QueryRewriteCard = query_rewrite_card.QueryRewriteCard;
+    pub const SubQueryItem = query_rewrite_card.SubQueryItem;
 };
 
 pub const code = struct {
@@ -1694,4 +1707,8 @@ test {
     _ = chunk_splitter;
     _ = hybrid_ranker;
     _ = rerank_comparison;
+    _ = vector_collection_list;
+    _ = knowledge_triples;
+    _ = citation_graph;
+    _ = query_rewrite_card;
 }

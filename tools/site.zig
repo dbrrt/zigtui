@@ -86,6 +86,10 @@ pub const categories = [_]Category{
         "ChunkSplitter",
         "HybridRanker",
         "RerankComparison",
+        "VectorCollectionList",
+        "KnowledgeTriples",
+        "CitationGraph",
+        "QueryRewriteCard",
     } },
     .{ .name = "Code editing", .widgets = &.{
         "CodeEditor",

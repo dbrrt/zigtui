@@ -458,6 +458,10 @@ pub const all: []const Sample = &.{
     .{ .name = "ChunkSplitter", .size = .{ .width = 52, .height = 6 }, .draw = drawChunkSplitter },
     .{ .name = "HybridRanker", .size = .{ .width = 54, .height = 6 }, .draw = drawHybridRanker },
     .{ .name = "RerankComparison", .size = .{ .width = 52, .height = 6 }, .draw = drawRerankComparison },
+    .{ .name = "VectorCollectionList", .size = .{ .width = 56, .height = 5 }, .draw = drawVectorCollectionList },
+    .{ .name = "KnowledgeTriples", .size = .{ .width = 56, .height = 5 }, .draw = drawKnowledgeTriples },
+    .{ .name = "CitationGraph", .size = .{ .width = 56, .height = 5 }, .draw = drawCitationGraph },
+    .{ .name = "QueryRewriteCard", .size = .{ .width = 54, .height = 6 }, .draw = drawQueryRewriteCard },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -5880,6 +5884,59 @@ fn drawRerankComparison(s: *Stage) !void {
             .{ .title = "Demi-Glace 2:1 Reduction", .initial_rank = 2, .reranked_rank = 2, .score = 0.89 },
             .{ .title = "Roasted Bone Glace", .initial_rank = 5, .reranked_rank = 3, .score = 0.81 },
             .{ .title = "Quick Chicken Bouillon", .initial_rank = 1, .reranked_rank = 4, .score = 0.46 },
+        },
+    });
+}
+
+fn drawVectorCollectionList(s: *Stage) !void {
+    try s.widget(zui.ai.VectorCollectionList{
+        .title = "Vector Collections",
+        .selected = 0,
+        .collections = &.{
+            .{ .name = "recipes_dense", .vectors = 42_000, .dimensions = 1024, .metric = .cosine, .quantization = "FP16", .ram_mb = 98 },
+            .{ .name = "wine_notes", .vectors = 18_500, .dimensions = 768, .metric = .dot, .quantization = "INT8", .ram_mb = 21 },
+            .{ .name = "pantry_skus", .vectors = 6_400, .dimensions = 384, .metric = .l2, .quantization = "PQ8", .ram_mb = 5 },
+            .{ .name = "menu_archive", .vectors = 12_100, .dimensions = 1024, .metric = .cosine, .quantization = "FP16", .ram_mb = 29 },
+        },
+    });
+}
+
+fn drawKnowledgeTriples(s: *Stage) !void {
+    try s.widget(zui.ai.KnowledgeTriples{
+        .title = "Culinary Graph Facts",
+        .selected = 0,
+        .triples = &.{
+            .{ .subject = "Hollandaise", .predicate = "emulsifies", .object = "Yolk + Butter", .confidence = 0.98, .source = "ch4:p12" },
+            .{ .subject = "Bearnaise", .predicate = "derives_from", .object = "Hollandaise", .confidence = 0.95, .source = "ch4:p19" },
+            .{ .subject = "Tarragon", .predicate = "flavors", .object = "Bearnaise", .confidence = 0.91, .source = "ch4:p20" },
+            .{ .subject = "Choron", .predicate = "adds", .object = "Tomato Concasse", .confidence = 0.72, .source = "ch4:p24" },
+        },
+    });
+}
+
+fn drawCitationGraph(s: *Stage) !void {
+    try s.widget(zui.ai.CitationGraph{
+        .title = "Citation Grounding",
+        .selected = 0,
+        .links = &.{
+            .{ .claim = "Duck confit cures 24h in salt", .source_id = "doc#4", .passage = "Cure legs 24-36h w/ thyme", .grounded = true },
+            .{ .claim = "Poach gently in fat at 90C", .source_id = "doc#7", .passage = "Submerge in fat 88-92C", .grounded = true },
+            .{ .claim = "Crisp skin in cast-iron pan", .source_id = "doc#9", .passage = "Sear skin-side 6m medium", .grounded = true },
+            .{ .claim = "Broil under 340C salamander", .grounded = false },
+        },
+    });
+}
+
+fn drawQueryRewriteCard(s: *Stage) !void {
+    try s.widget(zui.ai.QueryRewriteCard{
+        .title = "Query Expansion",
+        .original_query = "Why did my hollandaise split and how do I rescue it?",
+        .selected = 0,
+        .sub_queries = &.{
+            .{ .strategy = "decomp", .query = "hollandaise emulsion breaking temperature", .hits = 14 },
+            .{ .strategy = "hyde", .query = "whisk warm water or fresh yolk into split butter", .hits = 9 },
+            .{ .strategy = "synonym", .query = "broken butter sauce phase inversion fix", .hits = 6 },
+            .{ .strategy = "lexical", .query = "\"hollandaise rescue\" ratio", .hits = 0 },
         },
     });
 }

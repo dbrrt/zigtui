@@ -214,3 +214,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`WebhookToolCard`](reference/webhook_tool_card.md) | [`BrowserStepCard`](reference/browser_step_card.md) | [`CodeExecCard`](reference/code_exec_card.md) | [`HumanQueue`](reference/human_queue.md) |
 | ![IndexStatusCard](screenshots/index_status_card.png) | ![ChunkSplitter](screenshots/chunk_splitter.png) | ![HybridRanker](screenshots/hybrid_ranker.png) | ![RerankComparison](screenshots/rerank_comparison.png) |
 | [`IndexStatusCard`](reference/index_status_card.md) | [`ChunkSplitter`](reference/chunk_splitter.md) | [`HybridRanker`](reference/hybrid_ranker.md) | [`RerankComparison`](reference/rerank_comparison.md) |
+| ![VectorCollectionList](screenshots/vector_collection_list.png) | ![KnowledgeTriples](screenshots/knowledge_triples.png) | ![CitationGraph](screenshots/citation_graph.png) | ![QueryRewriteCard](screenshots/query_rewrite_card.png) |
+| [`VectorCollectionList`](reference/vector_collection_list.md) | [`KnowledgeTriples`](reference/knowledge_triples.md) | [`CitationGraph`](reference/citation_graph.md) | [`QueryRewriteCard`](reference/query_rewrite_card.md) |
