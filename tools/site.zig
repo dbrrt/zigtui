@@ -58,6 +58,10 @@ pub const categories = [_]Category{
         "HandoffCard",
         "FewShotList",
         "SandboxMonitor",
+        "PromptDiff",
+        "StructuredOutput",
+        "DatasetViewer",
+        "EmbeddingPlot",
     } },
     .{ .name = "Code editing", .widgets = &.{
         "CodeEditor",

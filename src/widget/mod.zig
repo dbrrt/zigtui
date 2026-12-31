@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const embedding_plot = @import("embedding_plot.zig");
+const dataset_viewer = @import("dataset_viewer.zig");
+const structured_output = @import("structured_output.zig");
+const prompt_diff = @import("prompt_diff.zig");
 const candle_scanner = @import("candle_scanner.zig");
 const fx_cross_matrix = @import("fx_cross_matrix.zig");
 const cashflow_ladder = @import("cashflow_ladder.zig");
@@ -696,6 +700,16 @@ pub const ai = struct {
     pub const SandboxMonitor = sandbox_monitor.SandboxMonitor;
     pub const SandboxCommand = sandbox_monitor.SandboxCommand;
     pub const SandboxState = sandbox_monitor.SandboxState;
+    pub const PromptDiff = prompt_diff.PromptDiff;
+    pub const PromptDiffLine = prompt_diff.PromptDiffLine;
+    pub const PromptDiffKind = prompt_diff.PromptDiffKind;
+    pub const StructuredOutput = structured_output.StructuredOutput;
+    pub const StructuredField = structured_output.StructuredField;
+    pub const OutputFieldState = structured_output.OutputFieldState;
+    pub const DatasetViewer = dataset_viewer.DatasetViewer;
+    pub const DatasetRow = dataset_viewer.DatasetRow;
+    pub const EmbeddingPlot = embedding_plot.EmbeddingPlot;
+    pub const EmbeddingPoint = embedding_plot.EmbeddingPoint;
 };
 
 pub const code = struct {
@@ -1575,4 +1589,8 @@ test {
     _ = cashflow_ladder;
     _ = fx_cross_matrix;
     _ = candle_scanner;
+    _ = prompt_diff;
+    _ = structured_output;
+    _ = dataset_viewer;
+    _ = embedding_plot;
 }

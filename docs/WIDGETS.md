@@ -200,3 +200,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`PositionTable`](reference/position_table.md) | [`TradeTape`](reference/trade_tape.md) | [`GreeksMatrix`](reference/greeks_matrix.md) | [`SharpeTile`](reference/sharpe_tile.md) |
 | ![TaxLotList](screenshots/tax_lot_list.png) | ![CashflowLadder](screenshots/cashflow_ladder.png) | ![FxCrossMatrix](screenshots/fx_cross_matrix.png) | ![CandleScanner](screenshots/candle_scanner.png) |
 | [`TaxLotList`](reference/tax_lot_list.md) | [`CashflowLadder`](reference/cashflow_ladder.md) | [`FxCrossMatrix`](reference/fx_cross_matrix.md) | [`CandleScanner`](reference/candle_scanner.md) |
+| ![PromptDiff](screenshots/prompt_diff.png) | ![StructuredOutput](screenshots/structured_output.png) | ![DatasetViewer](screenshots/dataset_viewer.png) | ![EmbeddingPlot](screenshots/embedding_plot.png) |
+| [`PromptDiff`](reference/prompt_diff.md) | [`StructuredOutput`](reference/structured_output.md) | [`DatasetViewer`](reference/dataset_viewer.md) | [`EmbeddingPlot`](reference/embedding_plot.md) |

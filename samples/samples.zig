@@ -430,6 +430,10 @@ pub const all: []const Sample = &.{
     .{ .name = "CashflowLadder", .size = .{ .width = 48, .height = 6 }, .draw = drawCashflowLadder },
     .{ .name = "FxCrossMatrix", .size = .{ .width = 46, .height = 7 }, .draw = drawFxCrossMatrix },
     .{ .name = "CandleScanner", .size = .{ .width = 48, .height = 7 }, .draw = drawCandleScanner },
+    .{ .name = "PromptDiff", .size = .{ .width = 52, .height = 6 }, .draw = drawPromptDiff },
+    .{ .name = "StructuredOutput", .size = .{ .width = 50, .height = 6 }, .draw = drawStructuredOutput },
+    .{ .name = "DatasetViewer", .size = .{ .width = 50, .height = 6 }, .draw = drawDatasetViewer },
+    .{ .name = "EmbeddingPlot", .size = .{ .width = 48, .height = 7 }, .draw = drawEmbeddingPlot },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -5451,6 +5455,70 @@ fn drawCandleScanner(s: *Stage) !void {
             .{ .symbol = "COCOA", .last_price = 104, .signals = &.{ .bear, .neutral, .bull, .bull, .strong_bull } },
             .{ .symbol = "OLIVE", .last_price = 68.5, .signals = &.{ .neutral, .bull, .bull, .neutral, .bull } },
             .{ .symbol = "SUGAR", .last_price = 21.2, .signals = &.{ .bear, .strong_bear, .bear, .bear, .neutral } },
+        },
+    });
+}
+
+fn drawPromptDiff(s: *Stage) !void {
+    try s.widget(zui.ai.PromptDiff{
+        .title = "Sommelier Prompt",
+        .before_label = "v3",
+        .after_label = "v4",
+        .before_tokens = 142,
+        .after_tokens = 168,
+        .selected = 1,
+        .lines = &.{
+            .{ .kind = .unchanged, .before = "Pair wine for {{dish}}.", .after = "Pair wine for {{dish}}." },
+            .{ .kind = .modified, .before = "Pick 2 bottles.", .after = "Pick {{count}} under {{cap}}." },
+            .{ .kind = .removed, .before = "Skip dessert wines.", .after = "" },
+            .{ .kind = .added, .before = "", .after = "Flag {{allergens}} clearly." },
+        },
+    });
+}
+
+fn drawStructuredOutput(s: *Stage) !void {
+    try s.widget(zui.ai.StructuredOutput{
+        .title = "Schema",
+        .schema_name = "DishSpec",
+        .selected = 2,
+        .fields = &.{
+            .{ .name = "dish", .expected_type = "str", .value = "\"Saffron Risotto\"", .state = .matched },
+            .{ .name = "prep_min", .expected_type = "u16", .value = "35", .state = .matched },
+            .{ .name = "steps", .expected_type = "str[]", .value = "[\"Toast rice\", \"Ladle...", .state = .streaming },
+            .{ .name = "kcal", .expected_type = "u16", .value = "\"rich\"", .state = .invalid },
+            .{ .name = "pairing", .expected_type = "str", .required = false, .state = .pending },
+        },
+    });
+}
+
+fn drawDatasetViewer(s: *Stage) !void {
+    try s.widget(zui.ai.DatasetViewer{
+        .title = "Culinary QA Eval",
+        .page_size = 3,
+        .selected = 0,
+        .entries = &.{
+            .{ .id = "#01", .prompt = "Med-rare ribeye temp?", .output = "54C core", .reference = "54C (130F)", .score = 0.96 },
+            .{ .id = "#02", .prompt = "72% dough water/1kg?", .output = "720g H2O", .reference = "720g per 1kg flour", .score = 0.94 },
+            .{ .id = "#03", .prompt = "Buttermilk substitute?", .output = "heavy cream", .reference = "milk + lemon", .score = 0.38 },
+            .{ .id = "#04", .prompt = "Roux ratio by weight?", .output = "1:1 fat/flour", .reference = "1:1 butter:flour", .score = 0.92 },
+        },
+    });
+}
+
+fn drawEmbeddingPlot(s: *Stage) !void {
+    try s.widget(zui.ai.EmbeddingPlot{
+        .title = "Flavor Embeddings",
+        .query_label = "Creamy Rice",
+        .query_x = 0.72,
+        .query_y = 0.62,
+        .selected = 0,
+        .points = &.{
+            .{ .label = "Risotto", .x = 0.82, .y = 0.70, .cluster = 0 },
+            .{ .label = "Paella", .x = 0.54, .y = 0.44, .cluster = 0 },
+            .{ .label = "Congee", .x = 0.64, .y = 0.78, .cluster = 0 },
+            .{ .label = "Ramen", .x = -0.52, .y = 0.36, .cluster = 1 },
+            .{ .label = "Pho", .x = -0.66, .y = 0.22, .cluster = 1 },
+            .{ .label = "Sorbet", .x = -0.35, .y = -0.74, .cluster = 2 },
         },
     });
 }
