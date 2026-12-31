@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const logic_analyzer = @import("logic_analyzer.zig");
+const gpio_pinout = @import("gpio_pinout.zig");
+const cron_timers_table = @import("cron_timers_table.zig");
+const login_sessions = @import("login_sessions.zig");
 const boot_blame_chart = @import("boot_blame_chart.zig");
 const print_queue = @import("print_queue.zig");
 const input_devices_list = @import("input_devices_list.zig");
@@ -2281,6 +2285,19 @@ pub const sys = struct {
     pub const BootBlameChart = boot_blame_chart.BootBlameChart;
     pub const BootPhaseKind = boot_blame_chart.BootPhaseKind;
     pub const BootUnitSpanRow = boot_blame_chart.BootUnitSpanRow;
+    pub const LoginSessions = login_sessions.LoginSessions;
+    pub const LoginSessionKind = login_sessions.LoginSessionKind;
+    pub const LoginSessionRow = login_sessions.LoginSessionRow;
+    pub const CronTimersTable = cron_timers_table.CronTimersTable;
+    pub const TimerBackendKind = cron_timers_table.TimerBackendKind;
+    pub const CronTimerRow = cron_timers_table.CronTimerRow;
+    pub const GpioPinout = gpio_pinout.GpioPinout;
+    pub const GpioPinMode = gpio_pinout.GpioPinMode;
+    pub const GpioPullKind = gpio_pinout.GpioPullKind;
+    pub const GpioHeaderPairRow = gpio_pinout.GpioHeaderPairRow;
+    pub const LogicAnalyzer = logic_analyzer.LogicAnalyzer;
+    pub const TriggerEdgeKind = logic_analyzer.TriggerEdgeKind;
+    pub const LogicChannelRow = logic_analyzer.LogicChannelRow;
 };
 
 test {
@@ -2973,4 +2990,8 @@ test {
     _ = input_devices_list;
     _ = print_queue;
     _ = boot_blame_chart;
+    _ = login_sessions;
+    _ = cron_timers_table;
+    _ = gpio_pinout;
+    _ = logic_analyzer;
 }

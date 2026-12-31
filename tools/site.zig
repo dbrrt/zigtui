@@ -505,6 +505,10 @@ pub const categories = [_]Category{
         "InputDevicesList",
         "PrintQueue",
         "BootBlameChart",
+        "LoginSessions",
+        "CronTimersTable",
+        "GpioPinout",
+        "LogicAnalyzer",
     } },
 };
 

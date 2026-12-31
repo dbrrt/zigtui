@@ -350,3 +350,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`CpuFreqBars`](reference/cpu_freq_bars.md) | [`ThermalZones`](reference/thermal_zones.md) | [`PowerDrawCard`](reference/power_draw_card.md) | [`DisplayTopology`](reference/display_topology.md) |
 | ![BluetoothDevices](screenshots/bluetooth_devices.png) | ![InputDevicesList](screenshots/input_devices_list.png) | ![PrintQueue](screenshots/print_queue.png) | ![BootBlameChart](screenshots/boot_blame_chart.png) |
 | [`BluetoothDevices`](reference/bluetooth_devices.md) | [`InputDevicesList`](reference/input_devices_list.md) | [`PrintQueue`](reference/print_queue.md) | [`BootBlameChart`](reference/boot_blame_chart.md) |
+| ![LoginSessions](screenshots/login_sessions.png) | ![CronTimersTable](screenshots/cron_timers_table.png) | ![GpioPinout](screenshots/gpio_pinout.png) | ![LogicAnalyzer](screenshots/logic_analyzer.png) |
+| [`LoginSessions`](reference/login_sessions.md) | [`CronTimersTable`](reference/cron_timers_table.md) | [`GpioPinout`](reference/gpio_pinout.md) | [`LogicAnalyzer`](reference/logic_analyzer.md) |

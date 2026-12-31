@@ -730,6 +730,10 @@ pub const all: []const Sample = &.{
     .{ .name = "InputDevicesList", .size = .{ .width = 56, .height = 5 }, .draw = drawInputDevicesList },
     .{ .name = "PrintQueue", .size = .{ .width = 56, .height = 5 }, .draw = drawPrintQueue },
     .{ .name = "BootBlameChart", .size = .{ .width = 56, .height = 5 }, .draw = drawBootBlameChart },
+    .{ .name = "LoginSessions", .size = .{ .width = 56, .height = 5 }, .draw = drawLoginSessions },
+    .{ .name = "CronTimersTable", .size = .{ .width = 56, .height = 5 }, .draw = drawCronTimersTable },
+    .{ .name = "GpioPinout", .size = .{ .width = 56, .height = 5 }, .draw = drawGpioPinout },
+    .{ .name = "LogicAnalyzer", .size = .{ .width = 56, .height = 5 }, .draw = drawLogicAnalyzer },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -9614,6 +9618,51 @@ fn drawBootBlameChart(s: *Stage) !void {
             .{ .phase = .firmware, .unit_name = "uefi-fastboot", .offset_ms = 0, .duration_ms = 1400, .critical_chain = true },
             .{ .phase = .kernel, .unit_name = "vmlinuz-rt", .offset_ms = 1400, .duration_ms = 1100 },
             .{ .phase = .userspace, .unit_name = "bistro-kds.service", .offset_ms = 3600, .duration_ms = 2900, .critical_chain = true },
+        },
+    });
+}
+
+fn drawLoginSessions(s: *Stage) !void {
+    try s.widget(zui.sys.LoginSessions{
+        .title = "Active Sessions (loginctl)",
+        .sessions = &.{
+            .{ .session_id = "c1", .user_name = "expo", .kind = .wayland_x11, .seat_or_host = "seat0", .idle_note = "0m" },
+            .{ .session_id = "c7", .user_name = "chef", .kind = .ssh, .seat_or_host = "10.0.4.18", .idle_note = "6m" },
+            .{ .session_id = "c9", .user_name = "maint", .kind = .tty, .seat_or_host = "tty2", .idle_note = "42m", .locked = true },
+        },
+    });
+}
+
+fn drawCronTimersTable(s: *Stage) !void {
+    try s.widget(zui.sys.CronTimersTable{
+        .title = "Bistro Timers & Cron Jobs",
+        .timers = &.{
+            .{ .backend = .systemd_timer, .unit_or_spec = "pg-wal-sync.timer", .next_due = "4m12s", .last_exit = 0 },
+            .{ .backend = .cron_job, .unit_or_spec = "pos-settlement.sh", .next_due = "28m", .last_exit = 2, .missed_runs = 1 },
+            .{ .backend = .systemd_timer, .unit_or_spec = "haccp-temp-log.timer", .next_due = "45s", .last_exit = 0 },
+        },
+    });
+}
+
+fn drawGpioPinout(s: *Stage) !void {
+    try s.widget(zui.sys.GpioPinout{
+        .title = "Smoker MCU Header (J8)",
+        .pairs = &.{
+            .{ .left_pin = 3, .left_name = "SDA1", .left_mode = .i2c, .left_pull = .pull_up, .left_high = true, .right_pin = 4, .right_name = "5V0", .right_mode = .power_gnd, .right_high = true },
+            .{ .left_pin = 11, .left_name = "DOOR", .left_mode = .gpio_in, .left_pull = .pull_up, .left_high = true, .right_pin = 12, .right_name = "FAN", .right_mode = .pwm, .right_high = true },
+            .{ .left_pin = 19, .left_name = "MOSI", .left_mode = .spi, .left_high = false, .right_pin = 20, .right_name = "RELAY", .right_mode = .gpio_out, .right_pull = .pull_down },
+        },
+    });
+}
+
+fn drawLogicAnalyzer(s: *Stage) !void {
+    try s.widget(zui.sys.LogicAnalyzer{
+        .title = "I2C Probe Capture (24MHz)",
+        .delta_cursor_us = 38,
+        .channels = &.{
+            .{ .channel_name = "I2C_SCL", .samples_bits = "1101010101010101011", .decode_tag = "400kHz", .trigger_sample = 2, .has_trigger = true },
+            .{ .channel_name = "I2C_SDA", .samples_bits = "1001001000011010001", .decode_tag = "0x48+ACK" },
+            .{ .channel_name = "ALRT_N", .samples_bits = "1111111111110000011", .decode_tag = "IRQ_LOW", .trigger_sample = 12, .has_trigger = true },
         },
     });
 }
