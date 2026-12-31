@@ -618,6 +618,10 @@ pub const all: []const Sample = &.{
     .{ .name = "AlertCorrelation", .size = .{ .width = 56, .height = 5 }, .draw = drawAlertCorrelation },
     .{ .name = "StatusPageEditor", .size = .{ .width = 56, .height = 6 }, .draw = drawStatusPageEditor },
     .{ .name = "PostmortemActions", .size = .{ .width = 56, .height = 5 }, .draw = drawPostmortemActions },
+    .{ .name = "ChaosExperimentCard", .size = .{ .width = 56, .height = 5 }, .draw = drawChaosExperimentCard },
+    .{ .name = "DependencyHealthGraph", .size = .{ .width = 56, .height = 5 }, .draw = drawDependencyHealthGraph },
+    .{ .name = "MaintenanceCalendar", .size = .{ .width = 56, .height = 5 }, .draw = drawMaintenanceCalendar },
+    .{ .name = "PagerSilenceList", .size = .{ .width = 56, .height = 5 }, .draw = drawPagerSilenceList },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -8209,3 +8213,54 @@ fn drawPostmortemActions(s: *Stage) !void {
         },
     });
 }
+
+fn drawChaosExperimentCard(s: *Stage) !void {
+    try s.widget(zui.ops.ChaosExperimentCard{
+        .experiment_title = "Chaos: dinner-rush",
+        .elapsed_secs = 85,
+        .duration_secs = 300,
+        .faults = &.{
+            .{ .kind = .latency, .target_selector = "app=order-api", .intensity = "+220ms", .affected_pods = 2, .max_blast_pods = 4, .active = true },
+            .{ .kind = .packet_loss, .target_selector = "app=kds-sync", .intensity = "4.5%", .affected_pods = 2, .max_blast_pods = 3, .active = true },
+            .{ .kind = .pod_kill, .target_selector = "app=oven-bridge", .intensity = "1/30s", .affected_pods = 3, .max_blast_pods = 2, .active = true },
+            .{ .kind = .disk_stress, .target_selector = "app=pg-recipes", .intensity = "80MB/s", .affected_pods = 0, .max_blast_pods = 1, .active = false },
+        },
+    });
+}
+
+fn drawDependencyHealthGraph(s: *Stage) !void {
+    try s.widget(zui.ops.DependencyHealthGraph{
+        .topology_title = "Topology: bistro-mesh",
+        .edges = &.{
+            .{ .caller = "pos-edge", .callee = "order-api", .error_bp = 12, .p99_ms = 28 },
+            .{ .caller = "order-api", .callee = "pg-recipes", .error_bp = 380, .p99_ms = 640 },
+            .{ .caller = "order-api", .callee = "kds-broker", .error_bp = 40, .p99_ms = 310 },
+            .{ .caller = "kds-broker", .callee = "oven-plc", .error_bp = 0, .p99_ms = 14 },
+        },
+    });
+}
+
+fn drawMaintenanceCalendar(s: *Stage) !void {
+    try s.widget(zui.ops.MaintenanceCalendar{
+        .calendar_title = "Windows: bistro-ops",
+        .windows = &.{
+            .{ .window_name = "Fri Dinner Freeze", .schedule_slot = "Fri 18-23", .owner_team = "sre", .kind = .change_freeze },
+            .{ .window_name = "PG Minor Upgrade", .schedule_slot = "Fri 21-22", .owner_team = "dba", .kind = .risky_deploy, .overlap_conflict = true },
+            .{ .window_name = "KDS Cert Rotate", .schedule_slot = "Sun 03-04", .owner_team = "sec", .kind = .maintenance },
+            .{ .window_name = "Oven Firmware", .schedule_slot = "Mon 04-05", .owner_team = "iot", .kind = .maintenance },
+        },
+    });
+}
+
+fn drawPagerSilenceList(s: *Stage) !void {
+    try s.widget(zui.ops.PagerSilenceList{
+        .title = "Silences: bistro-pager",
+        .silences = &.{
+            .{ .matcher_expr = "host=~oven-n04.*", .creator = "kenji", .ticket_ref = "OPS-18", .expires_in = "8m", .muted_alerts = 3, .expiring_soon = true },
+            .{ .matcher_expr = "job=menu-reindex", .creator = "sara", .ticket_ref = "OPS-21", .expires_in = "2h", .muted_alerts = 12, .expiring_soon = false },
+            .{ .matcher_expr = "env=canary-tacos", .creator = "mateo", .ticket_ref = "OPS-24", .expires_in = "45m", .muted_alerts = 1, .expiring_soon = false },
+            .{ .matcher_expr = "queue=loyalty-dlq", .creator = "camille", .ticket_ref = "OPS-25", .expires_in = "4h", .muted_alerts = 4, .expiring_soon = false },
+        },
+    });
+}
+

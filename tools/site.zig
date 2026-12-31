@@ -334,6 +334,10 @@ pub const categories = [_]Category{
         "AlertCorrelation",
         "StatusPageEditor",
         "PostmortemActions",
+        "ChaosExperimentCard",
+        "DependencyHealthGraph",
+        "MaintenanceCalendar",
+        "PagerSilenceList",
     } },
     .{ .name = "Databases", .widgets = &.{
         "ExplainPlan",

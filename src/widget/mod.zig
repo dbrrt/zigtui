@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const pager_silence_list = @import("pager_silence_list.zig");
+const maintenance_calendar = @import("maintenance_calendar.zig");
+const dependency_health_graph = @import("dependency_health_graph.zig");
+const chaos_experiment_card = @import("chaos_experiment_card.zig");
 const postmortem_actions = @import("postmortem_actions.zig");
 const status_page_editor = @import("status_page_editor.zig");
 const alert_correlation = @import("alert_correlation.zig");
@@ -1570,6 +1574,16 @@ pub const ops = struct {
     pub const RemediationClass = postmortem_actions.RemediationClass;
     pub const ActionItemStatus = postmortem_actions.ActionItemStatus;
     pub const PostmortemActionRow = postmortem_actions.PostmortemActionRow;
+    pub const ChaosExperimentCard = chaos_experiment_card.ChaosExperimentCard;
+    pub const ChaosFaultKind = chaos_experiment_card.ChaosFaultKind;
+    pub const ChaosFaultStep = chaos_experiment_card.ChaosFaultStep;
+    pub const DependencyHealthGraph = dependency_health_graph.DependencyHealthGraph;
+    pub const ServiceCallEdge = dependency_health_graph.ServiceCallEdge;
+    pub const MaintenanceCalendar = maintenance_calendar.MaintenanceCalendar;
+    pub const WindowKind = maintenance_calendar.WindowKind;
+    pub const MaintenanceWindowRow = maintenance_calendar.MaintenanceWindowRow;
+    pub const PagerSilenceList = pager_silence_list.PagerSilenceList;
+    pub const PagerSilenceRow = pager_silence_list.PagerSilenceRow;
 };
 
 pub const db = struct {
@@ -2447,4 +2461,8 @@ test {
     _ = alert_correlation;
     _ = status_page_editor;
     _ = postmortem_actions;
+    _ = chaos_experiment_card;
+    _ = dependency_health_graph;
+    _ = maintenance_calendar;
+    _ = pager_silence_list;
 }
