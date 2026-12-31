@@ -6,6 +6,10 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const mcp_prompt_list = @import("mcp_prompt_list.zig");
+const mcp_resource_tree = @import("mcp_resource_tree.zig");
+const tool_retry_card = @import("tool_retry_card.zig");
+const consensus_vote = @import("consensus_vote.zig");
 const blackboard_view = @import("blackboard_view.zig");
 const workflow_dag = @import("workflow_dag.zig");
 const persona_picker = @import("persona_picker.zig");
@@ -747,6 +751,15 @@ pub const ai = struct {
     pub const DagNodeState = workflow_dag.DagNodeState;
     pub const BlackboardView = blackboard_view.BlackboardView;
     pub const BlackboardEntry = blackboard_view.BlackboardEntry;
+    pub const ConsensusVote = consensus_vote.ConsensusVote;
+    pub const VoteCandidate = consensus_vote.VoteCandidate;
+    pub const ToolRetryCard = tool_retry_card.ToolRetryCard;
+    pub const RetryStrategy = tool_retry_card.RetryStrategy;
+    pub const McpResourceTree = mcp_resource_tree.McpResourceTree;
+    pub const McpResource = mcp_resource_tree.McpResource;
+    pub const McpResourceKind = mcp_resource_tree.McpResourceKind;
+    pub const McpPromptList = mcp_prompt_list.McpPromptList;
+    pub const McpPromptItem = mcp_prompt_list.McpPromptItem;
 };
 
 pub const code = struct {
@@ -1642,4 +1655,8 @@ test {
     _ = persona_picker;
     _ = workflow_dag;
     _ = blackboard_view;
+    _ = consensus_vote;
+    _ = tool_retry_card;
+    _ = mcp_resource_tree;
+    _ = mcp_prompt_list;
 }

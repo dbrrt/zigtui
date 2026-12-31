@@ -74,6 +74,10 @@ pub const categories = [_]Category{
         "PersonaPicker",
         "WorkflowDag",
         "BlackboardView",
+        "ConsensusVote",
+        "ToolRetryCard",
+        "McpResourceTree",
+        "McpPromptList",
     } },
     .{ .name = "Code editing", .widgets = &.{
         "CodeEditor",

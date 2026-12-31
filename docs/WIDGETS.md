@@ -208,3 +208,5 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`TokenStreamView`](reference/token_stream_view.md) | [`StopReasonBadge`](reference/stop_reason_badge.md) | [`TemperatureDial`](reference/temperature_dial.md) | [`VariableBindings`](reference/variable_bindings.md) |
 | ![PromptLibrary](screenshots/prompt_library.png) | ![PersonaPicker](screenshots/persona_picker.png) | ![WorkflowDag](screenshots/workflow_dag.png) | ![BlackboardView](screenshots/blackboard_view.png) |
 | [`PromptLibrary`](reference/prompt_library.md) | [`PersonaPicker`](reference/persona_picker.md) | [`WorkflowDag`](reference/workflow_dag.md) | [`BlackboardView`](reference/blackboard_view.md) |
+| ![ConsensusVote](screenshots/consensus_vote.png) | ![ToolRetryCard](screenshots/tool_retry_card.png) | ![McpResourceTree](screenshots/mcp_resource_tree.png) | ![McpPromptList](screenshots/mcp_prompt_list.png) |
+| [`ConsensusVote`](reference/consensus_vote.md) | [`ToolRetryCard`](reference/tool_retry_card.md) | [`McpResourceTree`](reference/mcp_resource_tree.md) | [`McpPromptList`](reference/mcp_prompt_list.md) |

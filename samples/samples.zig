@@ -446,6 +446,10 @@ pub const all: []const Sample = &.{
     .{ .name = "PersonaPicker", .size = .{ .width = 50, .height = 6 }, .draw = drawPersonaPicker },
     .{ .name = "WorkflowDag", .size = .{ .width = 52, .height = 6 }, .draw = drawWorkflowDag },
     .{ .name = "BlackboardView", .size = .{ .width = 50, .height = 6 }, .draw = drawBlackboardView },
+    .{ .name = "ConsensusVote", .size = .{ .width = 50, .height = 5 }, .draw = drawConsensusVote },
+    .{ .name = "ToolRetryCard", .size = .{ .width = 52, .height = 5 }, .draw = drawToolRetryCard },
+    .{ .name = "McpResourceTree", .size = .{ .width = 52, .height = 6 }, .draw = drawMcpResourceTree },
+    .{ .name = "McpPromptList", .size = .{ .width = 52, .height = 6 }, .draw = drawMcpPromptList },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -5698,6 +5702,58 @@ fn drawBlackboardView(s: *Stage) !void {
             .{ .key = "allergen_alert", .value = "Table 6: shellfish", .writer = "intake", .revision = 2, .fresh = true },
             .{ .key = "catch_of_day", .value = "Turbot 6.4kg", .writer = "pantry", .revision = 5, .fresh = true },
             .{ .key = "pairing_flight", .value = "Chablis / Barolo", .writer = "somm", .revision = 4 },
+        },
+    });
+}
+
+fn drawConsensusVote(s: *Stage) !void {
+    try s.widget(zui.ai.ConsensusVote{
+        .title = "Sauce Debate Vote",
+        .quorum_required = 3,
+        .selected = 0,
+        .candidates = &.{
+            .{ .agent = "saucier", .answer = "Beurre blanc + tarragon", .votes = 3, .judge_score = 0.94 },
+            .{ .agent = "grill", .answer = "Saffron shellfish jus", .votes = 1, .judge_score = 0.83 },
+            .{ .agent = "garde", .answer = "Capers & brown butter", .votes = 1, .judge_score = 0.79 },
+        },
+    });
+}
+
+fn drawToolRetryCard(s: *Stage) !void {
+    try s.widget(zui.ai.ToolRetryCard{
+        .title = "Tool Retry",
+        .tool_name = "fetch_fishmonger_quote",
+        .error_text = "HTTP 429 rate_limit_exceeded",
+        .original_args = "{\"sku\":\"turbot-kg\",\"timeout\":500}",
+        .mutated_args = "{\"sku\":\"turbot-kg\",\"timeout\":2500}",
+        .attempt = 2,
+        .max_attempts = 3,
+        .backoff_ms = 2000,
+        .strategy = .mutated_args,
+    });
+}
+
+fn drawMcpResourceTree(s: *Stage) !void {
+    try s.widget(zui.ai.McpResourceTree{
+        .title = "MCP Resources",
+        .selected = 2,
+        .resources = &.{
+            .{ .uri = "mcp://pantry-srv", .label = "pantry-srv", .kind = .server },
+            .{ .uri = "postgres://pantry/lots", .label = "schema: stock_lots", .mime = "sql", .depth = 1, .kind = .schema },
+            .{ .uri = "pantry://tickets/live", .label = "tickets/live", .mime = "ndjson", .depth = 1, .kind = .stream, .subscribed = true },
+            .{ .uri = "file:///recipes/turbot.md", .label = "turbot.md", .mime = "md", .depth = 1, .kind = .file },
+        },
+    });
+}
+
+fn drawMcpPromptList(s: *Stage) !void {
+    try s.widget(zui.ai.McpPromptList{
+        .title = "MCP Prompts",
+        .selected = 0,
+        .items = &.{
+            .{ .server = "cellar", .name = "pair-course", .required_args = &.{ "dish", "course" }, .description = "Match vintage bottles from cellar inventory." },
+            .{ .server = "pantry", .name = "cost-portion", .required_args = &.{"recipe_id"}, .description = "Compute per-plate food cost percentage." },
+            .{ .server = "prep", .name = "scale-batch", .required_args = &.{ "recipe", "covers" }, .description = "Scale yields and station prep lead times." },
         },
     });
 }
