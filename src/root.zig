@@ -340,6 +340,8 @@ pub const date = @import("date.zig");
 pub const Date = date.Date;
 pub const Weekday = date.Weekday;
 pub const bars = @import("bars.zig");
+pub const icons = @import("icons.zig");
+pub const Icon = icons.Icon;
 pub const Focus = focus.Focus;
 pub const Filter = filter.Filter;
 pub const FocusOf = focus.FocusOf;
@@ -350,6 +352,8 @@ pub const app = @import("app.zig");
 pub const Cmd = app.Cmd;
 pub const CmdOf = app.CmdOf;
 pub const Frame = app.Frame;
+pub const PixelImage = @import("image.zig").PixelImage;
+pub const PointerShape = @import("terminal.zig").PointerShape;
 pub const RunOptions = app.RunOptions;
 pub const run = app.run;
 

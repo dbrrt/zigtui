@@ -10,6 +10,7 @@ const Io = std.Io;
 
 const buffer_mod = @import("buffer.zig");
 const geometry = @import("geometry.zig");
+const Images = @import("image.zig").Images;
 const Renderer = @import("renderer.zig").Renderer;
 
 const Buffer = buffer_mod.Buffer;
@@ -41,6 +42,32 @@ pub const Modes = struct {
     }
 };
 
+/// The shape of the mouse pointer. Terminals that cannot change it keep
+/// their own.
+pub const PointerShape = enum {
+    default,
+    /// A hand, for what can be clicked.
+    pointer,
+    text,
+    /// For a divider that moves left and right.
+    ew_resize,
+    /// For a divider that moves up and down.
+    ns_resize,
+
+    /// Writes it as OSC 22, with the names of CSS.
+    fn write(self: PointerShape, w: *Io.Writer) !void {
+        try w.writeAll(switch (self) {
+            // No name gives back the terminal's own shape, but some only
+            // know the name.
+            .default => "\x1b]22;default\x1b\\\x1b]22;\x1b\\",
+            .pointer => "\x1b]22;pointer\x1b\\",
+            .text => "\x1b]22;text\x1b\\",
+            .ew_resize => "\x1b]22;ew-resize\x1b\\",
+            .ns_resize => "\x1b]22;ns-resize\x1b\\",
+        });
+    }
+};
+
 pub const Terminal = struct {
     allocator: std.mem.Allocator,
     io: Io,
@@ -52,6 +79,10 @@ pub const Terminal = struct {
     renderer: Renderer = .{},
     /// What `enter` asks the terminal to report. Set before calling it.
     modes: Modes = .{},
+    /// The pointer shape the terminal was last asked for.
+    pointer: PointerShape = .default,
+    /// The images on screen right now.
+    images: Images = .{},
     /// The frame being composed (widgets draw here).
     current: Buffer,
     /// What is on screen right now (diff target).
@@ -120,6 +151,7 @@ pub const Terminal = struct {
         try w.flush();
         // The screen is blank now, whatever was on it before.
         self.previous.reset();
+        self.images = .{};
         self.renderer.cursor = null;
     }
 
@@ -127,6 +159,9 @@ pub const Terminal = struct {
     pub fn exit(self: *Terminal) !void {
         if (self.input) |*input| {
             const w = self.writer();
+            try self.changePointer(w, .default);
+            try (Images{}).write(w, &self.images);
+            self.images = .{};
             try self.modes.write(w, false);
             try w.writeAll("\x1b[8h");
             if (self.inline_rows != null) {
@@ -165,7 +200,11 @@ pub const Terminal = struct {
         if (self.inline_rows != null) {
             try self.renderer.erase(w);
             try self.renderer.reserve(w, shown.height);
-        } else try w.writeAll("\x1b[2J");
+        } else {
+            try (Images{}).write(w, &self.images);
+            self.images = .{};
+            try w.writeAll("\x1b[2J");
+        }
         return shown;
     }
 
@@ -188,6 +227,27 @@ pub const Terminal = struct {
         // Swap: current becomes the on-screen state, old previous is reused.
         std.mem.swap(Buffer, &self.current, &self.previous);
         self.current.reset();
+    }
+
+    /// Changes the shape of the mouse pointer.
+    pub fn setPointer(self: *Terminal, shape: PointerShape) !void {
+        if (shape == self.pointer) return;
+        const w = self.writer();
+        try self.changePointer(w, shape);
+        try w.flush();
+    }
+
+    /// Changes the images on screen. They go out with the next `draw`.
+    pub fn setImages(self: *Terminal, images: *const Images) !void {
+        if (self.inline_rows != null) return;
+        try images.write(self.writer(), &self.images);
+        self.images = images.*;
+    }
+
+    fn changePointer(self: *Terminal, w: *Io.Writer, shape: PointerShape) !void {
+        if (shape == self.pointer) return;
+        try shape.write(w);
+        self.pointer = shape;
     }
 
     /// Gives the terminal back to the shell and stops the process, as
@@ -243,6 +303,14 @@ pub const Terminal = struct {
         return backend.querySize(file);
     }
 };
+
+test "pointer shapes are written as OSC 22" {
+    var out: [64]u8 = undefined;
+    var w: Io.Writer = .fixed(&out);
+    try PointerShape.ew_resize.write(&w);
+    try PointerShape.default.write(&w);
+    try std.testing.expectEqualStrings("\x1b]22;ew-resize\x1b\\\x1b]22;default\x1b\\\x1b]22;\x1b\\", w.buffered());
+}
 
 test {
     // Its tests do not need Windows.

@@ -4,6 +4,10 @@ default: test
 demo:
     zig build run
 
+# Open the VS Code-like terminal editor (needs a real terminal): just code [path]
+code *args:
+    zig build example-vscode {{ if args == "" { "" } else { "-- " + args } }}
+
 # Render the gallery at one widget as text, no terminal needed: just screenshot Table
 screenshot widget="List":
     @zig build

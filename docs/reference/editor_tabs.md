@@ -48,12 +48,22 @@ pub const EditorTabs = struct {
     close_style: Style = Style.default.withDim(),
     divider_style: Style = Style.default.withDim(),
     meta_style: Style = Style.default.withDim(),
+    /// What `follow` last scrolled to.
+    followed: ?Followed = null,
 
     /// Returns the pending tab action request, once.
     pub fn takeRequest(self: *EditorTabs) ?EditorTabRequest;
 
     /// Number of unsaved (dirty) tabs.
     pub fn dirtyCount(self: EditorTabs) usize;
+
+    /// Scrolls to the active tab after it, the number of tabs or the width
+    /// changed. In between, the arrows at the ends scroll freely. Call it
+    /// before `render`, with the same area.
+    pub fn follow(self: *EditorTabs, area: Rect) void;
+
+    /// Tab index whose close button is at `pos`, or null.
+    pub fn closeTabAt(self: EditorTabs, pos: geometry.Position, area: Rect) ?usize;
 
     pub fn handleKey(self: *EditorTabs, key: Key) bool;
 

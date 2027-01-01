@@ -356,3 +356,7 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`UartConsole`](reference/uart_console.md) | [`I2cAddressGrid`](reference/i2c_address_grid.md) | [`CanBusMonitor`](reference/can_bus_monitor.md) | [`ModbusRegisters`](reference/modbus_registers.md) |
 | ![FlashPartitionMap](screenshots/flash_partition_map.png) | ![RtosTasks](screenshots/rtos_tasks.png) | ![RosTopicList](screenshots/ros_topic_list.png) | ![WatchdogCard](screenshots/watchdog_card.png) |
 | [`FlashPartitionMap`](reference/flash_partition_map.md) | [`RtosTasks`](reference/rtos_tasks.md) | [`RosTopicList`](reference/ros_topic_list.md) | [`WatchdogCard`](reference/watchdog_card.md) |
+| ![SettingsEditor](screenshots/settings_editor.png) | ![KeybindingsEditor](screenshots/keybindings_editor.png) | ![TimelineView](screenshots/timeline_view.png) | ![WelcomePage](screenshots/welcome_page.png) |
+| [`SettingsEditor`](reference/settings_editor.md) | [`KeybindingsEditor`](reference/keybindings_editor.md) | [`TimelineView`](reference/timeline_view.md) | [`WelcomePage`](reference/welcome_page.md) |
+| ![LaunchConfigPicker](screenshots/launch_config_picker.png) | ![MergeEditor](screenshots/merge_editor.png) | ![WorkspaceSearch](screenshots/workspace_search.png) | ![DebugConsole](screenshots/debug_console.png) |
+| [`LaunchConfigPicker`](reference/launch_config_picker.md) | [`MergeEditor`](reference/merge_editor.md) | [`WorkspaceSearch`](reference/workspace_search.md) | [`DebugConsole`](reference/debug_console.md) |

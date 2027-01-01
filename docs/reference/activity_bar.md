@@ -16,11 +16,12 @@ fn drawActivityBar(s: *Stage) !void {
         .active = 0,
         .show_labels = true,
         .items = &.{
-            .{ .id = "explorer", .icon = "▤", .label = "Explorer" },
+            .{ .id = "explorer", .icon = "❐", .label = "Explorer" },
             .{ .id = "search", .icon = "⌕", .label = "Search" },
-            .{ .id = "scm", .icon = "⎇", .label = "Source", .badge = 3 },
-            .{ .id = "debug", .icon = "▷", .label = "Debug" },
-            .{ .id = "ext", .icon = "⊞", .label = "Plugins", .badge = 2 },
+            .{ .id = "scm", .icon = "⌥", .label = "Source", .badge = 3 },
+            .{ .id = "debug", .icon = "▶", .label = "Debug" },
+            .{ .id = "ext", .icon = "⊞", .label = "Extensions", .badge = 2 },
+            .{ .id = "accounts", .icon = "◎", .label = "Accounts", .bottom = true },
             .{ .id = "settings", .icon = "⚙", .label = "Settings", .bottom = true },
         },
     });
@@ -39,11 +40,14 @@ pub const ActivityBar = struct {
     sidebar_open: bool = true,
     show_labels: bool = false,
     show_badges: bool = true,
+    /// Leave this many cells blank for every icon when the bar has room, to
+    /// put an image there. See `imageArea`.
+    image_size: ?Size = null,
     request: ?ActivityRequest = null,
     focused: bool = true,
     style: Style = .{},
-    active_style: Style = Style.default.withFg(.cyan).withBold(),
-    indicator_style: Style = Style.default.withFg(.cyan).withBold(),
+    active_style: Style = Style.default.withFg(.bright_cyan).withBg(.rgbOf(34, 48, 62)).withBold(),
+    indicator_style: Style = Style.default.withFg(.bright_cyan).withBg(.rgbOf(34, 48, 62)).withBold(),
     inactive_style: Style = Style.default.withDim(),
     badge_style: Style = Style.default.withFg(.black).withBg(.cyan).withBold(),
     disabled_style: Style = Style.default.withDim(),
@@ -54,6 +58,10 @@ pub const ActivityBar = struct {
 
     /// Total unread/pending badge count across enabled items.
     pub fn totalBadges(self: ActivityBar) u32;
+
+    /// Where the image of an item goes, or null when the bar draws its
+    /// `icon` instead.
+    pub fn imageArea(self: ActivityBar, index: usize, area: Rect) ?Rect;
 
     pub fn handleKey(self: *ActivityBar, key: Key) bool;
 
@@ -74,7 +82,10 @@ pub const ActivityRequest = struct {
 
 pub const ActivityItem = struct {
     id: []const u8,
-    icon: []const u8,
+    icon: []const u8 = "",
+    /// `4×2` cell icon drawn when images are off and the bar has room,
+    /// falling back to `icon` (or `tile.glyph()`) when compact.
+    tile: ?Icon = null,
     label: []const u8 = "",
     badge: u32 = 0,
     badge_text: []const u8 = "",

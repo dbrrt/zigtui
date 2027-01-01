@@ -518,7 +518,7 @@ pub const all: []const Sample = &.{
     .{ .name = "LockfileDiff", .size = .{ .width = 56, .height = 5 }, .draw = drawLockfileDiff },
     .{ .name = "LicenseMatrix", .size = .{ .width = 56, .height = 5 }, .draw = drawLicenseMatrix },
     .{ .name = "WorkspacePackages", .size = .{ .width = 56, .height = 5 }, .draw = drawWorkspacePackages },
-    .{ .name = "ActivityBar", .size = .{ .width = 18, .height = 12 }, .draw = drawActivityBar },
+    .{ .name = "ActivityBar", .size = .{ .width = 22, .height = 11 }, .draw = drawActivityBar },
     .{ .name = "FileExplorer", .size = .{ .width = 34, .height = 8 }, .draw = drawFileExplorer },
     .{ .name = "EditorTabs", .size = .{ .width = 56, .height = 2 }, .draw = drawEditorTabs },
     .{ .name = "QuickOpen", .size = .{ .width = 56, .height = 8 }, .draw = drawQuickOpen },
@@ -742,6 +742,14 @@ pub const all: []const Sample = &.{
     .{ .name = "RtosTasks", .size = .{ .width = 56, .height = 5 }, .draw = drawRtosTasks },
     .{ .name = "RosTopicList", .size = .{ .width = 56, .height = 5 }, .draw = drawRosTopicList },
     .{ .name = "WatchdogCard", .size = .{ .width = 56, .height = 5 }, .draw = drawWatchdogCard },
+    .{ .name = "SettingsEditor", .size = .{ .width = 56, .height = 6 }, .draw = drawSettingsEditor },
+    .{ .name = "KeybindingsEditor", .size = .{ .width = 60, .height = 6 }, .draw = drawKeybindingsEditor },
+    .{ .name = "TimelineView", .size = .{ .width = 52, .height = 6 }, .draw = drawTimelineView },
+    .{ .name = "WelcomePage", .size = .{ .width = 52, .height = 12 }, .draw = drawWelcomePage },
+    .{ .name = "LaunchConfigPicker", .size = .{ .width = 56, .height = 6 }, .draw = drawLaunchConfigPicker },
+    .{ .name = "MergeEditor", .size = .{ .width = 60, .height = 8 }, .draw = drawMergeEditor },
+    .{ .name = "WorkspaceSearch", .size = .{ .width = 48, .height = 6 }, .draw = drawWorkspaceSearch },
+    .{ .name = "DebugConsole", .size = .{ .width = 56, .height = 7 }, .draw = drawDebugConsole },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -7024,11 +7032,12 @@ fn drawActivityBar(s: *Stage) !void {
         .active = 0,
         .show_labels = true,
         .items = &.{
-            .{ .id = "explorer", .icon = "▤", .label = "Explorer" },
+            .{ .id = "explorer", .icon = "❐", .label = "Explorer" },
             .{ .id = "search", .icon = "⌕", .label = "Search" },
-            .{ .id = "scm", .icon = "⎇", .label = "Source", .badge = 3 },
-            .{ .id = "debug", .icon = "▷", .label = "Debug" },
-            .{ .id = "ext", .icon = "⊞", .label = "Plugins", .badge = 2 },
+            .{ .id = "scm", .icon = "⌥", .label = "Source", .badge = 3 },
+            .{ .id = "debug", .icon = "▶", .label = "Debug" },
+            .{ .id = "ext", .icon = "⊞", .label = "Extensions", .badge = 2 },
+            .{ .id = "accounts", .icon = "◎", .label = "Accounts", .bottom = true },
             .{ .id = "settings", .icon = "⚙", .label = "Settings", .bottom = true },
         },
     });
@@ -8384,7 +8393,6 @@ fn drawPagerSilenceList(s: *Stage) !void {
     });
 }
 
-
 fn drawGitopsSyncTree(s: *Stage) !void {
     try s.widget(zui.ops.GitopsSyncTree{
         .app_name = "GitOps: bistro-prod",
@@ -8432,7 +8440,6 @@ fn drawBlueGreenSwitch(s: *Stage) !void {
     });
 }
 
-
 fn drawEnvironmentMatrix(s: *Stage) !void {
     try s.widget(zui.ops.EnvironmentMatrix{
         .matrix_title = "Envs: dev│stg│eu│us",
@@ -8478,7 +8485,6 @@ fn drawStateLockList(s: *Stage) !void {
         },
     });
 }
-
 
 fn drawDriftReportList(s: *Stage) !void {
     try s.widget(zui.ops.DriftReportList{
@@ -8527,7 +8533,6 @@ fn drawIamPolicyView(s: *Stage) !void {
         },
     });
 }
-
 
 fn drawAccessRequestQueue(s: *Stage) !void {
     try s.widget(zui.ops.AccessRequestQueue{
@@ -8578,7 +8583,6 @@ fn drawUnitEconomicsCard(s: *Stage) !void {
     });
 }
 
-
 fn drawIdleResourcesList(s: *Stage) !void {
     try s.widget(zui.ops.IdleResourcesList{
         .title = "Cloud Waste: bistro",
@@ -8628,7 +8632,6 @@ fn drawCarbonFootprintCard(s: *Stage) !void {
         },
     });
 }
-
 
 fn drawWalMonitor(s: *Stage) !void {
     try s.widget(zui.db.WalMonitor{
@@ -8681,7 +8684,6 @@ fn drawDeadlockGraph(s: *Stage) !void {
         },
     });
 }
-
 
 fn drawTransactionList(s: *Stage) !void {
     try s.widget(zui.db.TransactionList{
@@ -9759,6 +9761,119 @@ fn drawWatchdogCard(s: *Stage) !void {
             .{ .wdt_name = "iwdg_heater", .kick_age_ms = 340, .timeout_ms = 2000, .last_reset = .power_on_clean },
             .{ .wdt_name = "wwdg_pump", .kick_age_ms = 780, .timeout_ms = 1000, .last_reset = .brownout_bor, .panic_count = 1 },
             .{ .wdt_name = "task_super", .kick_age_ms = 1200, .timeout_ms = 5000, .last_reset = .power_on_clean },
+        },
+    });
+}
+
+fn drawSettingsEditor(s: *Stage) !void {
+    try s.widget(zui.code.SettingsEditor{
+        .items = &.{
+            .{ .id = "editor.tabSize", .category = "Editor", .title = "Tab Size", .kind = .number, .value = "4", .default_value = "4" },
+            .{ .id = "editor.wordWrap", .category = "Editor", .title = "Word Wrap", .kind = .choice, .value = "on", .default_value = "off", .modified = true },
+            .{ .id = "files.autoSave", .category = "Files", .title = "Auto Save", .kind = .boolean, .value = "true", .default_value = "false", .modified = true },
+            .{ .id = "editor.fontFamily", .category = "Editor", .title = "Font", .kind = .text, .value = "JetBrains Mono" },
+        },
+        .selected = 1,
+    });
+}
+
+fn drawKeybindingsEditor(s: *Stage) !void {
+    try s.widget(zui.code.KeybindingsEditor{
+        .items = &.{
+            .{ .command = "workbench.action.quickOpen", .chord = "Ctrl+P", .source = .default },
+            .{ .command = "editor.action.formatDocument", .chord = "Shift+Alt+F", .when = "editorTextFocus", .source = .user, .conflict = true },
+            .{ .command = "workbench.action.terminal.toggle", .chord = "Ctrl+`", .source = .default },
+            .{ .command = "editor.action.rename", .chord = "F2", .when = "editorHasRename", .source = .extension },
+        },
+        .selected = 1,
+    });
+}
+
+fn drawTimelineView(s: *Stage) !void {
+    try s.widget(zui.code.TimelineView{
+        .file_name = "code_editor.zig",
+        .events = &.{
+            .{ .label = "File Saved", .when = "2m ago", .detail = "local", .source = .local_save },
+            .{ .label = "feat: add multi-cursor", .when = "1h ago", .detail = "a3f9c12", .source = .git_commit },
+            .{ .label = "fix: clamp viewport scroll", .when = "yesterday", .detail = "8d12e4b", .source = .git_commit },
+            .{ .label = "v1.0.0", .when = "3d ago", .detail = "release", .source = .tag },
+        },
+        .selected = 1,
+    });
+}
+
+fn drawWelcomePage(s: *Stage) !void {
+    try s.widget(zui.code.WelcomePage{
+        .title = "ZigCode",
+        .subtitle = "Editing evolved, in the terminal",
+        .actions = &.{
+            .{ .id = "new_file", .label = "New File...", .shortcut = "Ctrl+N" },
+            .{ .id = "open_folder", .label = "Open Folder...", .shortcut = "Ctrl+K Ctrl+O" },
+            .{ .id = "clone_repo", .label = "Clone Git Repository...", .shortcut = "" },
+        },
+        .recent = &.{
+            .{ .name = "zigtui", .path = "~/dev/zigtui" },
+            .{ .name = "zig-lsp", .path = "~/dev/zig-lsp" },
+        },
+        .walkthroughs = &.{
+            .{ .id = "zig_setup", .title = "Get Started with Zig", .done = 3, .total = 5 },
+        },
+        .selected = 0,
+    });
+}
+
+fn drawLaunchConfigPicker(s: *Stage) !void {
+    try s.widget(zui.dev.LaunchConfigPicker{
+        .configs = &.{
+            .{ .name = "Debug app", .kind = .launch, .adapter = "lldb", .target = "zig-out/bin/app" },
+            .{ .name = "Run unit tests", .kind = .test_suite, .adapter = "zig test", .running = true },
+            .{ .name = "Attach to server", .kind = .attach, .adapter = "gdb", .target = "pid:4182" },
+            .{ .name = "Server + Client", .kind = .compound, .target = "2 configs" },
+        },
+        .selected = 0,
+    });
+}
+
+fn drawMergeEditor(s: *Stage) !void {
+    try s.widget(zui.code.MergeEditor{
+        .file_path = "src/editor.zig",
+        .current_label = "Current (HEAD)",
+        .incoming_label = "Incoming (feat/tabs)",
+        .conflicts = &.{
+            .{
+                .line = 42,
+                .current = &.{ "const max_tabs = 16;", "return max_tabs;" },
+                .incoming = &.{ "const max_tabs = 32;", "return max_tabs;" },
+                .choice = .unresolved,
+            },
+            .{
+                .line = 91,
+                .current = &.{"try flush();"},
+                .incoming = &.{"try flushAll();"},
+                .choice = .incoming,
+            },
+        },
+    });
+}
+
+fn drawWorkspaceSearch(s: *Stage) !void {
+    try s.widget(zui.code.WorkspaceSearch{
+        .show_replace = true,
+        .show_files = true,
+        .match_case = true,
+        .use_regex = true,
+        .match_count = 42,
+        .file_count = 8,
+    });
+}
+
+fn drawDebugConsole(s: *Stage) !void {
+    try s.widget(zui.dev.DebugConsole{
+        .entries = &.{
+            .{ .kind = .input, .text = "frame.locals.count" },
+            .{ .kind = .result, .text = "4", .source = "eval" },
+            .{ .kind = .stdout, .text = "Listening on 127.0.0.1:8080", .source = "server.zig:21" },
+            .{ .kind = .warning, .text = "Slow query: 142ms", .source = "db.zig:88" },
         },
     });
 }

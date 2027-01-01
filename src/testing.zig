@@ -24,6 +24,7 @@ const Event = event_mod.Event;
 const Frame = app.Frame;
 const Key = event_mod.Key;
 const MouseEvent = event_mod.MouseEvent;
+const PointerShape = @import("terminal.zig").PointerShape;
 const Position = geometry.Position;
 const Rect = geometry.Rect;
 
@@ -125,6 +126,8 @@ pub fn Harness(comptime Model: type) type {
         buffer: Buffer,
         /// Cursor requested by the last `render`.
         cursor: ?Position = null,
+        /// Pointer shape requested by the last `render`.
+        pointer: PointerShape = .default,
         /// Result of the most recent `update`.
         last_cmd: Command = .none,
         /// Tasks the model started. They wait here for `runTasks`.
@@ -295,6 +298,7 @@ pub fn Harness(comptime Model: type) type {
             var frame: Frame = .{ .buffer = &self.buffer, .area = self.buffer.area };
             self.model.view(&frame);
             self.cursor = frame.cursor;
+            self.pointer = frame.pointer;
         }
 
         /// Renders and returns the screen as text. Caller owns it.

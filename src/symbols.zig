@@ -74,6 +74,14 @@ pub fn toAscii(symbol: []const u8) ?u8 {
         '░' => '.',
         '▒' => ':',
         '▓' => '%',
+        '▖', '▗', '▘', '▝' => '.',
+        '▚', '▞' => ':',
+        '▙', '▛', '▜', '▟' => '*',
+        0x1fb00...0x1fb3b => blk: {
+            const off = c - 0x1fb00;
+            const mask: u6 = @intCast(off + 1 + off / 20);
+            break :blk " .:+*#"[@popCount(mask)];
+        },
         // Signs.
         '■', '▪', '◼' => '#',
         '□', '▫', '◻', '☐' => '-',
@@ -102,6 +110,6 @@ test "the locale decides" {
 }
 
 test "symbols become ASCII and letters stay" {
-    for ([_][]const u8{ "╭", "━", "┃", "█", "⣿", "✓", "▸" }, "+-|##v>") |symbol, expected| try testing.expectEqual(expected, toAscii(symbol).?);
+    for ([_][]const u8{ "╭", "━", "┃", "█", "▙", "🬀", "🬻", "⣿", "✓", "▸" }, "+-|#*.##v>") |symbol, expected| try testing.expectEqual(expected, toAscii(symbol).?);
     for ([_][]const u8{ "a", "é", "世", "👍", "" }) |symbol| try testing.expectEqual(null, toAscii(symbol));
 }

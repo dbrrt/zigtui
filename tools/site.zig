@@ -183,6 +183,12 @@ pub const categories = [_]Category{
         "FfiBindingsView",
         "VendorAuditList",
         "AffectedTargets",
+        "SettingsEditor",
+        "KeybindingsEditor",
+        "TimelineView",
+        "WelcomePage",
+        "MergeEditor",
+        "WorkspaceSearch",
     } },
     .{ .name = "Git and review", .widgets = &.{
         "StagingView",
@@ -296,6 +302,8 @@ pub const categories = [_]Category{
         "TestShardMatrix",
         "FixtureInspector",
         "ReproCommandCard",
+        "LaunchConfigPicker",
+        "DebugConsole",
     } },
     .{ .name = "Operations", .widgets = &.{
         "UptimeBar",

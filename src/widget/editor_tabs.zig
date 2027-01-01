@@ -60,6 +60,10 @@ pub const EditorTabs = struct {
     close_style: Style = Style.default.withDim(),
     divider_style: Style = Style.default.withDim(),
     meta_style: Style = Style.default.withDim(),
+    /// What `follow` last scrolled to.
+    followed: ?Followed = null,
+
+    const Followed = struct { active: usize, len: usize, width: u16 };
 
     /// Returns the pending tab action request, once.
     pub fn takeRequest(self: *EditorTabs) ?EditorTabRequest {
@@ -83,13 +87,47 @@ pub const EditorTabs = struct {
     };
 
     const Layout = struct {
-        slots: [32]Slot = undefined,
+        slots: [64]Slot = undefined,
         len: usize = 0,
         has_left: bool = false,
         has_right: bool = false,
         split_x: ?u16 = null,
         split_w: u16 = 0,
     };
+
+    /// The columns a tab takes when there is room for all of it.
+    fn naturalWidth(self: EditorTabs, tab: EditorTab) u16 {
+        const prefix_w: u16 = if (tab.pinned) 2 else 0;
+        const suffix_w: u16 = if (tab.dirty or (self.show_close and !tab.pinned)) 2 else 0;
+        return @as(u16, 2) +| prefix_w +| text.width(tab.title) +| suffix_w;
+    }
+
+    /// Whether a tab is drawn in full when the strip starts at `offset`.
+    fn fits(self: EditorTabs, index: usize, offset: usize, area: Rect) bool {
+        var at = self;
+        at.offset = offset;
+        const layout = at.computeLayout(area);
+        for (layout.slots[0..layout.len]) |slot| {
+            if (slot.index == index) return slot.width >= self.naturalWidth(self.tabs[index]);
+        }
+        return false;
+    }
+
+    /// Scrolls to the active tab after it, the number of tabs or the width
+    /// changed. In between, the arrows at the ends scroll freely. Call it
+    /// before `render`, with the same area.
+    pub fn follow(self: *EditorTabs, area: Rect) void {
+        if (area.isEmpty() or self.tabs.len == 0) return;
+        const last = self.tabs.len - 1;
+        const now: Followed = .{ .active = @min(self.active, last), .len = self.tabs.len, .width = area.width };
+        if (std.meta.eql(self.followed, @as(?Followed, now))) return;
+        self.followed = now;
+
+        self.offset = @min(self.offset, now.active);
+        while (self.offset < now.active and !self.fits(now.active, self.offset, area)) self.offset += 1;
+        // Leave no gap at the end that earlier tabs could fill.
+        while (self.offset > 0 and self.fits(last, self.offset - 1, area)) self.offset -= 1;
+    }
 
     fn computeLayout(self: EditorTabs, area: Rect) Layout {
         var out: Layout = .{};
@@ -115,21 +153,21 @@ pub const EditorTabs = struct {
         while (i < self.tabs.len and out.len < out.slots.len) : (i += 1) {
             const tab = self.tabs[i];
             const remaining = right_x -| x;
-            // Reserve 2 cols for right overflow indicator if more tabs follow.
-            const reserve_right: u16 = if (i + 1 < self.tabs.len) 2 else 0;
+            const natural = self.naturalWidth(tab);
+            // Reserve 2 cols for right overflow indicator if more tabs follow,
+            // or if scrolling would show more of the last one.
+            const cut_last = i + 1 == self.tabs.len and out.len > 0 and natural > remaining;
+            if (cut_last) out.has_right = true;
+            const reserve_right: u16 = if (i + 1 < self.tabs.len or cut_last) 2 else 0;
             const avail = remaining -| reserve_right;
             if (avail < 3) {
                 if (i < self.tabs.len) out.has_right = true;
                 break;
             }
 
-            const title_w = text.width(tab.title);
-            const prefix_w: u16 = if (tab.pinned) 2 else 0;
-            const suffix_w: u16 = if (tab.dirty) 2 else if (self.show_close and !tab.pinned) 2 else 0;
-            const ideal = @min(@as(u16, 2) +| prefix_w +| title_w +| suffix_w, avail);
-            const w = @max(@min(ideal, avail), @min(@as(u16, 3), avail));
+            const w = @max(@min(natural, avail), 3);
 
-            const close_x: ?u16 = if (self.show_close and !tab.pinned and w >= 4) x + w - 2 else null;
+            const close_x: ?u16 = if (self.show_close and !tab.pinned and w >= 4 and (out.len == 0 or w >= natural)) x + w - 2 else null;
             out.slots[out.len] = .{
                 .index = i,
                 .x = x,
@@ -144,11 +182,29 @@ pub const EditorTabs = struct {
         return out;
     }
 
+    /// Tab index whose close button is at `pos`, or null.
+    pub fn closeTabAt(self: EditorTabs, pos: geometry.Position, area: Rect) ?usize {
+        if (self.tabs.len == 0 or area.isEmpty() or !area.contains(pos) or pos.y != area.y) return null;
+        const layout = self.computeLayout(area);
+        if (layout.split_x) |sx| {
+            if (pos.x >= sx and pos.x < sx + layout.split_w) return null;
+        }
+        if (layout.has_left and pos.x < area.x + 2) return null;
+        if (layout.has_right and pos.x +| 2 >= (layout.split_x orelse area.right())) return null;
+        for (layout.slots[0..layout.len]) |slot| {
+            if (slot.close_x) |cx| {
+                if (pos.x == cx) return slot.index;
+            }
+        }
+        return null;
+    }
+
     fn selectIndex(self: *EditorTabs, idx: usize) void {
         if (self.tabs.len == 0) return;
         const clamped = @min(idx, self.tabs.len - 1);
         self.active = clamped;
         if (clamped < self.offset) self.offset = clamped;
+        self.followed = null;
         self.request = .{ .action = .select, .index = clamped };
     }
 
@@ -201,7 +257,6 @@ pub const EditorTabs = struct {
             self.selectIndex(@min(cur + 1, n - 1));
             return true;
         }
-        if (event.row != area.y) return false;
 
         const layout = self.computeLayout(area);
 
@@ -222,12 +277,12 @@ pub const EditorTabs = struct {
             }
             for (layout.slots[0..layout.len]) |slot| {
                 if (event.col >= slot.x and event.col < slot.x + slot.width) {
-                    if (slot.close_x) |cx| {
+                    if (event.row == area.y) if (slot.close_x) |cx| {
                         if (event.col == cx) {
                             self.request = .{ .action = .close, .index = slot.index };
                             return true;
                         }
-                    }
+                    };
                     self.selectIndex(slot.index);
                     return true;
                 }
@@ -365,4 +420,101 @@ test "editor tabs select, pin, split, and close via keyboard and mouse" {
 
     try expectRender(testing.allocator, 0, 0, tabs, "");
     try expectRender(testing.allocator, 1, 1, EditorTabs{}, "N");
+}
+
+test "follow brings every tab into view, and the arrows still scroll" {
+    const items = [_]EditorTab{
+        .{ .title = "pty.zig" },
+        .{ .title = "root.zig", .pinned = true },
+        .{ .title = "style.zig", .dirty = true },
+        .{ .title = "focus.zig" },
+        .{ .title = "diff.zig" },
+    };
+    for (14..70) |width| {
+        const area = Rect.init(0, 0, @intCast(width), 2);
+        var tabs: EditorTabs = .{ .tabs = &items, .show_split_button = false };
+        for (0..items.len) |_| {
+            tabs.follow(area);
+            // The widest tab takes 13 columns and the arrows 4. With less
+            // room, the strip starts at the active tab and cuts it off.
+            try testing.expect(tabs.fits(tabs.active, tabs.offset, area) or
+                (width < 17 and tabs.offset == tabs.active));
+            _ = tabs.handleKey(.{ .code = .right });
+        }
+        try testing.expectEqual(items.len - 1, tabs.active);
+
+        // From the first tab, clicking the right arrow leads to the last one.
+        tabs.active = 0;
+        tabs.follow(area);
+        try testing.expectEqual(@as(usize, 0), tabs.offset);
+        while (tabs.computeLayout(area).has_right) {
+            try testing.expect(tabs.handleMouse(.{ .col = area.right() - 1, .row = 0, .button = .left, .action = .press }, area));
+            tabs.follow(area);
+        }
+        try testing.expectEqual(@as(usize, 0), tabs.active);
+        try testing.expect(tabs.fits(items.len - 1, tabs.offset, area));
+    }
+
+    // Once there is room again, the strip moves back.
+    var tabs: EditorTabs = .{ .tabs = &items, .active = 4, .show_split_button = false };
+    tabs.follow(.init(0, 0, 20, 2));
+    try testing.expect(tabs.offset > 0);
+    tabs.follow(.init(0, 0, 80, 2));
+    try testing.expectEqual(@as(usize, 0), tabs.offset);
+}
+
+test "closeTabAt hits only unpinned tab close buttons" {
+    const items = [_]EditorTab{
+        .{ .title = "pin.zig", .pinned = true },
+        .{ .title = "main.zig" },
+    };
+    const tabs: EditorTabs = .{ .tabs = &items };
+    const area = Rect.init(0, 0, 48, 2);
+    const layout = tabs.computeLayout(area);
+    try testing.expectEqual(@as(?u16, null), layout.slots[0].close_x);
+    const cx = layout.slots[1].close_x.?;
+
+    try testing.expectEqual(@as(?usize, 1), tabs.closeTabAt(.{ .x = cx, .y = 0 }, area));
+    try testing.expectEqual(@as(?usize, null), tabs.closeTabAt(.{ .x = cx - 2, .y = 0 }, area));
+    try testing.expectEqual(@as(?usize, null), tabs.closeTabAt(.{ .x = cx, .y = 1 }, area));
+    try testing.expectEqual(@as(?usize, null), tabs.closeTabAt(.{ .x = layout.slots[0].x + 2, .y = 0 }, area));
+}
+
+test "clicking lower row or truncated last tab selects and scrolls it into view" {
+    const items = [_]EditorTab{
+        .{ .title = "root.zig" },
+        .{ .title = "ansi_text.md" },
+        .{ .title = "buffer.zig" },
+        .{ .title = "edit.zig" },
+        .{ .title = "folder.zig" },
+        .{ .title = "geometry.zig" },
+    };
+    var tabs: EditorTabs = .{ .tabs = &items, .active = 0, .show_split_button = false };
+    // Width 80 fits tabs 0..4 and truncates tab 5 ("geometry.zig") at the right edge.
+    const area = Rect.init(0, 0, 80, 2);
+    tabs.follow(area);
+
+    const layout = tabs.computeLayout(area);
+    const last_slot = layout.slots[layout.len - 1];
+    try testing.expectEqual(@as(usize, 5), last_slot.index);
+    try testing.expect(last_slot.width < tabs.naturalWidth(items[5]));
+    // Truncated trailing tab omits `close_x` so clicking its right side selects rather than closes it.
+    try testing.expectEqual(@as(?u16, null), last_slot.close_x);
+
+    const right_edge_col = last_slot.x + last_slot.width - 1;
+    try testing.expect(tabs.handleMouse(.{ .col = right_edge_col, .row = 1, .button = .left, .action = .press }, area));
+    const req = tabs.takeRequest().?;
+    try testing.expectEqual(EditorTabAction.select, req.action);
+    try testing.expectEqual(@as(usize, 5), req.index);
+    tabs.follow(area);
+    try testing.expect(tabs.fits(5, tabs.offset, area));
+
+    // Scrolling left with `‹` and clicking the already-active last tab brings it back into full view.
+    try testing.expect(tabs.handleMouse(.{ .col = 0, .row = 1, .button = .left, .action = .press }, area));
+    try testing.expect(!tabs.fits(5, tabs.offset, area));
+    const scrolled_layout = tabs.computeLayout(area);
+    const cut_slot = scrolled_layout.slots[scrolled_layout.len - 1];
+    try testing.expect(tabs.handleMouse(.{ .col = cut_slot.x + 1, .row = 0, .button = .left, .action = .press }, area));
+    tabs.follow(area);
+    try testing.expect(tabs.fits(5, tabs.offset, area));
 }

@@ -109,7 +109,7 @@ pub fn build(b: *std.Build) void {
     test_step.dependOn(&b.addRunArtifact(bidi_test).step);
 
     // `zig build example-install` runs examples/install.zig.
-    const examples = [_][]const u8{ "install", "restaurant", "log_viewer", "file_manager", "cluster" };
+    const examples = [_][]const u8{ "install", "restaurant", "log_viewer", "file_manager", "cluster", "vscode" };
     for (examples) |name| {
         const example = b.addExecutable(.{
             .name = name,

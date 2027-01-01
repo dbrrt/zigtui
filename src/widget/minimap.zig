@@ -27,6 +27,7 @@ pub const Minimap = struct {
     style: Style = Style.default.withDim(),
     visible_style: Style = Style.default.withReverse(),
     mark_symbol: []const u8 = "◆",
+    dragging: bool = false,
 
     pub const Mark = struct { line: usize, style: Style = Style.default.withFg(.red) };
 
@@ -51,16 +52,38 @@ pub const Minimap = struct {
     /// A press or a drag puts the lines there in the middle of the screen,
     /// and the wheel scrolls. Both change `top`: scroll the editor to it.
     pub fn handleMouse(self: *Minimap, event: MouseEvent, area: Rect) bool {
-        if (!area.contains(event.position())) return false;
+        if (area.isEmpty()) return false;
         const total = self.lineCount();
         const last = total -| self.visible;
-        if (event.scrolled(self.top, last)) |to| {
-            self.top = to;
+        if (!self.dragging) {
+            if (!area.contains(event.position())) return false;
+            if (event.scrolled(self.top, last)) |to| {
+                self.top = to;
+                return true;
+            }
+            if (event.isLeft(.press)) {
+                self.dragging = true;
+            } else if (!event.isLeft(.drag)) {
+                return false;
+            }
+        } else if (!event.isLeft(.drag)) {
+            self.dragging = false;
+            return event.isLeft(.release);
+        }
+        if (last == 0) {
+            self.top = 0;
             return true;
         }
-        if (!event.isLeft(.press) and !event.isLeft(.drag)) return false;
-        const line = (self.firstRow(total, area.height) + (event.row - area.y)) * step + step / 2;
-        self.top = @min(line -| self.visible / 2, last);
+        const row: usize = @min(@as(usize, event.row -| area.y), area.height - 1);
+        const track = @min(total, @as(usize, area.height) * step);
+        if (track <= self.visible) {
+            const rows_last = @max(@as(usize, area.height - 1), 1);
+            self.top = @intCast((@as(u128, row) * last + rows_last / 2) / rows_last);
+            return true;
+        }
+        const travel = track - self.visible;
+        const pos = @min((row * step + step / 2) -| self.visible / 2, travel);
+        self.top = @intCast((@as(u128, pos) * last + travel / 2) / travel);
         return true;
     }
 
@@ -147,10 +170,22 @@ test "a long map moves with the file, and a click moves the file" {
     try testing.expectEqual(0, map.firstRow(100, 5));
     map.top = 90;
     try testing.expectEqual(20, map.firstRow(100, 5));
+
+    // Clicking the top of a scrolled-down minimap moves all the way up.
     try testing.expect(map.handleMouse(.{ .col = 0, .row = 0, .button = .left, .action = .press }, area));
-    try testing.expectEqual(77, map.top);
+    try testing.expectEqual(0, map.top);
+    try testing.expect(map.dragging);
+
+    // Dragging (even outside the narrow columns) tracks proportionally, and release ends the drag.
+    try testing.expect(map.handleMouse(.{ .col = 20, .row = 2, .button = .left, .action = .drag }, area));
+    try testing.expectEqual(45, map.top);
+    try testing.expect(map.handleMouse(.{ .col = 20, .row = 1, .button = .left, .action = .drag }, area));
+    try testing.expectEqual(9, map.top);
+    try testing.expect(map.handleMouse(.{ .col = 20, .row = 1, .button = .left, .action = .release }, area));
+    try testing.expect(!map.dragging);
+
     try testing.expect(map.handleMouse(.{ .col = 0, .row = 0, .button = .none, .action = .scroll_down }, area));
-    try testing.expectEqual(80, map.top);
+    try testing.expectEqual(12, map.top);
 }
 
 test "every size" {

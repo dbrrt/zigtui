@@ -82,6 +82,9 @@ pub const FileExplorer = struct {
     /// Currently selected entry index into `entries`, if any.
     pub fn selectedEntryIndex(self: *const FileExplorer) ?usize;
 
+    /// Entry index at `pos`, or null when `pos` is outside the visible rows.
+    pub fn entryAt(self: *const FileExplorer, pos: geometry.Position, area: Rect) ?usize;
+
     pub fn gitStatusBadge(status: ExplorerGitStatus) []const u8;
 
     pub fn handleKey(self: *FileExplorer, key: Key, area: Rect) bool;

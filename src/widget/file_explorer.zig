@@ -160,6 +160,15 @@ pub const FileExplorer = struct {
         return self.entryIndexAt(@min(self.selected, total - 1));
     }
 
+    /// Entry index at `pos`, or null when `pos` is outside the visible rows.
+    pub fn entryAt(self: *const FileExplorer, pos: geometry.Position, area: Rect) ?usize {
+        const total = self.visibleCount();
+        if (total == 0 or area.isEmpty() or !area.contains(pos)) return null;
+        const body = rows.below(area, self.headerRows(area));
+        const row = rows.viewport(self, total, body.height).rowAt(body, pos) orelse return null;
+        return self.entryIndexAt(row);
+    }
+
     pub fn gitStatusBadge(status: ExplorerGitStatus) []const u8 {
         return switch (status) {
             .none => "",
@@ -465,6 +474,9 @@ test "file explorer folds directories, filters paths, and emits actions" {
     try testing.expectEqual(@as(usize, 5), exp.visibleCount());
 
     // Mouse click on collapsed `docs` requests toggle_dir.
+    try testing.expectEqual(@as(?usize, null), exp.entryAt(.{ .x = 3, .y = 0 }, area));
+    try testing.expectEqual(@as(?usize, 3), exp.entryAt(.{ .x = 3, .y = 4 }, area));
+    try testing.expectEqual(@as(?usize, null), exp.entryAt(.{ .x = 3, .y = 8 }, area));
     try testing.expect(exp.handleMouse(.{ .col = 3, .row = 4, .button = .left, .action = .press }, area));
     const toggle_req = exp.takeRequest().?;
     try testing.expectEqual(ExplorerAction.toggle_dir, toggle_req.action);

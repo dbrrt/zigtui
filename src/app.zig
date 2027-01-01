@@ -35,6 +35,7 @@ const Io = std.Io;
 const buffer_mod = @import("buffer.zig");
 const event_mod = @import("event.zig");
 const geometry = @import("geometry.zig");
+const image_mod = @import("image.zig");
 const style_mod = @import("style.zig");
 const terminal_mod = @import("terminal.zig");
 
@@ -191,6 +192,17 @@ pub const Frame = struct {
     /// Where to park the terminal cursor, or null to keep it hidden.
     /// Widgets like `TextInput` supply this via `cursorPosition`.
     cursor: ?geometry.Position = null,
+    /// The shape of the mouse pointer. To change it on hover, set
+    /// `RunOptions.mouse_motion`.
+    pointer: terminal_mod.PointerShape = .default,
+    /// Filled by `addImage`.
+    images: image_mod.Images = .{},
+
+    /// Shows an image over `area`, on top of the text. Only do this when
+    /// `PixelImage.supported` says so. Not with `RunOptions.inline_rows`.
+    pub fn addImage(self: *Frame, image: image_mod.PixelImage, area: geometry.Rect) void {
+        self.images.add(image, area);
+    }
 
     pub fn setCursor(self: *Frame, pos: ?geometry.Position) void {
         self.cursor = pos;
@@ -411,6 +423,8 @@ fn drawFrame(comptime Model: type, model: *Model, terminal: *Terminal) !void {
         .area = .{ .width = sz.width, .height = sz.height },
     };
     model.view(&frame);
+    try terminal.setPointer(frame.pointer);
+    try terminal.setImages(&frame.images);
     try terminal.draw(frame.cursor);
 }
 

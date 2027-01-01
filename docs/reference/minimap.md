@@ -39,6 +39,7 @@ pub const Minimap = struct {
     style: Style = Style.default.withDim(),
     visible_style: Style = Style.default.withReverse(),
     mark_symbol: []const u8 = "◆",
+    dragging: bool = false,
 
     pub const Mark = struct { line: usize, style: Style = Style.default.withFg(.red) };
 

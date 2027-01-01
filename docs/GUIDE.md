@@ -221,5 +221,6 @@ Clone the repository. Tasks go through `build.zig`, which wires the `zui` module
 | `zig build example-log_viewer -- app.log` | Follow a log file |
 | `zig build example-file_manager` | Go through folders with a preview |
 | `zig build example-cluster` | A dashboard with made up numbers |
+| `zig build example-vscode` | A code editor with file navigation, tabs, search, outline, and command palette |
 | `zig build -Doptimize=ReleaseFast` | Build the gallery in release mode |
 | `./zig-out/bin/zui --screenshot Table` | Render the gallery at one widget as text. Needs no terminal |
