@@ -1,7 +1,10 @@
 //! A VS Code-like terminal workbench and code editor: collapsible file
 //! explorer, fuzzy quick open (`Ctrl+P`), command palette (`F1` / `Ctrl+Shift+P`),
-//! multi-tab syntax-highlighted `CodeEditor`, minimap, find & replace (`Ctrl+F` /
-//! `Ctrl+H`), workspace search, symbol outline, and open buffers.
+//! multi-tab syntax-highlighted `CodeEditor`, sticky scroll (`StickyContext`),
+//! minimap, find & replace (`Ctrl+F` / `Ctrl+H`), workspace search & replace
+//! (`Ctrl+Shift+F`), symbol outline, bottom panel (`Ctrl+J`: Problems, TODOs,
+//! Output), interactive Settings (`Ctrl+,`), Keyboard Shortcuts (`Ctrl+K`),
+//! Welcome page, and right-click context menus.
 //!
 //! Moving between tiles: `Ctrl+Alt+Arrows` go to the tile on that side from
 //! anywhere, `Shift+F6` visits each tile in turn, and `F6` switches between the
@@ -55,6 +58,13 @@ const FocusZone = enum {
     tabs,
     find_bar,
     editor,
+    panel,
+};
+
+const EditorSurface = enum {
+    buffer,
+    settings,
+    keybindings,
 };
 
 const Direction = enum {
@@ -106,6 +116,26 @@ const CommandId = enum(usize) {
     quit = 20,
     focus_tabs = 21,
     focus_activity_bar = 22,
+    go_to_symbol = 23,
+    toggle_sticky_scroll = 24,
+    toggle_breadcrumbs = 25,
+    toggle_panel = 26,
+    view_problems = 27,
+    view_todos = 28,
+    view_output = 29,
+    open_settings = 30,
+    open_keybindings = 31,
+    toggle_comment = 32,
+    move_line_up = 33,
+    move_line_down = 34,
+    duplicate_line = 35,
+    toggle_zen_mode = 36,
+    close_other_tabs = 37,
+    close_saved_tabs = 38,
+    pin_tab = 39,
+    rename_entry = 40,
+    delete_entry = 41,
+    open_palette = 42,
 };
 
 const palette_commands = [_]zui.Command{
@@ -113,25 +143,232 @@ const palette_commands = [_]zui.Command{
     .{ .id = @intFromEnum(CommandId.save_all), .name = "Save All Files", .group = "File" },
     .{ .id = @intFromEnum(CommandId.new_file), .name = "New File", .key = "Ctrl+N", .group = "File" },
     .{ .id = @intFromEnum(CommandId.new_folder), .name = "New Folder", .group = "File" },
+    .{ .id = @intFromEnum(CommandId.rename_entry), .name = "Rename File or Folder...", .key = "F2", .group = "File" },
+    .{ .id = @intFromEnum(CommandId.delete_entry), .name = "Delete File or Folder...", .group = "File" },
     .{ .id = @intFromEnum(CommandId.close_tab), .name = "Close Editor", .key = "Ctrl+W", .group = "File" },
+    .{ .id = @intFromEnum(CommandId.close_other_tabs), .name = "Close Other Editors", .group = "File" },
+    .{ .id = @intFromEnum(CommandId.close_saved_tabs), .name = "Close Saved Editors", .group = "File" },
+    .{ .id = @intFromEnum(CommandId.pin_tab), .name = "Pin / Unpin Editor", .group = "File" },
     .{ .id = @intFromEnum(CommandId.quick_open), .name = "Go to File...", .key = "Ctrl+P", .group = "Go" },
+    .{ .id = @intFromEnum(CommandId.go_to_symbol), .name = "Go to Symbol in Editor...", .key = "Ctrl+Shift+O", .group = "Go" },
     .{ .id = @intFromEnum(CommandId.go_to_line), .name = "Go to Line...", .key = "Ctrl+G", .group = "Go" },
     .{ .id = @intFromEnum(CommandId.find), .name = "Find in File", .key = "Ctrl+F", .group = "Edit" },
     .{ .id = @intFromEnum(CommandId.replace), .name = "Find and Replace", .key = "Ctrl+H", .group = "Edit" },
+    .{ .id = @intFromEnum(CommandId.toggle_comment), .name = "Toggle Line Comment", .key = "Ctrl+/", .group = "Edit" },
+    .{ .id = @intFromEnum(CommandId.move_line_up), .name = "Move Line Up", .key = "Alt+Up", .group = "Edit" },
+    .{ .id = @intFromEnum(CommandId.move_line_down), .name = "Move Line Down", .key = "Alt+Down", .group = "Edit" },
+    .{ .id = @intFromEnum(CommandId.duplicate_line), .name = "Duplicate Line Down", .key = "Shift+Alt+Down", .group = "Edit" },
     .{ .id = @intFromEnum(CommandId.toggle_sidebar), .name = "Toggle Primary Side Bar", .key = "Ctrl+B", .group = "View" },
+    .{ .id = @intFromEnum(CommandId.toggle_panel), .name = "Toggle Bottom Panel", .key = "Ctrl+J", .group = "View" },
+    .{ .id = @intFromEnum(CommandId.view_problems), .name = "Show Problems", .key = "Ctrl+Shift+M", .group = "View" },
+    .{ .id = @intFromEnum(CommandId.view_todos), .name = "Show Workspace TODOs", .group = "View" },
+    .{ .id = @intFromEnum(CommandId.view_output), .name = "Show Output", .key = "Ctrl+Shift+U", .group = "View" },
     .{ .id = @intFromEnum(CommandId.focus_explorer), .name = "Focus File Explorer", .key = "F6", .group = "View" },
     .{ .id = @intFromEnum(CommandId.focus_editor), .name = "Focus Code Editor", .key = "Tab", .group = "View" },
     .{ .id = @intFromEnum(CommandId.focus_tabs), .name = "Focus Editor Tabs", .group = "View" },
     .{ .id = @intFromEnum(CommandId.focus_activity_bar), .name = "Focus Activity Bar", .group = "View" },
     .{ .id = @intFromEnum(CommandId.toggle_minimap), .name = "Toggle Minimap", .key = "Alt+M", .group = "View" },
+    .{ .id = @intFromEnum(CommandId.toggle_sticky_scroll), .name = "Toggle Sticky Scroll", .group = "View" },
+    .{ .id = @intFromEnum(CommandId.toggle_breadcrumbs), .name = "Toggle Breadcrumbs", .group = "View" },
     .{ .id = @intFromEnum(CommandId.toggle_wrap), .name = "Toggle Word Wrap", .key = "Alt+Z", .group = "View" },
     .{ .id = @intFromEnum(CommandId.toggle_hidden), .name = "Toggle Hidden Files", .group = "View" },
+    .{ .id = @intFromEnum(CommandId.toggle_zen_mode), .name = "Toggle Zen Mode", .key = "Alt+Shift+Z", .group = "View" },
     .{ .id = @intFromEnum(CommandId.view_explorer), .name = "Show Explorer", .group = "View" },
     .{ .id = @intFromEnum(CommandId.view_search), .name = "Show Search", .key = "Ctrl+Shift+F", .group = "View" },
     .{ .id = @intFromEnum(CommandId.view_buffers), .name = "Show Open Editors", .group = "View" },
     .{ .id = @intFromEnum(CommandId.view_outline), .name = "Show Outline", .group = "View" },
+    .{ .id = @intFromEnum(CommandId.open_settings), .name = "Open Settings", .key = "Ctrl+,", .group = "Preferences" },
+    .{ .id = @intFromEnum(CommandId.open_keybindings), .name = "Open Keyboard Shortcuts", .key = "Ctrl+K", .group = "Preferences" },
     .{ .id = @intFromEnum(CommandId.quit), .name = "Quit Workbench", .key = "Ctrl+Q", .group = "File" },
 };
+
+const welcome_actions = [_]zui.code.StartAction{
+    .{ .id = "new_file", .icon = "+", .label = "New File...", .shortcut = "Ctrl+N" },
+    .{ .id = "quick_open", .icon = "▸", .label = "Go to File...", .shortcut = "Ctrl+P" },
+    .{ .id = "search", .icon = "⌕", .label = "Find in Files...", .shortcut = "Ctrl+Shift+F" },
+    .{ .id = "panel", .icon = "▤", .label = "Problems & Output Panel", .shortcut = "Ctrl+J" },
+    .{ .id = "settings", .icon = "⚙", .label = "Open Settings", .shortcut = "Ctrl+," },
+    .{ .id = "keybindings", .icon = "⌘", .label = "Keyboard Shortcuts", .shortcut = "Ctrl+K" },
+};
+
+const keybinding_items = [_]zui.code.KeybindingItem{
+    .{ .command = "workbench.action.showCommands", .chord = "F1 / Ctrl+Shift+P", .when = "global" },
+    .{ .command = "workbench.action.quickOpen", .chord = "Ctrl+P", .when = "global" },
+    .{ .command = "workbench.action.gotoSymbol", .chord = "Ctrl+Shift+O", .when = "editorFocus" },
+    .{ .command = "workbench.action.gotoLine", .chord = "Ctrl+G", .when = "editorFocus" },
+    .{ .command = "workbench.action.files.save", .chord = "Ctrl+S", .when = "editorFocus" },
+    .{ .command = "workbench.action.files.newFile", .chord = "Ctrl+N", .when = "global" },
+    .{ .command = "workbench.action.closeActiveEditor", .chord = "Ctrl+W", .when = "global" },
+    .{ .command = "actions.find", .chord = "Ctrl+F", .when = "editorFocus" },
+    .{ .command = "editor.action.startFindReplaceAction", .chord = "Ctrl+H", .when = "editorFocus" },
+    .{ .command = "workbench.view.search", .chord = "Ctrl+Shift+F", .when = "global" },
+    .{ .command = "editor.action.commentLine", .chord = "Ctrl+/", .when = "editorTextFocus" },
+    .{ .command = "editor.action.moveLinesUpAction", .chord = "Alt+Up", .when = "editorTextFocus" },
+    .{ .command = "editor.action.moveLinesDownAction", .chord = "Alt+Down", .when = "editorTextFocus" },
+    .{ .command = "editor.action.copyLinesDownAction", .chord = "Shift+Alt+Down", .when = "editorTextFocus" },
+    .{ .command = "workbench.action.toggleSidebarVisibility", .chord = "Ctrl+B", .when = "global" },
+    .{ .command = "workbench.action.togglePanel", .chord = "Ctrl+J", .when = "global" },
+    .{ .command = "workbench.actions.view.problems", .chord = "Ctrl+Shift+M", .when = "global" },
+    .{ .command = "workbench.action.output.toggleOutput", .chord = "Ctrl+Shift+U", .when = "global" },
+    .{ .command = "editor.action.toggleMinimap", .chord = "Alt+M", .when = "global" },
+    .{ .command = "editor.action.toggleWordWrap", .chord = "Alt+Z", .when = "editorFocus" },
+    .{ .command = "workbench.action.toggleZenMode", .chord = "Alt+Shift+Z", .when = "global" },
+    .{ .command = "workbench.action.openSettings", .chord = "Ctrl+,", .when = "global" },
+    .{ .command = "workbench.action.openGlobalKeybindings", .chord = "Ctrl+K", .when = "global" },
+    .{ .command = "workbench.action.focusSideBar", .chord = "F6", .when = "global" },
+    .{ .command = "workbench.action.navigateTiles", .chord = "Ctrl+Alt+Arrows", .when = "global" },
+    .{ .command = "workbench.action.quit", .chord = "Ctrl+Q", .when = "global" },
+};
+
+const keybinding_commands = [keybinding_items.len]CommandId{
+    .open_palette,
+    .quick_open,
+    .go_to_symbol,
+    .go_to_line,
+    .save,
+    .new_file,
+    .close_tab,
+    .find,
+    .replace,
+    .view_search,
+    .toggle_comment,
+    .move_line_up,
+    .move_line_down,
+    .duplicate_line,
+    .toggle_sidebar,
+    .toggle_panel,
+    .view_problems,
+    .view_output,
+    .toggle_minimap,
+    .toggle_wrap,
+    .toggle_zen_mode,
+    .open_settings,
+    .open_keybindings,
+    .focus_explorer,
+    .focus_editor,
+    .quit,
+};
+
+const PanelTab = enum(usize) {
+    problems = 0,
+    todos = 1,
+    output = 2,
+};
+
+const editor_context_items = [_]zui.MenuItem{
+    .{ .label = "Go to Symbol...", .key = "Ctrl+Shift+O", .id = @intFromEnum(CommandId.go_to_symbol) },
+    .{ .label = "Go to Line...", .key = "Ctrl+G", .id = @intFromEnum(CommandId.go_to_line) },
+    zui.MenuItem.separator,
+    .{ .label = "Toggle Line Comment", .key = "Ctrl+/", .id = @intFromEnum(CommandId.toggle_comment) },
+    .{ .label = "Move Line Up", .key = "Alt+Up", .id = @intFromEnum(CommandId.move_line_up) },
+    .{ .label = "Move Line Down", .key = "Alt+Down", .id = @intFromEnum(CommandId.move_line_down) },
+    .{ .label = "Duplicate Line", .key = "Shift+Alt+Down", .id = @intFromEnum(CommandId.duplicate_line) },
+    zui.MenuItem.separator,
+    .{ .label = "Find", .key = "Ctrl+F", .id = @intFromEnum(CommandId.find) },
+    .{ .label = "Replace", .key = "Ctrl+H", .id = @intFromEnum(CommandId.replace) },
+    zui.MenuItem.separator,
+    .{ .label = "Save", .key = "Ctrl+S", .id = @intFromEnum(CommandId.save) },
+};
+
+const explorer_context_items = [_]zui.MenuItem{
+    .{ .label = "New File...", .key = "Ctrl+N", .id = @intFromEnum(CommandId.new_file) },
+    .{ .label = "New Folder...", .id = @intFromEnum(CommandId.new_folder) },
+    zui.MenuItem.separator,
+    .{ .label = "Rename...", .id = @intFromEnum(CommandId.rename_entry) },
+    .{ .label = "Delete", .id = @intFromEnum(CommandId.delete_entry) },
+    zui.MenuItem.separator,
+    .{ .label = "Toggle Hidden Files", .id = @intFromEnum(CommandId.toggle_hidden) },
+};
+
+const tab_context_items = [_]zui.MenuItem{
+    .{ .label = "Pin / Unpin Tab", .id = @intFromEnum(CommandId.pin_tab) },
+    zui.MenuItem.separator,
+    .{ .label = "Close Tab", .key = "Ctrl+W", .id = @intFromEnum(CommandId.close_tab) },
+    .{ .label = "Close Other Tabs", .id = @intFromEnum(CommandId.close_other_tabs) },
+    .{ .label = "Close Saved Tabs", .id = @intFromEnum(CommandId.close_saved_tabs) },
+};
+
+fn wildcardMatch(pattern: []const u8, candidate: []const u8) bool {
+    var pi: usize = 0;
+    var ci: usize = 0;
+    var star_pi: ?usize = null;
+    var star_ci: usize = 0;
+    while (ci < candidate.len) {
+        if (pi < pattern.len and (pattern[pi] == '?' or pattern[pi] == candidate[ci])) {
+            pi += 1;
+            ci += 1;
+        } else if (pi < pattern.len and pattern[pi] == '*') {
+            star_pi = pi;
+            pi += 1;
+            star_ci = ci;
+        } else if (star_pi) |sp| {
+            pi = sp + 1;
+            star_ci += 1;
+            ci = star_ci;
+        } else {
+            return false;
+        }
+    }
+    while (pi < pattern.len and pattern[pi] == '*') pi += 1;
+    return pi == pattern.len;
+}
+
+fn matchesGlobList(rel_path: []const u8, raw_csv: []const u8) bool {
+    const base = std.fs.path.basename(rel_path);
+    var parts = std.mem.splitScalar(u8, raw_csv, ',');
+    while (parts.next()) |raw| {
+        const pat = std.mem.trim(u8, raw, " \t");
+        if (pat.len == 0) continue;
+        const target = if (std.mem.indexOfScalar(u8, pat, '/') != null) rel_path else base;
+        if (wildcardMatch(pat, target)) return true;
+    }
+    return false;
+}
+
+const ParsedTodo = struct {
+    kind: @FieldType(zui.code.TodoComment, "kind"),
+    author: []const u8,
+    text: []const u8,
+};
+
+fn extractTodoTag(line: []const u8) ?ParsedTodo {
+    const tags = [_]struct { label: []const u8, kind: @FieldType(zui.code.TodoComment, "kind") }{
+        .{ .label = "FIXME", .kind = .fixme },
+        .{ .label = "TODO", .kind = .todo },
+        .{ .label = "HACK", .kind = .hack },
+        .{ .label = "NOTE", .kind = .note },
+    };
+    const comment_pos = std.mem.indexOf(u8, line, "//") orelse
+        std.mem.indexOfScalar(u8, line, '#') orelse
+        std.mem.indexOf(u8, line, "--") orelse
+        std.mem.indexOf(u8, line, "/*") orelse return null;
+    const scope = line[comment_pos..];
+
+    for (tags) |t| {
+        const idx = std.mem.indexOf(u8, scope, t.label) orelse continue;
+        if (idx > 0) {
+            const prev = scope[idx - 1];
+            if (std.ascii.isAlphanumeric(prev) or prev == '_') continue;
+        }
+        var rest = scope[idx + t.label.len ..];
+        if (rest.len == 0) continue;
+        const next_c = rest[0];
+        if (next_c != ':' and next_c != '(' and next_c != ' ' and next_c != '\t') continue;
+
+        var author: []const u8 = "";
+        if (rest[0] == '(') {
+            if (std.mem.indexOfScalar(u8, rest[1..], ')')) |close_idx| {
+                author = std.mem.trim(u8, rest[1 .. 1 + close_idx], " \t");
+                rest = rest[2 + close_idx ..];
+            }
+        }
+        rest = std.mem.trimStart(u8, rest, ": \t-");
+        rest = std.mem.trimEnd(u8, rest, " \t\r*/");
+        if (rest.len == 0) rest = t.label;
+        return .{ .kind = t.kind, .author = author, .text = rest };
+    }
+    return null;
+}
 
 const LanguageInfo = struct {
     name: []const u8,
@@ -390,7 +627,22 @@ pub const Model = struct {
     root_name: []u8,
     show_hidden: bool = false,
     show_minimap: bool = true,
+    show_sticky_scroll: bool = true,
+    show_breadcrumbs: bool = true,
+    word_wrap: bool = false,
+    line_numbers: bool = true,
+    auto_indent: bool = true,
+    auto_close_brackets: bool = true,
+    tab_width: u16 = 4,
+
+    zen_mode: bool = false,
+    zen_saved_sidebar: bool = true,
+    zen_saved_minimap: bool = true,
+    zen_saved_panel: bool = false,
+    zen_saved_breadcrumbs: bool = true,
+
     focus: FocusZone = .editor,
+    editor_surface: EditorSurface = .buffer,
     sidebar_view: SidebarView = .explorer,
     need_fit: bool = true,
 
@@ -419,6 +671,8 @@ pub const Model = struct {
     sidebar_split: zui.SplitPane = undefined, // initialized in `init`
     /// The row of the mouse while it is on the divider or drags it.
     divider_hover: ?u16 = null,
+    panel_split: zui.SplitPane = undefined, // initialized in `init`
+    panel_divider_hover: ?u16 = null,
     /// Last reported mouse position, for live pointer shapes.
     mouse_pos: ?zui.Position = null,
 
@@ -428,9 +682,9 @@ pub const Model = struct {
     explorer_strings: std.ArrayList([]u8) = .empty,
     expanded_dirs: std.ArrayList([]u8) = .empty,
 
-    ws_search_input: zui.TextInput,
+    workspace_search: zui.code.WorkspaceSearch = .{ .show_header = false },
     ws_search_focused_input: bool = true,
-    search_results: zui.code.SearchResults = .{ .empty_text = "Enter query and press Enter" },
+    search_results: zui.code.SearchResults = .{ .empty_text = "Type to search workspace" },
     search_files: std.ArrayList(zui.code.SearchFile) = .empty,
     search_hits: std.ArrayList([]zui.code.SearchHit) = .empty,
     search_folded: std.ArrayList(bool) = .empty,
@@ -442,13 +696,56 @@ pub const Model = struct {
 
     outline: zui.code.SymbolOutline = .{},
 
-    // Editor & tabs
+    // Editor, tabs, sticky scroll & workbench surfaces
     buffers: std.ArrayList(BufferDoc) = .empty,
     active_buffer: usize = 0,
     tabs_bar: zui.code.EditorTabs = .{ .show_split_button = false },
     tab_items: std.ArrayList(zui.code.EditorTab) = .empty,
+    sticky_context: zui.code.StickyContext = .{},
     minimap: zui.code.Minimap = .{},
     minimap_marks: std.ArrayList(zui.code.Minimap.Mark) = .empty,
+
+    welcome_page: zui.code.WelcomePage = .{
+        .title = "ZigCode",
+        .subtitle = "Editing evolved, in the terminal",
+        .actions = &welcome_actions,
+    },
+    welcome_recent: [5]zui.code.RecentWorkspace = undefined,
+    welcome_recent_len: usize = 0,
+    welcome_walkthroughs: [3]zui.code.WalkthroughItem = .{
+        .{ .id = "explore", .title = "Navigate files & symbols (Ctrl+P / Ctrl+Shift+O)", .done = 0, .total = 1 },
+        .{ .id = "search", .title = "Search & replace across workspace (Ctrl+Shift+F)", .done = 0, .total = 1 },
+        .{ .id = "customize", .title = "Inspect Problems/TODOs & Settings (Ctrl+J / Ctrl+,)", .done = 0, .total = 1 },
+    },
+
+    settings_editor: zui.code.SettingsEditor = .{},
+    settings_items: [9]zui.code.SettingItem = undefined,
+    keybindings_editor: zui.code.KeybindingsEditor = .{ .items = &keybinding_items },
+
+    // Bottom panel (Problems / TODOs / Output)
+    panel_open: bool = false,
+    output_panel: zui.code.OutputPanel = .{
+        .channel = "Workbench",
+    },
+    panel_tabs: [3]zui.code.OutputPanelTab = .{
+        .{ .title = "PROBLEMS" },
+        .{ .title = "TODOS" },
+        .{ .title = "OUTPUT" },
+    },
+    diagnostics_list: zui.code.DiagnosticsList = .{ .empty_text = "No problems detected in workspace" },
+    diag_files: std.ArrayList(zui.code.DiagnosticFile) = .empty,
+    diag_slices: std.ArrayList([]zui.code.Diagnostic) = .empty,
+    diag_folded: std.ArrayList(bool) = .empty,
+    diag_strings: std.ArrayList([]u8) = .empty,
+
+    todo_scanner: zui.code.TodoScanner = .{ .empty_text = "No TODO/FIXME comments found in workspace" },
+    todo_items: std.ArrayList(zui.code.TodoComment) = .empty,
+    todo_strings: std.ArrayList([]u8) = .empty,
+
+    output_lines: std.ArrayList(zui.code.OutputLine) = .empty,
+    output_strings: std.ArrayList([]u8) = .empty,
+    log_seq: u32 = 0,
+    analysis_dirty: bool = true,
 
     // In-file find & replace
     find_open: bool = false,
@@ -463,6 +760,7 @@ pub const Model = struct {
     quick_open_strings: std.ArrayList([]u8) = .empty,
     quick_open_mode_cache: zui.code.QuickOpenMode = .files,
     palette: zui.CommandPalette = .{ .commands = &palette_commands },
+    context_menu: zui.ContextMenu = .{},
 
     // Modal dialog (file ops / unsaved changes)
     dialog_task: ?DialogTask = null,
@@ -482,6 +780,7 @@ pub const Model = struct {
     screen_area: Rect = .{},
     activity_area: Rect = .{},
     split_area: Rect = .{},
+    main_split_area: Rect = .{},
     sidebar_area: Rect = .{},
     sidebar_body_area: Rect = .{},
     search_input_area: Rect = .{},
@@ -489,8 +788,10 @@ pub const Model = struct {
     tabs_area: Rect = .{},
     breadcrumbs_area: Rect = .{},
     find_area: Rect = .{},
+    sticky_area: Rect = .{},
     editor_area: Rect = .{},
     minimap_area: Rect = .{},
+    panel_area: Rect = .{},
     dialog_area: Rect = .{},
 
     pub fn init(allocator: std.mem.Allocator, io: std.Io, start_path: []const u8) !Model {
@@ -528,7 +829,14 @@ pub const Model = struct {
                 .style = Style.default.withDim(),
                 .focused_style = Style.default.withFg(.bright_cyan).withBold(),
             },
-            .ws_search_input = .init(allocator),
+            .panel_split = .{
+                .direction = .vertical,
+                .ratio = 0.66,
+                .min_first = 6,
+                .min_second = 5,
+                .style = Style.default.withDim(),
+                .focused_style = Style.default.withFg(.bright_cyan).withBold(),
+            },
             .find_query = .init(allocator),
             .find_replace = .init(allocator),
             .dialog_input = .init(allocator),
@@ -537,12 +845,15 @@ pub const Model = struct {
         try m.expanded_dirs.append(allocator, try allocator.dupe(u8, "src"));
         try m.expanded_dirs.append(allocator, try allocator.dupe(u8, "examples"));
         try m.refreshWorkspace();
+        m.appendLog(.info, "workspace", "Loaded {s} ({d} entries)", .{ m.root_name, m.explorer_entries.items.len });
 
         if (open_file_rel) |rel| {
             try m.openFile(rel, false);
         } else {
             m.openInitialFile();
         }
+        m.refreshSettingsItems();
+        m.ensureAnalysisFresh();
         m.wire();
         return m;
     }
@@ -559,7 +870,6 @@ pub const Model = struct {
 
     pub fn deinit(self: *Model) void {
         if (self.icon_set) |set| self.allocator.destroy(set);
-        self.ws_search_input.deinit();
         self.find_query.deinit();
         self.find_replace.deinit();
         self.dialog_input.deinit();
@@ -584,6 +894,18 @@ pub const Model = struct {
         self.search_folded.deinit(self.allocator);
         self.search_strings.deinit(self.allocator);
 
+        self.clearAnalysis();
+        self.diag_files.deinit(self.allocator);
+        self.diag_slices.deinit(self.allocator);
+        self.diag_folded.deinit(self.allocator);
+        self.diag_strings.deinit(self.allocator);
+        self.todo_items.deinit(self.allocator);
+        self.todo_strings.deinit(self.allocator);
+
+        self.clearOutput();
+        self.output_lines.deinit(self.allocator);
+        self.output_strings.deinit(self.allocator);
+
         self.clearQuickOpen();
         self.quick_open_items.deinit(self.allocator);
         self.quick_open_strings.deinit(self.allocator);
@@ -604,7 +926,9 @@ pub const Model = struct {
         self.search_results.files = self.search_files.items;
         self.search_results.folded = self.search_folded.items;
         self.search_results.focused = (self.focus == .sidebar and self.sidebar_view == .search and !self.ws_search_focused_input);
-        self.ws_search_input.focused = (self.focus == .sidebar and self.sidebar_view == .search and self.ws_search_focused_input);
+        self.workspace_search.focused = (self.focus == .sidebar and self.sidebar_view == .search and self.ws_search_focused_input);
+        self.workspace_search.match_count = self.search_results.count();
+        self.workspace_search.file_count = self.search_files.items.len;
 
         self.activity_items[0].badge = 0;
         self.activity_items[1].badge = @intCast(@min(self.search_results.count(), 999));
@@ -638,7 +962,394 @@ pub const Model = struct {
         else
             Style.default.withDim();
 
+        self.refreshWelcomeData();
+        self.welcome_page.focused = (self.focus == .editor and self.editor_surface == .buffer and self.buffers.items.len == 0);
+
+        self.refreshSettingsItems();
+        self.settings_editor.items = &self.settings_items;
+        self.settings_editor.focused = (self.focus == .editor and self.editor_surface == .settings);
+
+        self.keybindings_editor.items = &keybinding_items;
+        self.keybindings_editor.focused = (self.focus == .editor and self.editor_surface == .keybindings);
+
+        if (self.panel_open) self.ensureAnalysisFresh();
+        self.diagnostics_list.files = self.diag_files.items;
+        self.diagnostics_list.folded = self.diag_folded.items;
+        self.diagnostics_list.focused = (self.focus == .panel and self.output_panel.active_tab == @intFromEnum(PanelTab.problems));
+
+        self.todo_scanner.items = self.todo_items.items;
+        self.todo_scanner.focused = (self.focus == .panel and self.output_panel.active_tab == @intFromEnum(PanelTab.todos));
+
+        const total_probs = self.diagnostics_list.count(.@"error") + self.diagnostics_list.count(.warning) + self.diagnostics_list.count(.info) + self.diagnostics_list.count(.hint);
+        self.panel_tabs[0].badge = @intCast(@min(total_probs, 999));
+        self.panel_tabs[1].badge = @intCast(@min(self.todo_items.items.len, 999));
+        self.panel_tabs[2].badge = 0;
+        self.output_panel.tabs = &self.panel_tabs;
+        self.output_panel.focused = (self.focus == .panel);
+
         self.quick_open.items = self.quick_open_items.items;
+    }
+
+    fn setWorkspaceQuery(self: *Model, q: []const u8) void {
+        const n = @min(q.len, self.workspace_search.query.bytes.len);
+        @memcpy(self.workspace_search.query.bytes[0..n], q[0..n]);
+        self.workspace_search.query.len = n;
+    }
+
+    fn setWorkspaceReplace(self: *Model, rep: []const u8) void {
+        const n = @min(rep.len, self.workspace_search.replace.bytes.len);
+        @memcpy(self.workspace_search.replace.bytes[0..n], rep[0..n]);
+        self.workspace_search.replace.len = n;
+    }
+
+    fn workspaceSearchHeight(self: *const Model) u16 {
+        var h: u16 = if (self.workspace_search.show_header) 2 else 1;
+        if (self.workspace_search.show_replace) h += 1;
+        if (self.workspace_search.show_files) h += 2;
+        return h;
+    }
+
+    fn refreshWelcomeData(self: *Model) void {
+        var n: usize = 0;
+        for (self.explorer_entries.items) |e| {
+            if (e.kind != .file) continue;
+            self.welcome_recent[n] = .{ .name = e.name, .path = e.path };
+            n += 1;
+            if (n >= self.welcome_recent.len) break;
+        }
+        self.welcome_recent_len = n;
+        self.welcome_page.recent = self.welcome_recent[0..n];
+        if (self.buffers.items.len > 0) self.welcome_walkthroughs[0].done = 1;
+        if (self.search_files.items.len > 0) self.welcome_walkthroughs[1].done = 1;
+        if (self.panel_open or self.editor_surface == .settings) self.welcome_walkthroughs[2].done = 1;
+        self.welcome_page.walkthroughs = &self.welcome_walkthroughs;
+    }
+
+    fn refreshSettingsItems(self: *Model) void {
+        const tab_str: []const u8 = switch (self.tab_width) {
+            2 => "2",
+            8 => "8",
+            else => "4",
+        };
+        self.settings_items = .{
+            .{
+                .id = "editor.minimap.enabled",
+                .category = "Editor",
+                .title = "Minimap",
+                .description = "Render code overview strip beside the editor.",
+                .kind = .boolean,
+                .value = if (self.show_minimap) "true" else "false",
+                .default_value = "true",
+                .modified = !self.show_minimap,
+            },
+            .{
+                .id = "editor.stickyScroll.enabled",
+                .category = "Editor",
+                .title = "Sticky Scroll",
+                .description = "Pin enclosing struct and function headers at the top of the editor.",
+                .kind = .boolean,
+                .value = if (self.show_sticky_scroll) "true" else "false",
+                .default_value = "true",
+                .modified = !self.show_sticky_scroll,
+            },
+            .{
+                .id = "breadcrumbs.enabled",
+                .category = "Workbench",
+                .title = "Breadcrumbs",
+                .description = "Show file path and active symbol trail under the tab bar.",
+                .kind = .boolean,
+                .value = if (self.show_breadcrumbs) "true" else "false",
+                .default_value = "true",
+                .modified = !self.show_breadcrumbs,
+            },
+            .{
+                .id = "editor.wordWrap",
+                .category = "Editor",
+                .title = "Word Wrap",
+                .description = "Wrap long lines within the editor viewport.",
+                .kind = .boolean,
+                .value = if (self.word_wrap) "true" else "false",
+                .default_value = "false",
+                .modified = self.word_wrap,
+            },
+            .{
+                .id = "editor.lineNumbers",
+                .category = "Editor",
+                .title = "Line Numbers",
+                .description = "Display line numbers in the editor gutter.",
+                .kind = .boolean,
+                .value = if (self.line_numbers) "true" else "false",
+                .default_value = "true",
+                .modified = !self.line_numbers,
+            },
+            .{
+                .id = "editor.autoIndent",
+                .category = "Editor",
+                .title = "Auto Indent",
+                .description = "Preserve indentation when inserting new lines.",
+                .kind = .boolean,
+                .value = if (self.auto_indent) "true" else "false",
+                .default_value = "true",
+                .modified = !self.auto_indent,
+            },
+            .{
+                .id = "editor.autoClosingBrackets",
+                .category = "Editor",
+                .title = "Auto Closing Brackets",
+                .description = "Automatically insert matching closing brackets and quotes.",
+                .kind = .boolean,
+                .value = if (self.auto_close_brackets) "true" else "false",
+                .default_value = "true",
+                .modified = !self.auto_close_brackets,
+            },
+            .{
+                .id = "editor.tabSize",
+                .category = "Editor",
+                .title = "Tab Size",
+                .description = "Spaces per indentation stop (2, 4, or 8).",
+                .kind = .choice,
+                .value = tab_str,
+                .default_value = "4",
+                .modified = self.tab_width != 4,
+            },
+            .{
+                .id = "files.showHidden",
+                .category = "Files",
+                .title = "Show Hidden Files",
+                .description = "Include dotfiles in the file explorer and workspace search.",
+                .kind = .boolean,
+                .value = if (self.show_hidden) "true" else "false",
+                .default_value = "false",
+                .modified = self.show_hidden,
+            },
+        };
+    }
+
+    fn applySettingsToBuffers(self: *Model) void {
+        for (self.buffers.items) |*b| {
+            b.area.wrap = self.word_wrap;
+            b.area.line_numbers = self.line_numbers;
+            b.area.auto_indent = self.auto_indent;
+            b.area.tab_width = self.tab_width;
+        }
+        self.need_fit = true;
+    }
+
+    fn handleSettingsRequest(self: *Model, req: zui.code.SettingsRequest) void {
+        if (req.action == .switch_scope) return;
+        const reset = (req.action == .reset);
+        switch (req.index) {
+            0 => self.show_minimap = if (reset) true else !self.show_minimap,
+            1 => {
+                self.show_sticky_scroll = if (reset) true else !self.show_sticky_scroll;
+                self.need_fit = true;
+            },
+            2 => {
+                self.show_breadcrumbs = if (reset) true else !self.show_breadcrumbs;
+                self.need_fit = true;
+            },
+            3 => {
+                self.word_wrap = if (reset) false else !self.word_wrap;
+                self.applySettingsToBuffers();
+            },
+            4 => {
+                self.line_numbers = if (reset) true else !self.line_numbers;
+                self.applySettingsToBuffers();
+            },
+            5 => {
+                self.auto_indent = if (reset) true else !self.auto_indent;
+                self.applySettingsToBuffers();
+            },
+            6 => self.auto_close_brackets = if (reset) true else !self.auto_close_brackets,
+            7 => {
+                if (reset) {
+                    self.tab_width = 4;
+                } else if (req.action == .cycle_prev) {
+                    self.tab_width = switch (self.tab_width) {
+                        8 => 4,
+                        4 => 2,
+                        else => 8,
+                    };
+                } else {
+                    self.tab_width = switch (self.tab_width) {
+                        2 => 4,
+                        4 => 8,
+                        else => 2,
+                    };
+                }
+                self.applySettingsToBuffers();
+            },
+            8 => {
+                self.show_hidden = if (reset) false else !self.show_hidden;
+                self.refreshWorkspace() catch {};
+            },
+            else => return,
+        }
+        self.refreshSettingsItems();
+        self.appendLog(.info, "settings", "Updated {s} = {s}", .{
+            self.settings_items[req.index].id,
+            self.settings_items[req.index].value,
+        });
+    }
+
+    fn clearOutput(self: *Model) void {
+        for (self.output_strings.items) |s| self.allocator.free(s);
+        self.output_strings.clearRetainingCapacity();
+        self.output_lines.clearRetainingCapacity();
+    }
+
+    fn appendLog(self: *Model, severity: zui.code.OutputSeverity, source: []const u8, comptime fmt: []const u8, args: anytype) void {
+        self.log_seq +|= 1;
+        const ts = std.fmt.allocPrint(self.allocator, "#{d:0>3}", .{self.log_seq}) catch return;
+        self.output_strings.append(self.allocator, ts) catch {
+            self.allocator.free(ts);
+            return;
+        };
+        const msg = std.fmt.allocPrint(self.allocator, fmt, args) catch return;
+        self.output_strings.append(self.allocator, msg) catch {
+            self.allocator.free(msg);
+            return;
+        };
+        self.output_lines.append(self.allocator, .{
+            .timestamp = ts,
+            .source = source,
+            .message = msg,
+            .severity = severity,
+        }) catch return;
+        if (self.output_panel.follow_tail) {
+            self.output_panel.selected = self.output_lines.items.len -| 1;
+        }
+    }
+
+    fn clearAnalysis(self: *Model) void {
+        for (self.diag_slices.items) |sl| self.allocator.free(sl);
+        self.diag_slices.clearRetainingCapacity();
+        for (self.diag_strings.items) |s| self.allocator.free(s);
+        self.diag_strings.clearRetainingCapacity();
+        self.diag_files.clearRetainingCapacity();
+        self.diag_folded.clearRetainingCapacity();
+        self.diagnostics_list.files = &.{};
+        self.diagnostics_list.folded = &.{};
+
+        for (self.todo_strings.items) |s| self.allocator.free(s);
+        self.todo_strings.clearRetainingCapacity();
+        self.todo_items.clearRetainingCapacity();
+        self.todo_scanner.items = &.{};
+    }
+
+    fn ensureAnalysisFresh(self: *Model) void {
+        if (!self.analysis_dirty) return;
+        self.scanWorkspaceAnalysis() catch {};
+    }
+
+    fn scanWorkspaceAnalysis(self: *Model) !void {
+        self.clearAnalysis();
+        self.analysis_dirty = false;
+
+        var scanned: usize = 0;
+        for (self.explorer_entries.items) |entry| {
+            if (entry.kind != .file) continue;
+            if (scanned >= max_search_files) break;
+
+            var disk_text: ?[]u8 = null;
+            defer if (disk_text) |d| self.allocator.free(d);
+            const content: []const u8 = blk: {
+                for (self.buffers.items) |*b| {
+                    if (std.mem.eql(u8, b.path, entry.path)) break :blk b.area.text();
+                }
+                const abs = try self.resolveAbsPath(entry.path);
+                defer self.allocator.free(abs);
+                disk_text = self.readFileText(abs) catch continue;
+                break :blk disk_text.?;
+            };
+            scanned += 1;
+
+            const is_zig = std.mem.endsWith(u8, entry.path, ".zig");
+            var file_diags: std.ArrayList(zui.code.Diagnostic) = .empty;
+            defer file_diags.deinit(self.allocator);
+
+            var line_no: usize = 1;
+            var lines = std.mem.splitScalar(u8, content, '\n');
+            while (lines.next()) |line| : (line_no += 1) {
+                if (std.mem.startsWith(u8, line, "<<<<<<<") or
+                    std.mem.startsWith(u8, line, "=======") or
+                    std.mem.startsWith(u8, line, ">>>>>>>"))
+                {
+                    const msg = try self.allocator.dupe(u8, "Unresolved git merge conflict marker");
+                    try self.diag_strings.append(self.allocator, msg);
+                    try file_diags.append(self.allocator, .{
+                        .severity = .@"error",
+                        .message = msg,
+                        .line = line_no,
+                        .column = 1,
+                        .code = "merge-conflict",
+                    });
+                } else if (is_zig and std.mem.indexOfScalar(u8, line, '\t') != null) {
+                    const col = (std.mem.indexOfScalar(u8, line, '\t') orelse 0) + 1;
+                    const msg = try self.allocator.dupe(u8, "Tab character in Zig source (zig fmt expects spaces)");
+                    try self.diag_strings.append(self.allocator, msg);
+                    try file_diags.append(self.allocator, .{
+                        .severity = .warning,
+                        .message = msg,
+                        .line = line_no,
+                        .column = col,
+                        .code = "zig-fmt",
+                    });
+                }
+
+                if (extractTodoTag(line)) |parsed| {
+                    if (self.todo_items.items.len < 256) {
+                        const file_copy = try self.allocator.dupe(u8, entry.path);
+                        try self.todo_strings.append(self.allocator, file_copy);
+                        const txt_copy = try self.allocator.dupe(u8, parsed.text);
+                        try self.todo_strings.append(self.allocator, txt_copy);
+                        const author_copy: []const u8 = if (parsed.author.len > 0) blk: {
+                            const a = try self.allocator.dupe(u8, parsed.author);
+                            try self.todo_strings.append(self.allocator, a);
+                            break :blk a;
+                        } else "";
+                        try self.todo_items.append(self.allocator, .{
+                            .kind = parsed.kind,
+                            .text = txt_copy,
+                            .file = file_copy,
+                            .line = @intCast(line_no),
+                            .author = author_copy,
+                        });
+                    }
+                    if (parsed.kind == .fixme and file_diags.items.len < 32) {
+                        const msg = try std.fmt.allocPrint(self.allocator, "FIXME: {s}", .{parsed.text});
+                        try self.diag_strings.append(self.allocator, msg);
+                        try file_diags.append(self.allocator, .{
+                            .severity = .warning,
+                            .message = msg,
+                            .line = line_no,
+                            .column = 1,
+                            .code = "fixme",
+                        });
+                    }
+                }
+            }
+
+            if (file_diags.items.len > 0) {
+                const slice = try file_diags.toOwnedSlice(self.allocator);
+                try self.diag_slices.append(self.allocator, slice);
+                const pcopy = try self.allocator.dupe(u8, entry.path);
+                try self.diag_strings.append(self.allocator, pcopy);
+                try self.diag_files.append(self.allocator, .{
+                    .path = pcopy,
+                    .items = slice,
+                });
+                try self.diag_folded.append(self.allocator, false);
+            }
+        }
+
+        self.diagnostics_list.files = self.diag_files.items;
+        self.diagnostics_list.folded = self.diag_folded.items;
+        self.diagnostics_list.selected = 0;
+        self.diagnostics_list.offset = 0;
+        self.todo_scanner.items = self.todo_items.items;
+        self.todo_scanner.selected = 0;
+        self.todo_scanner.offset = 0;
     }
 
     fn clearExplorer(self: *Model) void {
@@ -689,7 +1400,8 @@ pub const Model = struct {
         return .{
             .area = &buf.area,
             .comment = buf.lang.comment,
-            .focused = (self.focus == .editor and !self.quick_open.is_open and !self.palette.is_open and self.dialog_task == null),
+            .auto_close = self.auto_close_brackets,
+            .focused = (self.focus == .editor and self.editor_surface == .buffer and !self.quick_open.is_open and !self.palette.is_open and !self.context_menu.is_open and self.dialog_task == null),
         };
     }
 
@@ -717,6 +1429,7 @@ pub const Model = struct {
         defer root_dir.close(self.io);
         try self.scanDir(root_dir, "", 0);
         try self.syncTabAndBufferMeta();
+        self.analysis_dirty = true;
     }
 
     fn shouldSkipDir(name: []const u8) bool {
@@ -889,6 +1602,7 @@ pub const Model = struct {
             if (std.mem.eql(u8, b.path, rel_path)) {
                 self.active_buffer = i;
                 if (!preview) b.preview = false;
+                self.editor_surface = .buffer;
                 self.focus = .editor;
                 self.need_fit = true;
                 try self.syncTabAndBufferMeta();
@@ -906,17 +1620,25 @@ pub const Model = struct {
                 error.InvalidUtf8 => "File is not valid UTF-8",
                 else => @errorName(err),
             });
+            self.appendLog(.warning, "files", "Failed to open {s}: {s}", .{ rel_path, @errorName(err) });
             return err;
         };
         defer self.allocator.free(content);
 
         var doc = try BufferDoc.init(self.allocator, rel_path, abs_path, content);
         doc.preview = preview;
+        doc.area.wrap = self.word_wrap;
+        doc.area.line_numbers = self.line_numbers;
+        doc.area.auto_indent = self.auto_indent;
+        doc.area.tab_width = self.tab_width;
+        const lang_name = doc.lang.name;
         try self.buffers.append(self.allocator, doc);
         self.active_buffer = self.buffers.items.len - 1;
+        self.editor_surface = .buffer;
         self.focus = .editor;
         self.need_fit = true;
         try self.syncTabAndBufferMeta();
+        self.appendLog(.info, "editor", "Opened {s} ({s})", .{ rel_path, lang_name });
         self.setStatus("Opened {s}", .{rel_path});
     }
 
@@ -928,6 +1650,9 @@ pub const Model = struct {
         b.markSaved();
         try b.refreshSymbols();
         try self.syncTabAndBufferMeta();
+        self.analysis_dirty = true;
+        self.ensureAnalysisFresh();
+        self.appendLog(.info, "files", "Saved {s}", .{b.path});
         self.toast.push(.success, "Saved file");
         self.setStatus("Saved {s}", .{b.path});
     }
@@ -1016,9 +1741,154 @@ pub const Model = struct {
         }
         b.area.anchor = null;
         b.area.cursor = offset;
+        self.editor_surface = .buffer;
         self.focus = .editor;
         self.need_fit = true;
         self.setStatus("Line {d}", .{cur_line});
+    }
+
+    fn jumpToFileLine(self: *Model, rel_path: []const u8, line_1based: usize) void {
+        self.openFile(rel_path, false) catch return;
+        self.gotoLine(line_1based);
+    }
+
+    fn closeOtherTabs(self: *Model) void {
+        if (self.buffers.items.len <= 1) return;
+        const keep_path = self.allocator.dupe(u8, self.buffers.items[self.active_buffer].path) catch return;
+        defer self.allocator.free(keep_path);
+        var i: usize = self.buffers.items.len;
+        while (i > 0) {
+            i -= 1;
+            const b = &self.buffers.items[i];
+            if (std.mem.eql(u8, b.path, keep_path) or b.pinned or b.isDirty()) continue;
+            self.forceCloseTab(i);
+        }
+    }
+
+    fn closeSavedTabs(self: *Model) void {
+        var i: usize = self.buffers.items.len;
+        while (i > 0) {
+            i -= 1;
+            const b = &self.buffers.items[i];
+            if (b.pinned or b.isDirty()) continue;
+            self.forceCloseTab(i);
+        }
+    }
+
+    fn togglePinActiveTab(self: *Model) void {
+        if (self.active_buffer >= self.buffers.items.len) return;
+        self.buffers.items[self.active_buffer].pinned = !self.buffers.items[self.active_buffer].pinned;
+        self.buffers.items[self.active_buffer].preview = false;
+        self.syncTabAndBufferMeta() catch {};
+    }
+
+    fn toggleLineComment(self: *Model) void {
+        const b = self.activeBuffer() orelse return;
+        var ed: zui.code.CodeEditor = .{
+            .area = &b.area,
+            .comment = b.lang.comment,
+            .auto_close = self.auto_close_brackets,
+            .focused = true,
+        };
+        if (ed.handleKey(.{ .code = .{ .char = '/' }, .mods = .{ .ctrl = true } }) catch false) {
+            b.preview = false;
+            b.refreshSymbols() catch {};
+            self.syncTabAndBufferMeta() catch {};
+            self.analysis_dirty = true;
+            self.need_fit = true;
+        }
+    }
+
+    fn moveLine(self: *Model, up: bool) !void {
+        const b = self.activeBuffer() orelse return;
+        const items = b.area.text();
+        const line_start = if (std.mem.lastIndexOfScalar(u8, items[0..b.area.cursor], '\n')) |nl| nl + 1 else 0;
+        const line_end = std.mem.indexOfScalarPos(u8, items, b.area.cursor, '\n') orelse items.len;
+        const col_off = b.area.cursor - line_start;
+
+        if (up) {
+            if (line_start == 0) return;
+            const prev_end = line_start - 1;
+            const prev_start = if (std.mem.lastIndexOfScalar(u8, items[0..prev_end], '\n')) |nl| nl + 1 else 0;
+            const swapped = try std.fmt.allocPrint(self.allocator, "{s}\n{s}", .{ items[line_start..line_end], items[prev_start..prev_end] });
+            defer self.allocator.free(swapped);
+            const new_cursor = prev_start + col_off;
+            b.area.anchor = prev_start;
+            b.area.cursor = line_end;
+            try replaceSelection(&b.area, swapped);
+            b.area.anchor = null;
+            b.area.cursor = new_cursor;
+        } else {
+            if (line_end >= items.len) return;
+            const next_start = line_end + 1;
+            const next_end = std.mem.indexOfScalarPos(u8, items, next_start, '\n') orelse items.len;
+            const next_len = next_end - next_start;
+            const swapped = try std.fmt.allocPrint(self.allocator, "{s}\n{s}", .{ items[next_start..next_end], items[line_start..line_end] });
+            defer self.allocator.free(swapped);
+            const new_cursor = line_start + next_len + 1 + col_off;
+            b.area.anchor = line_start;
+            b.area.cursor = next_end;
+            try replaceSelection(&b.area, swapped);
+            b.area.anchor = null;
+            b.area.cursor = new_cursor;
+        }
+        b.preview = false;
+        b.refreshSymbols() catch {};
+        self.syncTabAndBufferMeta() catch {};
+        self.analysis_dirty = true;
+        self.need_fit = true;
+    }
+
+    fn duplicateLine(self: *Model) !void {
+        const b = self.activeBuffer() orelse return;
+        const items = b.area.text();
+        const line_start = if (std.mem.lastIndexOfScalar(u8, items[0..b.area.cursor], '\n')) |nl| nl + 1 else 0;
+        const line_end = std.mem.indexOfScalarPos(u8, items, b.area.cursor, '\n') orelse items.len;
+        const col_off = b.area.cursor - line_start;
+        const ins = try std.fmt.allocPrint(self.allocator, "\n{s}", .{items[line_start..line_end]});
+        defer self.allocator.free(ins);
+        b.area.anchor = null;
+        b.area.cursor = line_end;
+        try b.area.paste(ins);
+        b.area.anchor = null;
+        b.area.cursor = line_end + 1 + col_off;
+        b.preview = false;
+        b.refreshSymbols() catch {};
+        self.syncTabAndBufferMeta() catch {};
+        self.analysis_dirty = true;
+        self.need_fit = true;
+    }
+
+    fn toggleZenMode(self: *Model) void {
+        if (!self.zen_mode) {
+            self.zen_saved_sidebar = self.activity_bar.sidebar_open;
+            self.zen_saved_minimap = self.show_minimap;
+            self.zen_saved_panel = self.panel_open;
+            self.zen_saved_breadcrumbs = self.show_breadcrumbs;
+            self.zen_mode = true;
+            self.activity_bar.sidebar_open = false;
+            self.show_minimap = false;
+            self.panel_open = false;
+            self.show_breadcrumbs = false;
+            self.focus = .editor;
+            self.toast.push(.info, "Zen Mode enabled (Alt+Shift+Z to exit)");
+        } else {
+            self.zen_mode = false;
+            self.activity_bar.sidebar_open = self.zen_saved_sidebar;
+            self.show_minimap = self.zen_saved_minimap;
+            self.panel_open = self.zen_saved_panel;
+            self.show_breadcrumbs = self.zen_saved_breadcrumbs;
+            self.toast.push(.info, "Zen Mode exited");
+        }
+        self.need_fit = true;
+    }
+
+    fn openPanelTab(self: *Model, tab: PanelTab) void {
+        self.panel_open = true;
+        self.output_panel.active_tab = @intFromEnum(tab);
+        self.focus = .panel;
+        self.ensureAnalysisFresh();
+        self.need_fit = true;
     }
 
     fn runInFileSearch(self: *Model, advance_from: ?usize, backwards: bool) void {
@@ -1124,6 +1994,7 @@ pub const Model = struct {
                 if (sel.len > 0 and zui.code.findNext(sel, q, 0, self.find_bar.options) != null) {
                     replaceSelection(&b.area, rep) catch return;
                     b.preview = false;
+                    self.analysis_dirty = true;
                     self.syncTabAndBufferMeta() catch {};
                 }
                 self.runInFileSearch(b.area.cursor, false);
@@ -1143,6 +2014,7 @@ pub const Model = struct {
                 }
                 if (replaced > 0) {
                     b.preview = false;
+                    self.analysis_dirty = true;
                     b.refreshSymbols() catch {};
                     self.syncTabAndBufferMeta() catch {};
                     self.toast.push(.info, "Replaced all matches");
@@ -1152,17 +2024,35 @@ pub const Model = struct {
         }
     }
 
+    fn workspaceFindOptions(self: *const Model) zui.code.FindOptions {
+        return .{
+            .match_case = self.workspace_search.match_case,
+            .whole_word = self.workspace_search.whole_word,
+            .regex = self.workspace_search.use_regex,
+        };
+    }
+
+    fn fileMatchesSearchGlobs(self: *const Model, rel_path: []const u8) bool {
+        const inc = std.mem.trim(u8, self.workspace_search.include.text(), " \t");
+        if (inc.len > 0 and !matchesGlobList(rel_path, inc)) return false;
+        const exc = std.mem.trim(u8, self.workspace_search.exclude.text(), " \t");
+        if (exc.len > 0 and matchesGlobList(rel_path, exc)) return false;
+        return true;
+    }
+
     fn runWorkspaceSearch(self: *Model) !void {
         self.clearSearchResults();
         defer {
             self.search_results.files = self.search_files.items;
             self.search_results.folded = self.search_folded.items;
         }
-        const q = self.ws_search_input.text();
+        const q = self.workspace_search.query.text();
         if (q.len == 0) return;
+        const opts = self.workspaceFindOptions();
 
         for (self.explorer_entries.items) |entry| {
             if (entry.kind != .file) continue;
+            if (!self.fileMatchesSearchGlobs(entry.path)) continue;
             if (self.search_files.items.len >= max_search_files) break;
 
             // Search in-memory buffer if open, else disk file.
@@ -1184,7 +2074,7 @@ pub const Model = struct {
             // Search the whole text at once, and take the first match of a line.
             var line_no: usize = 1;
             var pos: usize = 0;
-            while (zui.code.findNext(content, q, pos, .{})) |m| {
+            while (zui.code.findNext(content, q, pos, opts)) |m| {
                 line_no += std.mem.count(u8, content[pos..m[0]], "\n");
                 const line_start = if (std.mem.lastIndexOfScalar(u8, content[0..m[0]], '\n')) |nl| nl + 1 else 0;
                 const line_end = std.mem.indexOfScalarPos(u8, content, m[1], '\n') orelse content.len;
@@ -1215,6 +2105,78 @@ pub const Model = struct {
         }
         self.search_results.selected = 0;
         self.search_results.offset = 0;
+    }
+
+    fn replaceAllInWorkspace(self: *Model) !void {
+        const q = self.workspace_search.query.text();
+        if (q.len == 0) return;
+        const rep = self.workspace_search.replace.text();
+        const opts = self.workspaceFindOptions();
+        const cwd = std.Io.Dir.cwd();
+
+        var total_replaced: usize = 0;
+        var files_touched: usize = 0;
+
+        for (self.explorer_entries.items) |entry| {
+            if (entry.kind != .file) continue;
+            if (!self.fileMatchesSearchGlobs(entry.path)) continue;
+
+            // If buffer is open, edit in memory via TextArea selection/replace.
+            var handled_open = false;
+            for (self.buffers.items) |*b| {
+                if (!std.mem.eql(u8, b.path, entry.path)) continue;
+                handled_open = true;
+                var pos: usize = 0;
+                var count: usize = 0;
+                while (zui.code.findNext(b.area.text(), q, pos, opts)) |hit| {
+                    b.area.anchor = hit[0];
+                    b.area.cursor = hit[1];
+                    replaceSelection(&b.area, rep) catch break;
+                    pos = hit[0] + rep.len;
+                    count += 1;
+                }
+                if (count > 0) {
+                    b.preview = false;
+                    b.refreshSymbols() catch {};
+                    total_replaced += count;
+                    files_touched += 1;
+                }
+                break;
+            }
+            if (handled_open) continue;
+
+            const abs = try self.resolveAbsPath(entry.path);
+            defer self.allocator.free(abs);
+            const content = self.readFileText(abs) catch continue;
+            defer self.allocator.free(content);
+
+            if (zui.code.findNext(content, q, 0, opts) == null) continue;
+
+            var out: std.ArrayList(u8) = .empty;
+            defer out.deinit(self.allocator);
+            var pos: usize = 0;
+            var count: usize = 0;
+            while (zui.code.findNext(content, q, pos, opts)) |hit| {
+                try out.appendSlice(self.allocator, content[pos..hit[0]]);
+                try out.appendSlice(self.allocator, rep);
+                pos = hit[1];
+                count += 1;
+            }
+            try out.appendSlice(self.allocator, content[pos..]);
+            try cwd.writeFile(self.io, .{ .sub_path = abs, .data = out.items });
+            total_replaced += count;
+            files_touched += 1;
+        }
+
+        if (total_replaced > 0) {
+            try self.syncTabAndBufferMeta();
+            self.analysis_dirty = true;
+            self.ensureAnalysisFresh();
+            self.appendLog(.info, "search", "Replaced {d} match(es) across {d} file(s)", .{ total_replaced, files_touched });
+            self.setStatus("Replaced {d} in {d} file(s)", .{ total_replaced, files_touched });
+            self.toast.push(.success, "Workspace replace complete");
+        }
+        try self.runWorkspaceSearch();
     }
 
     fn populateQuickOpen(self: *Model, mode: zui.code.QuickOpenMode) !void {
@@ -1406,6 +2368,7 @@ pub const Model = struct {
                     }
                 }
             }
+            self.appendLog(.info, "files", "Deleted {s}", .{target_rel});
             self.toast.push(.success, "Deleted");
             return;
         }
@@ -1434,6 +2397,7 @@ pub const Model = struct {
             if (target_rel.len > 0 and !self.isDirExpanded(target_rel)) {
                 try self.toggleExpandedDir(target_rel);
             }
+            self.appendLog(.info, "files", "Created folder {s}", .{new_rel});
             self.toast.push(.success, "Folder created");
             return;
         }
@@ -1445,6 +2409,7 @@ pub const Model = struct {
             }
             try self.refreshWorkspace();
             try self.openFile(new_rel, false);
+            self.appendLog(.info, "files", "Created file {s}", .{new_rel});
             self.toast.push(.success, "File created");
             return;
         }
@@ -1457,6 +2422,7 @@ pub const Model = struct {
                     break;
                 }
             }
+            self.appendLog(.info, "files", "Renamed {s} -> {s}", .{ target_rel, new_rel });
             self.toast.push(.success, "Renamed");
         }
     }
@@ -1477,21 +2443,74 @@ pub const Model = struct {
             .save_all => self.saveAllDirty() catch |err| self.toast.push(.danger, @errorName(err)),
             .new_file => self.openDialogTask(.new_file, self.selectedFolderRel()),
             .new_folder => self.openDialogTask(.new_folder, self.selectedFolderRel()),
-            .close_tab => self.requestCloseTab(self.active_buffer),
+            .close_tab => {
+                if (self.editor_surface != .buffer) {
+                    self.editor_surface = .buffer;
+                    self.need_fit = true;
+                } else {
+                    self.requestCloseTab(self.active_buffer);
+                }
+            },
+            .close_other_tabs => self.closeOtherTabs(),
+            .close_saved_tabs => self.closeSavedTabs(),
+            .pin_tab => self.togglePinActiveTab(),
+            .rename_entry => if (self.explorer.selectedEntryIndex()) |idx| {
+                self.openDialogTask(.rename, self.explorer_entries.items[idx].path);
+            },
+            .delete_entry => if (self.explorer.selectedEntryIndex()) |idx| {
+                self.openDialogTask(.delete_entry, self.explorer_entries.items[idx].path);
+            },
             .toggle_sidebar => {
                 self.activity_bar.sidebar_open = !self.activity_bar.sidebar_open;
                 if (!self.activity_bar.sidebar_open and self.focus == .sidebar) self.focus = .editor;
             },
             .toggle_minimap => self.show_minimap = !self.show_minimap,
-            .toggle_wrap => if (self.activeBuffer()) |b| {
-                b.area.wrap = !b.area.wrap;
+            .toggle_sticky_scroll => {
+                self.show_sticky_scroll = !self.show_sticky_scroll;
                 self.need_fit = true;
+            },
+            .toggle_breadcrumbs => {
+                self.show_breadcrumbs = !self.show_breadcrumbs;
+                self.need_fit = true;
+            },
+            .toggle_wrap => {
+                self.word_wrap = !self.word_wrap;
+                self.applySettingsToBuffers();
             },
             .toggle_hidden => {
                 self.show_hidden = !self.show_hidden;
                 self.refreshWorkspace() catch {};
             },
+            .toggle_zen_mode => self.toggleZenMode(),
+            .toggle_panel => {
+                self.panel_open = !self.panel_open;
+                if (self.panel_open) {
+                    self.ensureAnalysisFresh();
+                    self.focus = .panel;
+                } else if (self.focus == .panel) {
+                    self.focus = .editor;
+                }
+                self.need_fit = true;
+            },
+            .view_problems => self.openPanelTab(.problems),
+            .view_todos => self.openPanelTab(.todos),
+            .view_output => self.openPanelTab(.output),
+            .open_settings => {
+                self.editor_surface = .settings;
+                self.focus = .editor;
+                self.refreshSettingsItems();
+            },
+            .open_keybindings => {
+                self.editor_surface = .keybindings;
+                self.focus = .editor;
+            },
+            .open_palette => self.palette.open(),
+            .toggle_comment => self.toggleLineComment(),
+            .move_line_up => self.moveLine(true) catch {},
+            .move_line_down => self.moveLine(false) catch {},
+            .duplicate_line => self.duplicateLine() catch {},
             .find => {
+                self.editor_surface = .buffer;
                 self.find_open = true;
                 self.find_replace_mode = false;
                 self.focus = .find_bar;
@@ -1505,6 +2524,7 @@ pub const Model = struct {
                 }
             },
             .replace => {
+                self.editor_surface = .buffer;
                 self.find_open = true;
                 self.find_replace_mode = true;
                 self.focus = .find_bar;
@@ -1512,6 +2532,7 @@ pub const Model = struct {
             },
             .quick_open => self.openQuickOpen(""),
             .go_to_line => self.openQuickOpen(":"),
+            .go_to_symbol => self.openQuickOpen("@"),
             .view_explorer => {
                 self.sidebar_view = .explorer;
                 self.activity_bar.sidebar_open = true;
@@ -1556,7 +2577,7 @@ pub const Model = struct {
             .tick => _ = self.toast.advance(100),
             .resize => self.need_fit = true,
             .key => |key| return self.onKey(key),
-            .mouse => |mouse| self.onMouse(mouse),
+            .mouse => |mouse| return self.onMouse(mouse),
             .paste => |pasted| self.onPaste(pasted),
             else => {},
         }
@@ -1568,10 +2589,21 @@ pub const Model = struct {
             self.dialog_input.paste(pasted) catch {};
             return;
         }
-        if (self.focus == .editor) {
+        if (self.focus == .sidebar and self.sidebar_view == .search and self.ws_search_focused_input) {
+            for (pasted) |c| {
+                if (c == '\n' or c == '\r') break;
+                _ = self.workspace_search.handleKey(.{ .code = .{ .char = c } }, self.search_input_area);
+            }
+            if (self.workspace_search.takeAction()) |_| {
+                self.runWorkspaceSearch() catch {};
+            }
+            return;
+        }
+        if (self.focus == .editor and self.editor_surface == .buffer) {
             if (self.activeBuffer()) |b| {
                 b.area.paste(pasted) catch {};
                 b.preview = false;
+                self.analysis_dirty = true;
                 b.refreshSymbols() catch {};
                 self.syncTabAndBufferMeta() catch {};
                 self.need_fit = true;
@@ -1584,8 +2616,16 @@ pub const Model = struct {
         if (key.matches('q', .{ .ctrl = true }) or key.code == .f and key.code.f == 10) {
             return self.requestQuit();
         }
-        if (key.matches('c', .{ .ctrl = true }) and self.focus != .editor and self.dialog_task == null and !self.quick_open.is_open and !self.palette.is_open) {
+        if (key.matches('c', .{ .ctrl = true }) and self.focus != .editor and self.dialog_task == null and !self.quick_open.is_open and !self.palette.is_open and !self.context_menu.is_open) {
             return self.requestQuit();
+        }
+
+        // 0. Context Menu overlay owns keys when open.
+        if (self.context_menu.is_open) {
+            if (self.context_menu.handleKey(key)) {
+                if (self.context_menu.takeChosen()) |id| return self.executeCommand(id);
+            }
+            return .none;
         }
 
         // 1. Modal Dialog owns all keys when active.
@@ -1631,6 +2671,7 @@ pub const Model = struct {
                         .files => {
                             if (picked < self.buffers.items.len) {
                                 self.active_buffer = picked;
+                                self.editor_surface = .buffer;
                                 self.focus = .editor;
                                 self.need_fit = true;
                                 self.syncTabAndBufferMeta() catch {};
@@ -1675,8 +2716,28 @@ pub const Model = struct {
             self.palette.open();
             return .none;
         }
+        if (key.code == .f and key.code.f == 8) {
+            self.ensureAnalysisFresh();
+            const h = if (self.panel_open) self.output_panel.contentArea(self.panel_area).height else 8;
+            if (self.diagnostics_list.step(!key.mods.shift, h)) {
+                if (self.diagnostics_list.takeOpened()) |place| self.openDiagnosticPlace(place.group, place.item);
+            }
+            return .none;
+        }
         if (key.matches('p', .{ .ctrl = true, .shift = true })) {
             self.palette.open();
+            return .none;
+        }
+        if (key.matches('o', .{ .ctrl = true, .shift = true })) {
+            self.openQuickOpen("@");
+            return .none;
+        }
+        if (key.matches('m', .{ .ctrl = true, .shift = true })) {
+            _ = self.executeCommand(@intFromEnum(CommandId.view_problems));
+            return .none;
+        }
+        if (key.matches('u', .{ .ctrl = true, .shift = true })) {
+            _ = self.executeCommand(@intFromEnum(CommandId.view_output));
             return .none;
         }
         if (key.matches('p', .{ .ctrl = true })) {
@@ -1689,6 +2750,18 @@ pub const Model = struct {
         }
         if (key.matches('b', .{ .ctrl = true })) {
             _ = self.executeCommand(@intFromEnum(CommandId.toggle_sidebar));
+            return .none;
+        }
+        if (key.matches('j', .{ .ctrl = true })) {
+            _ = self.executeCommand(@intFromEnum(CommandId.toggle_panel));
+            return .none;
+        }
+        if (key.matches(',', .{ .ctrl = true })) {
+            _ = self.executeCommand(@intFromEnum(CommandId.open_settings));
+            return .none;
+        }
+        if (key.matches('k', .{ .ctrl = true })) {
+            _ = self.executeCommand(@intFromEnum(CommandId.open_keybindings));
             return .none;
         }
         if (key.matches('s', .{ .ctrl = true })) {
@@ -1711,8 +2784,12 @@ pub const Model = struct {
             _ = self.executeCommand(@intFromEnum(CommandId.find));
             return .none;
         }
-        if (key.matches('h', .{ .ctrl = true })) {
+        if (key.matches('h', .{ .ctrl = true }) and !(self.focus == .sidebar and self.sidebar_view == .search and self.ws_search_focused_input)) {
             _ = self.executeCommand(@intFromEnum(CommandId.replace));
+            return .none;
+        }
+        if (key.matches('z', .{ .alt = true, .shift = true })) {
+            _ = self.executeCommand(@intFromEnum(CommandId.toggle_zen_mode));
             return .none;
         }
         if (key.matches('m', .{ .alt = true })) {
@@ -1726,6 +2803,7 @@ pub const Model = struct {
         if (key.code == .page_down and key.mods.ctrl) {
             if (self.buffers.items.len > 0) {
                 self.active_buffer = (self.active_buffer + 1) % self.buffers.items.len;
+                self.editor_surface = .buffer;
                 self.need_fit = true;
             }
             return .none;
@@ -1733,6 +2811,7 @@ pub const Model = struct {
         if (key.code == .page_up and key.mods.ctrl) {
             if (self.buffers.items.len > 0) {
                 self.active_buffer = if (self.active_buffer == 0) self.buffers.items.len - 1 else self.active_buffer - 1;
+                self.editor_surface = .buffer;
                 self.need_fit = true;
             }
             return .none;
@@ -1817,7 +2896,7 @@ pub const Model = struct {
                             self.focus = .editor;
                             return .none;
                         },
-                        .search => if (self.ws_search_focused_input) {
+                        .search => if (self.ws_search_focused_input and self.workspace_search.query.len == 0 and self.workspace_search.replace.len == 0) {
                             self.focus = .editor;
                             return .none;
                         },
@@ -1833,33 +2912,104 @@ pub const Model = struct {
                 return .none;
             },
             .editor => {
-                if (self.activeCodeEditor()) |*ed_const| {
-                    var ed = ed_const.*;
-                    if (ed.handleKey(key) catch false) {
-                        if (self.activeBuffer()) |b| {
-                            b.preview = false;
-                            b.refreshSymbols() catch {};
-                            self.syncTabAndBufferMeta() catch {};
-                            self.need_fit = true;
-                        }
-                        return .none;
-                    }
-                }
-                if (key.is(.escape)) {
-                    if (self.activeBuffer()) |b| {
-                        if (b.area.anchor != null) {
-                            b.area.anchor = null;
+                switch (self.editor_surface) {
+                    .settings => {
+                        if (self.settings_editor.handleKey(key, self.editor_area)) {
+                            if (self.settings_editor.takeRequest()) |req| self.handleSettingsRequest(req);
                             return .none;
                         }
-                    }
-                    if (self.find_open) {
-                        self.find_open = false;
+                        if (key.is(.escape)) {
+                            self.editor_surface = .buffer;
+                            self.need_fit = true;
+                            return .none;
+                        }
+                    },
+                    .keybindings => {
+                        if (self.keybindings_editor.handleKey(key, self.editor_area)) {
+                            if (self.keybindings_editor.takeRequest()) |req| return self.handleKeybindingRequest(req);
+                            return .none;
+                        }
+                        if (key.is(.escape)) {
+                            self.editor_surface = .buffer;
+                            self.need_fit = true;
+                            return .none;
+                        }
+                    },
+                    .buffer => {
+                        if (self.buffers.items.len == 0) {
+                            if (self.welcome_page.handleKey(key, self.editor_area)) {
+                                if (self.welcome_page.takeActivated()) |sel| self.handleWelcomeSelection(sel);
+                                return .none;
+                            }
+                        } else {
+                            if (key.mods.alt and !key.mods.ctrl) {
+                                if (key.code == .down and key.mods.shift) {
+                                    self.duplicateLine() catch {};
+                                    return .none;
+                                }
+                                if (key.code == .up and !key.mods.shift) {
+                                    self.moveLine(true) catch {};
+                                    return .none;
+                                }
+                                if (key.code == .down and !key.mods.shift) {
+                                    self.moveLine(false) catch {};
+                                    return .none;
+                                }
+                            }
+                            if (self.activeCodeEditor()) |*ed_const| {
+                                var ed = ed_const.*;
+                                const prev_hash = if (self.activeBuffer()) |b| hashText(b.area.text()) else 0;
+                                if (ed.handleKey(key) catch false) {
+                                    if (self.activeBuffer()) |b| {
+                                        if (hashText(b.area.text()) != prev_hash) {
+                                            b.preview = false;
+                                            self.analysis_dirty = true;
+                                            b.refreshSymbols() catch {};
+                                            self.syncTabAndBufferMeta() catch {};
+                                        }
+                                        self.need_fit = true;
+                                    }
+                                    return .none;
+                                }
+                            }
+                        }
+                        if (key.is(.escape)) {
+                            if (self.activeBuffer()) |b| {
+                                if (b.area.anchor != null) {
+                                    b.area.anchor = null;
+                                    return .none;
+                                }
+                            }
+                            if (self.find_open) {
+                                self.find_open = false;
+                                return .none;
+                            }
+                            if (self.activity_bar.sidebar_open) {
+                                self.focus = .sidebar;
+                                return .none;
+                            }
+                        }
+                    },
+                }
+            },
+            .panel => {
+                const active_tab: PanelTab = @enumFromInt(@min(self.output_panel.active_tab, 2));
+                const body = self.output_panel.contentArea(self.panel_area);
+                self.output_panel.lines = if (active_tab == .output) self.output_lines.items else &.{};
+                if (self.output_panel.handleKey(key, self.panel_area)) {
+                    if (self.output_panel.takeAction()) |act| self.handleOutputPanelAction(act);
+                    return .none;
+                }
+                switch (active_tab) {
+                    .problems => if (self.diagnostics_list.handleKey(key, body)) {
+                        if (self.diagnostics_list.takeOpened()) |place| self.openDiagnosticPlace(place.group, place.item);
                         return .none;
-                    }
-                    if (self.activity_bar.sidebar_open) {
-                        self.focus = .sidebar;
+                    },
+                    .todos => if (self.todo_scanner.handleKey(key, body)) {
+                        if (self.todo_scanner.takePicked()) |idx| self.openTodoIndex(idx);
                         return .none;
-                    }
+                    },
+                    .output => {},
                 }
             },
         }
@@ -1896,6 +3046,7 @@ pub const Model = struct {
             .tabs => if (self.buffers.items.len > 0) self.tabs_area else .{},
             .find_bar => if (self.find_open) self.find_area else .{},
             .editor => self.editor_area,
+            .panel => if (self.panel_open) self.panel_area else .{},
         };
     }
 
@@ -1946,6 +3097,7 @@ pub const Model = struct {
         switch (req.action) {
             .select => {
                 self.active_buffer = req.index;
+                self.editor_surface = .buffer;
                 self.need_fit = true;
             },
             .close => self.requestCloseTab(req.index),
@@ -1986,19 +3138,42 @@ pub const Model = struct {
             },
             .search => {
                 if (self.ws_search_focused_input) {
+                    if (self.workspace_search.active_field == .replace and key.code == .enter and (key.mods.ctrl or key.mods.alt)) {
+                        self.replaceAllInWorkspace() catch {};
+                        return true;
+                    }
                     if (key.is(.enter)) {
-                        self.runWorkspaceSearch() catch {};
+                        if (self.workspace_search.active_field == .replace) {
+                            self.replaceAllInWorkspace() catch {};
+                        } else {
+                            self.runWorkspaceSearch() catch {};
+                            if (self.search_files.items.len > 0) self.ws_search_focused_input = false;
+                        }
+                        return true;
+                    }
+                    if (key.is(.down)) {
                         if (self.search_files.items.len > 0) self.ws_search_focused_input = false;
                         return true;
                     }
-                    if (key.is(.down) or key.is(.tab)) {
-                        if (self.search_files.items.len > 0) self.ws_search_focused_input = false;
+                    if (key.is(.tab) and !self.workspace_search.show_replace and !self.workspace_search.show_files) {
+                        if (self.search_files.items.len > 0) {
+                            self.ws_search_focused_input = false;
+                        } else {
+                            self.focus = .editor;
+                        }
                         return true;
                     }
-                    _ = self.ws_search_input.handleKey(key) catch {};
-                    return true;
+                    if (self.workspace_search.handleKey(key, self.search_input_area)) {
+                        if (self.workspace_search.takeAction()) |act| switch (act) {
+                            .search => self.runWorkspaceSearch() catch {},
+                            .replace_all => self.replaceAllInWorkspace() catch {},
+                            .clear => self.clearSearchResults(),
+                        };
+                        return true;
+                    }
+                    return false;
                 } else {
-                    if (key.is(.escape) or (key.is(.up) and self.search_results.selected == 0)) {
+                    if (key.is(.escape) or key.matches('/', .{}) or (key.is(.up) and self.search_results.selected == 0)) {
                         self.ws_search_focused_input = true;
                         return true;
                     }
@@ -2028,6 +3203,100 @@ pub const Model = struct {
         return false;
     }
 
+    fn handleWelcomeSelection(self: *Model, sel: zui.code.WelcomeSelection) void {
+        switch (sel.section) {
+            .start => switch (sel.index) {
+                0 => _ = self.executeCommand(@intFromEnum(CommandId.new_file)),
+                1 => self.openQuickOpen(""),
+                2 => _ = self.executeCommand(@intFromEnum(CommandId.view_search)),
+                3 => self.openPanelTab(.problems),
+                4 => _ = self.executeCommand(@intFromEnum(CommandId.open_settings)),
+                5 => _ = self.executeCommand(@intFromEnum(CommandId.open_keybindings)),
+                else => {},
+            },
+            .recent => {
+                if (sel.index < self.welcome_recent_len) {
+                    self.openFile(self.welcome_recent[sel.index].path, false) catch {};
+                }
+            },
+            .walkthrough => {
+                if (sel.index < self.welcome_walkthroughs.len) {
+                    self.welcome_walkthroughs[sel.index].done = 1;
+                    switch (sel.index) {
+                        0 => self.openQuickOpen(""),
+                        1 => _ = self.executeCommand(@intFromEnum(CommandId.view_search)),
+                        2 => self.openPanelTab(.problems),
+                        else => {},
+                    }
+                }
+            },
+        }
+    }
+
+    fn handleKeybindingRequest(self: *Model, req: zui.code.KeybindingRequest) zui.Cmd {
+        if (req.index >= keybinding_commands.len) return .none;
+        switch (req.action) {
+            .rebind => {
+                const cmd = keybinding_commands[req.index];
+                self.editor_surface = .buffer;
+                self.need_fit = true;
+                return self.executeCommand(@intFromEnum(cmd));
+            },
+            .remove, .reset, .edit_when => {
+                self.toast.push(.info, "Default workbench keybindings are read-only");
+                return .none;
+            },
+        }
+    }
+
+    fn handleOutputPanelAction(self: *Model, act: zui.code.OutputPanelAction) void {
+        switch (act) {
+            .switch_tab => {
+                self.output_panel.active_tab = @min(self.output_panel.active_tab, 2);
+                self.ensureAnalysisFresh();
+            },
+            .clear => {
+                if (self.output_panel.active_tab == @intFromEnum(PanelTab.output)) {
+                    self.clearOutput();
+                    self.toast.push(.info, "Output log cleared");
+                } else {
+                    self.analysis_dirty = true;
+                    self.ensureAnalysisFresh();
+                    self.toast.push(.info, "Workspace diagnostics refreshed");
+                }
+            },
+            .toggle_maximize => {
+                self.need_fit = true;
+            },
+            .close => {
+                self.panel_open = false;
+                self.output_panel.maximized = false;
+                if (self.focus == .panel) self.focus = .editor;
+                self.need_fit = true;
+            },
+        }
+    }
+
+    fn openDiagnosticPlace(self: *Model, group: usize, maybe_item: ?usize) void {
+        if (group >= self.diag_files.items.len) return;
+        const file = self.diag_files.items[group];
+        const idx = maybe_item orelse return;
+        if (idx >= file.items.len) return;
+        const d = file.items[idx];
+        self.jumpToFileLine(file.path, d.line);
+    }
+
+    fn openTodoIndex(self: *Model, idx: usize) void {
+        if (idx >= self.todo_items.items.len) return;
+        const item = self.todo_items.items[idx];
+        self.jumpToFileLine(item.file, item.line);
+    }
+
+    fn openContextMenuAt(self: *Model, items: []const zui.MenuItem, col: u16, row: u16) void {
+        self.context_menu.items = items;
+        self.context_menu.openAt(Rect.init(col, row, 1, 1));
+    }
+
     fn handleExplorerRequest(self: *Model, req: zui.code.ExplorerRequest) void {
         if (req.index >= self.explorer_entries.items.len) return;
         const entry = self.explorer_entries.items[req.index];
@@ -2051,6 +3320,7 @@ pub const Model = struct {
         switch (req.action) {
             .open => {
                 self.active_buffer = req.index;
+                self.editor_surface = .buffer;
                 self.focus = .editor;
                 self.need_fit = true;
             },
@@ -2073,47 +3343,67 @@ pub const Model = struct {
         self.gotoLine(hit.line);
     }
 
-    fn onMouse(self: *Model, mouse: zui.MouseEvent) void {
+    fn onMouse(self: *Model, mouse: zui.MouseEvent) zui.Cmd {
         defer {
             const pos = mouse.position();
             self.mouse_pos = pos;
             const on_divider = !self.sidebar_area.isEmpty() and
                 self.sidebar_split.panes(self.split_area).divider.contains(pos);
             self.divider_hover = if (on_divider or self.sidebar_split.dragging) mouse.row else null;
+
+            const on_panel_div = self.panel_open and !self.output_panel.maximized and !self.panel_area.isEmpty() and
+                self.panel_split.panes(self.main_split_area).divider.contains(pos);
+            self.panel_divider_hover = if (on_panel_div or self.panel_split.dragging) mouse.col else null;
+        }
+        if (self.context_menu.is_open) {
+            if (self.context_menu.handleMouse(mouse, self.screen_area)) {
+                if (self.context_menu.takeChosen()) |id| return self.executeCommand(id);
+            }
+            return .none;
         }
         if (self.dialog_task != null) {
             if (self.dialog.handleMouse(mouse, self.dialog_area)) {
-                _ = self.executeDialog();
+                return self.executeDialog();
             }
-            return;
+            return .none;
         }
         if (self.palette.is_open) {
             if (self.palette.handleMouse(mouse, self.screen_area)) {
-                if (self.palette.takeChosen()) |id| _ = self.executeCommand(id);
+                if (self.palette.takeChosen()) |id| return self.executeCommand(id);
             }
-            return;
+            return .none;
         }
         if (self.quick_open.is_open) {
             if (self.quick_open.handleMouse(mouse, self.screen_area)) {
                 if (self.quick_open.takeOpened()) |picked| {
                     if (self.quick_open_mode_cache == .files and picked < self.buffers.items.len) {
                         self.active_buffer = picked;
+                        self.editor_surface = .buffer;
                         self.focus = .editor;
                         self.need_fit = true;
                     }
                 }
             }
-            return;
+            return .none;
         }
 
-        if (self.activity_bar.sidebar_open and self.sidebar_split.handleMouse(mouse, self.split_area)) return;
+        if (self.activity_bar.sidebar_open and self.sidebar_split.handleMouse(mouse, self.split_area)) {
+            self.need_fit = true;
+            return .none;
+        }
+        if (self.panel_open and !self.output_panel.maximized and self.panel_split.handleMouse(mouse, self.main_split_area)) {
+            self.need_fit = true;
+            return .none;
+        }
 
         // Keep an active text or minimap drag/release alive even if the pointer moves outside its area.
-        if (self.activeBuffer()) |b| {
-            if (b.area.dragging) {
-                if (self.activeCodeEditor()) |*ed_const| {
-                    var ed = ed_const.*;
-                    if (ed.handleMouse(mouse, self.editor_area)) return;
+        if (self.editor_surface == .buffer) {
+            if (self.activeBuffer()) |b| {
+                if (b.area.dragging) {
+                    if (self.activeCodeEditor()) |*ed_const| {
+                        var ed = ed_const.*;
+                        if (ed.handleMouse(mouse, self.editor_area)) return .none;
+                    }
                 }
             }
         }
@@ -2122,13 +3412,37 @@ pub const Model = struct {
                 if (self.activeBuffer()) |b| {
                     b.area.scroll = std.math.lossyCast(u16, self.minimap.top);
                 }
-                return;
+                return .none;
+            }
+        }
+
+        // Right-click opens contextual menus on tabs, explorer, or code editor.
+        if (mouse.button == .right and mouse.action == .press) {
+            const pos = mouse.position();
+            if (self.buffers.items.len > 0 and self.tabs_area.contains(pos)) {
+                self.focus = .tabs;
+                self.openContextMenuAt(&tab_context_items, mouse.col, mouse.row);
+                return .none;
+            }
+            if (self.activity_bar.sidebar_open and self.sidebar_view == .explorer and self.sidebar_area.contains(pos)) {
+                self.focus = .sidebar;
+                const list_area = if (self.sidebar_body_area.isEmpty()) self.sidebar_area else self.sidebar_body_area;
+                if (self.explorer.entryAt(pos, list_area)) |vis_i| {
+                    self.explorer.selected = vis_i;
+                }
+                self.openContextMenuAt(&explorer_context_items, mouse.col, mouse.row);
+                return .none;
+            }
+            if (self.editor_surface == .buffer and self.buffers.items.len > 0 and self.editor_area.contains(pos)) {
+                self.focus = .editor;
+                self.openContextMenuAt(&editor_context_items, mouse.col, mouse.row);
+                return .none;
             }
         }
 
         if (self.activity_bar.handleMouse(mouse, self.activity_area)) {
             if (self.activity_bar.takeRequest()) |req| self.handleActivityRequest(req);
-            return;
+            return .none;
         }
 
         if (self.activity_bar.sidebar_open and self.sidebar_area.contains(mouse.position())) {
@@ -2161,8 +3475,13 @@ pub const Model = struct {
                 .search => {
                     if (self.search_input_area.contains(mouse.position())) {
                         if (is_press) self.ws_search_focused_input = true;
-                        self.ws_search_input.scrollToCursor(self.search_input_area.width);
-                        _ = self.ws_search_input.handleMouse(mouse, self.search_input_area);
+                        if (self.workspace_search.handleMouse(mouse, self.search_input_area)) {
+                            if (self.workspace_search.takeAction()) |act| switch (act) {
+                                .search => self.runWorkspaceSearch() catch {},
+                                .replace_all => self.replaceAllInWorkspace() catch {},
+                                .clear => self.clearSearchResults(),
+                            };
+                        }
                     } else if (self.search_list_area.contains(mouse.position())) {
                         if (is_press) self.ws_search_focused_input = false;
                         if (self.search_results.handleMouse(mouse, self.search_list_area)) {
@@ -2177,6 +3496,7 @@ pub const Model = struct {
                         } else if (mouse.isLeft(.press) and list_area.contains(mouse.position())) {
                             if (self.buffers_view.selected < self.buffers.items.len) {
                                 self.active_buffer = self.buffers_view.selected;
+                                self.editor_surface = .buffer;
                                 self.focus = .editor;
                                 self.need_fit = true;
                             }
@@ -2193,18 +3513,41 @@ pub const Model = struct {
                     }
                 },
             }
-            return;
+            return .none;
+        }
+
+        if (self.panel_open and self.panel_area.contains(mouse.position())) {
+            if (mouse.action == .press) self.focus = .panel;
+            const active_tab: PanelTab = @enumFromInt(@min(self.output_panel.active_tab, 2));
+            self.output_panel.lines = if (active_tab == .output) self.output_lines.items else &.{};
+            const body = self.output_panel.contentArea(self.panel_area);
+            if (!body.contains(mouse.position()) or active_tab == .output) {
+                if (self.output_panel.handleMouse(mouse, self.panel_area)) {
+                    if (self.output_panel.takeAction()) |act| self.handleOutputPanelAction(act);
+                    return .none;
+                }
+            }
+            switch (active_tab) {
+                .problems => if (self.diagnostics_list.handleMouse(mouse, body)) {
+                    if (self.diagnostics_list.takeOpened()) |place| self.openDiagnosticPlace(place.group, place.item);
+                },
+                .todos => if (self.todo_scanner.handleMouse(mouse, body)) {
+                    if (self.todo_scanner.takePicked()) |idx| self.openTodoIndex(idx);
+                },
+                .output => {},
+            }
+            return .none;
         }
 
         if (self.tabs_area.contains(mouse.position())) {
             if (mouse.action == .press) self.focus = .editor;
             if (self.tabs_bar.handleMouse(mouse, self.tabs_area)) self.handleTabRequest();
-            return;
+            return .none;
         }
 
         if (self.breadcrumbs_area.contains(mouse.position())) {
             if (mouse.action == .press) self.focus = .editor;
-            return;
+            return .none;
         }
 
         if (self.find_open and self.find_area.contains(mouse.position())) {
@@ -2212,7 +3555,7 @@ pub const Model = struct {
             if (self.find_bar.handleMouse(mouse, self.find_area)) {
                 if (self.find_bar.takeAction()) |act| self.handleFindAction(act);
             }
-            return;
+            return .none;
         }
 
         if (self.show_minimap and self.minimap_area.contains(mouse.position())) {
@@ -2222,16 +3565,47 @@ pub const Model = struct {
                     b.area.scroll = std.math.lossyCast(u16, self.minimap.top);
                 }
             }
-            return;
+            return .none;
         }
 
-        if (self.editor_area.contains(mouse.position())) {
-            if (mouse.action == .press) self.focus = .editor;
-            if (self.activeCodeEditor()) |*ed_const| {
-                var ed = ed_const.*;
-                _ = ed.handleMouse(mouse, self.editor_area);
+        if (!self.sticky_area.isEmpty() and self.sticky_area.contains(mouse.position())) {
+            if (mouse.isLeft(.press)) {
+                self.focus = .editor;
+                if (self.sticky_context.handleMouse(mouse, self.sticky_area)) {
+                    if (self.sticky_context.takeOpened()) |line_idx| {
+                        self.gotoLine(line_idx + 1);
+                    }
+                }
+                return .none;
             }
         }
+
+        if (self.editor_area.contains(mouse.position()) or self.sticky_area.contains(mouse.position())) {
+            if (mouse.action == .press) self.focus = .editor;
+            switch (self.editor_surface) {
+                .settings => {
+                    if (self.settings_editor.handleMouse(mouse, self.editor_area)) {
+                        if (self.settings_editor.takeRequest()) |req| self.handleSettingsRequest(req);
+                    }
+                },
+                .keybindings => {
+                    if (self.keybindings_editor.handleMouse(mouse, self.editor_area)) {
+                        if (self.keybindings_editor.takeRequest()) |req| return self.handleKeybindingRequest(req);
+                    }
+                },
+                .buffer => {
+                    if (self.buffers.items.len == 0) {
+                        if (self.welcome_page.handleMouse(mouse, self.editor_area)) {
+                            if (self.welcome_page.takeActivated()) |sel| self.handleWelcomeSelection(sel);
+                        }
+                    } else if (self.activeCodeEditor()) |*ed_const| {
+                        var ed = ed_const.*;
+                        _ = ed.handleMouse(mouse, self.editor_area);
+                    }
+                },
+            }
+        }
+        return .none;
     }
 
     pub fn view(self: *Model, frame: *zui.Frame) void {
@@ -2245,18 +3619,18 @@ pub const Model = struct {
         const work_area = v_rows[0];
         const status_area = v_rows[1];
 
-        // Activity bar (7 cols for 4x2 icon tiles or images, 5 when tighter) + remaining split area.
-        const act_w: u16 = if (work_area.width >= 80) 7 else if (work_area.width >= 20) 5 else if (work_area.width >= 8) 3 else 0;
+        // Activity bar (7 cols for 4x2 icon tiles or images, 5 when tighter; hidden in Zen Mode) + remaining split area.
+        const act_w: u16 = if (self.zen_mode) 0 else if (work_area.width >= 80) 7 else if (work_area.width >= 20) 5 else if (work_area.width >= 8) 3 else 0;
         const h_cols = zui.areas(2, work_area, .horizontal, .{ .{ .length = act_w }, .fill }, .{});
         self.activity_area = h_cols[0];
         self.split_area = h_cols[1];
 
         self.activity_bar.render(self.activity_area, buf);
 
-        const editor_group_area = if (self.activity_bar.sidebar_open and self.split_area.width >= 44) blk: {
+        const overlay = self.quick_open.is_open or self.palette.is_open or self.dialog_task != null or self.context_menu.is_open;
+        const right_area = if (self.activity_bar.sidebar_open and self.split_area.width >= 44) blk: {
             const p = self.sidebar_split.panes(self.split_area);
             self.sidebar_area = p.first;
-            const overlay = self.quick_open.is_open or self.palette.is_open or self.dialog_task != null;
             const hover = if (overlay) null else self.divider_hover;
             self.sidebar_split.focused = (hover != null);
             self.sidebar_split.render(self.split_area, buf);
@@ -2265,7 +3639,7 @@ pub const Model = struct {
                 const y = std.math.clamp(row, p.divider.y, p.divider.bottom() -| 1);
                 _ = buf.setCell(p.divider.x, y, "⇔", self.sidebar_split.focused_style);
             }
-            self.renderSidebar(self.sidebar_area, buf, frame);
+            self.renderSidebar(self.sidebar_area, buf);
             break :blk p.second;
         } else blk: {
             self.sidebar_area = .{};
@@ -2273,7 +3647,35 @@ pub const Model = struct {
             break :blk self.split_area;
         };
 
-        self.renderEditorGroup(editor_group_area, buf, frame);
+        self.main_split_area = right_area;
+        if (self.panel_open and right_area.height >= 8) {
+            if (self.output_panel.maximized) {
+                self.tabs_area = .{};
+                self.breadcrumbs_area = .{};
+                self.find_area = .{};
+                self.sticky_area = .{};
+                self.editor_area = .{};
+                self.minimap_area = .{};
+                self.panel_area = right_area;
+                self.renderBottomPanel(self.panel_area, buf);
+            } else {
+                const vp = self.panel_split.panes(self.main_split_area);
+                const phover = if (overlay) null else self.panel_divider_hover;
+                self.panel_split.focused = (phover != null);
+                self.panel_split.render(self.main_split_area, buf);
+                if (phover) |col| {
+                    const x = std.math.clamp(col, vp.divider.x, vp.divider.right() -| 1);
+                    _ = buf.setCell(x, vp.divider.y, "⇕", self.panel_split.focused_style);
+                }
+                self.panel_area = vp.second;
+                self.renderEditorGroup(vp.first, buf, frame);
+                self.renderBottomPanel(self.panel_area, buf);
+            }
+        } else {
+            self.panel_area = .{};
+            self.renderEditorGroup(right_area, buf, frame);
+        }
+
         self.renderStatusBar(status_area, buf);
         self.toast.render(work_area, buf);
 
@@ -2298,17 +3700,22 @@ pub const Model = struct {
                 frame.setCursor(self.dialog_input.cursorPosition(field));
             }
         }
+        if (self.context_menu.is_open) {
+            self.context_menu.render(frame.area, buf);
+        }
         self.addActivityIcons(frame);
         frame.pointer = self.pointerShape();
     }
 
     fn pointerShape(self: *Model) zui.PointerShape {
-        if (self.quick_open.is_open or self.palette.is_open or self.dialog_task != null) return .default;
+        if (self.quick_open.is_open or self.palette.is_open or self.dialog_task != null or self.context_menu.is_open) return .default;
         if (!self.sidebar_area.isEmpty() and self.divider_hover != null) return .ew_resize;
+        if (self.panel_open and !self.panel_area.isEmpty() and self.panel_divider_hover != null) return .ns_resize;
         const pos = self.mouse_pos orelse return .default;
-        const selecting = if (self.activeBuffer()) |b| b.area.dragging else false;
-        if (self.sidebar_split.dragging or selecting) return .default;
+        const selecting = if (self.editor_surface == .buffer) (if (self.activeBuffer()) |b| b.area.dragging else false) else false;
+        if (self.sidebar_split.dragging or self.panel_split.dragging or selecting) return .default;
         if (!self.minimap_area.isEmpty() and (self.minimap.dragging or self.minimap_area.contains(pos))) return .pointer;
+        if (!self.sticky_area.isEmpty() and self.sticky_area.contains(pos)) return .pointer;
         if (!self.tabs_area.isEmpty() and self.tabs_bar.closeTabAt(pos, self.tabs_area) != null) return .pointer;
         if (self.activity_bar.sidebar_open and self.sidebar_view == .explorer and !self.sidebar_area.isEmpty()) {
             const list_area = if (self.sidebar_body_area.isEmpty()) self.sidebar_area else self.sidebar_body_area;
@@ -2338,7 +3745,7 @@ pub const Model = struct {
         return true;
     }
 
-    fn renderSidebar(self: *Model, area: Rect, buf: *Buffer, frame: *zui.Frame) void {
+    fn renderSidebar(self: *Model, area: Rect, buf: *Buffer) void {
         if (area.isEmpty()) return;
         const is_focused = (self.focus == .sidebar);
         const hdr_h: u16 = if (area.height >= 4) 2 else 1;
@@ -2400,16 +3807,13 @@ pub const Model = struct {
         switch (self.sidebar_view) {
             .explorer => self.explorer.render(self.sidebar_body_area, buf),
             .search => {
-                const sparts = zui.areas(2, self.sidebar_body_area, .vertical, .{ .{ .length = 1 }, .fill }, .{});
+                const ws_h = @min(self.workspaceSearchHeight(), self.sidebar_body_area.height);
+                const sparts = zui.areas(2, self.sidebar_body_area, .vertical, .{ .{ .length = ws_h }, .fill }, .{});
                 self.search_input_area = sparts[0];
                 self.search_list_area = sparts[1];
-                self.ws_search_input.style = Style.default.withUnderline();
-                self.ws_search_input.placeholder = "Search workspace...";
-                self.ws_search_input.scrollToCursor(self.search_input_area.width);
-                self.ws_search_input.render(self.search_input_area, buf);
-                if (self.ws_search_input.focused) {
-                    if (self.ws_search_input.cursorPosition(self.search_input_area)) |pos| frame.setCursor(pos);
-                }
+                self.workspace_search.match_count = self.search_results.count();
+                self.workspace_search.file_count = self.search_files.items.len;
+                self.workspace_search.render(self.search_input_area, buf);
                 self.search_results.render(self.search_list_area, buf);
             },
             .buffers => self.buffers_view.render(self.sidebar_body_area, buf),
@@ -2423,9 +3827,11 @@ pub const Model = struct {
     fn renderEditorGroup(self: *Model, area: Rect, buf: *Buffer, frame: *zui.Frame) void {
         if (area.isEmpty()) return;
 
-        const tabs_h: u16 = if (area.height >= 4) 2 else 1;
-        const find_h: u16 = if (self.find_open and area.height >= 6) (if (self.find_replace_mode) 2 else 1) else 0;
-        const crumb_h: u16 = if (area.height >= 5 and self.activeBufferConst() != null) 1 else 0;
+        const has_tabs = self.buffers.items.len > 0;
+        const tabs_h: u16 = if (has_tabs) (if (area.height >= 4) 2 else 1) else 0;
+        const is_buf_surface = (self.editor_surface == .buffer and self.activeBufferConst() != null);
+        const find_h: u16 = if (is_buf_surface and self.find_open and area.height >= 6) (if (self.find_replace_mode) 2 else 1) else 0;
+        const crumb_h: u16 = if (is_buf_surface and self.show_breadcrumbs and area.height >= 5) 1 else 0;
 
         const parts = zui.areas(4, area, .vertical, .{
             .{ .length = tabs_h },
@@ -2438,8 +3844,28 @@ pub const Model = struct {
         self.find_area = parts[2];
         const body = parts[3];
 
-        self.tabs_bar.follow(self.tabs_area);
-        self.tabs_bar.render(self.tabs_area, buf);
+        if (has_tabs) {
+            self.tabs_bar.follow(self.tabs_area);
+            self.tabs_bar.render(self.tabs_area, buf);
+        }
+
+        switch (self.editor_surface) {
+            .settings => {
+                self.sticky_area = .{};
+                self.minimap_area = .{};
+                self.editor_area = body;
+                self.settings_editor.render(body, buf);
+                return;
+            },
+            .keybindings => {
+                self.sticky_area = .{};
+                self.minimap_area = .{};
+                self.editor_area = body;
+                self.keybindings_editor.render(body, buf);
+                return;
+            },
+            .buffer => {},
+        }
 
         if (self.activeBuffer()) |doc| {
             // Breadcrumbs: workspace root + path segments + current symbol.
@@ -2477,13 +3903,30 @@ pub const Model = struct {
 
             const minimap_w: u16 = if (self.show_minimap and body.width >= 42) 8 else 0;
             const ed_cols = zui.areas(2, body, .horizontal, .{ .fill, .{ .length = minimap_w } }, .{});
-            self.editor_area = ed_cols[0];
+            const editor_col = ed_cols[0];
             self.minimap_area = ed_cols[1];
 
             if (self.need_fit) {
-                doc.area.fit(self.editor_area);
+                doc.area.fit(editor_col);
+            }
+            self.sticky_context.content = doc.area.text();
+            self.sticky_context.line = doc.area.scroll;
+            self.sticky_context.language = doc.lang.syntax;
+            self.sticky_context.line_numbers = doc.area.line_numbers;
+            self.sticky_context.tab_width = doc.area.tab_width;
+            const sticky_h: u16 = if (self.show_sticky_scroll and editor_col.height > 6) self.sticky_context.height() else 0;
+            const ed_rows = zui.areas(2, editor_col, .vertical, .{ .{ .length = sticky_h }, .fill }, .{});
+            self.sticky_area = ed_rows[0];
+            self.editor_area = ed_rows[1];
+
+            if (self.need_fit) {
+                if (sticky_h > 0) doc.area.fit(self.editor_area);
                 self.need_fit = false;
             }
+            if (!self.sticky_area.isEmpty()) {
+                self.sticky_context.render(self.sticky_area, buf);
+            }
+
             const ed = self.activeCodeEditor().?;
             ed.render(self.editor_area, buf);
             if (ed.cursorPosition(self.editor_area)) |pos| frame.setCursor(pos);
@@ -2496,19 +3939,37 @@ pub const Model = struct {
                 self.minimap.render(self.minimap_area, buf);
             }
         } else {
+            self.sticky_area = .{};
             self.editor_area = body;
             self.minimap_area = .{};
-            const welcome: zui.EmptyState = .{
-                .title = "ZigTUI Code Workbench",
-                .message = .{ .text = "Select a file from Explorer, or press Ctrl+P to Quick Open, F1 for Command Palette" },
-            };
-            welcome.render(body, buf);
+            self.welcome_page.render(body, buf);
+        }
+    }
+
+    fn renderBottomPanel(self: *Model, area: Rect, buf: *Buffer) void {
+        if (area.isEmpty()) return;
+        const active_tab: PanelTab = @enumFromInt(@min(self.output_panel.active_tab, 2));
+        if (active_tab == .output) {
+            self.output_panel.lines = self.output_lines.items;
+            self.output_panel.empty_text = "No output";
+            self.output_panel.render(area, buf);
+        } else {
+            self.output_panel.lines = &.{};
+            self.output_panel.empty_text = "";
+            self.output_panel.render(area, buf);
+            const body = self.output_panel.contentArea(area);
+            switch (active_tab) {
+                .problems => self.diagnostics_list.render(body, buf),
+                .todos => self.todo_scanner.render(body, buf),
+                .output => {},
+            }
         }
     }
 
     fn renderStatusBar(self: *const Model, area: Rect, buf: *Buffer) void {
         if (area.isEmpty()) return;
         var dirty_buf: [24]u8 = undefined;
+        var diag_buf: [32]u8 = undefined;
         var pos_buf: [32]u8 = undefined;
         var file_buf: [96]u8 = undefined;
 
@@ -2525,19 +3986,38 @@ pub const Model = struct {
                 .buffers => "BUFFERS",
                 .outline => "OUTLINE",
             },
-            .editor => "EDITOR",
+            .editor => switch (self.editor_surface) {
+                .buffer => "EDITOR",
+                .settings => "SETTINGS",
+                .keybindings => "KEYBINDINGS",
+            },
             .find_bar => "FIND",
             .activity_bar => "BAR",
             .tabs => "TABS",
+            .panel => switch (@as(PanelTab, @enumFromInt(@min(self.output_panel.active_tab, 2)))) {
+                .problems => "PANEL:PROBLEMS",
+                .todos => "PANEL:TODOS",
+                .output => "PANEL:OUTPUT",
+            },
         };
 
-        var left_segs: [4]zui.StatusSegment = undefined;
+        const err_n = self.diagnostics_list.count(.@"error");
+        const warn_n = self.diagnostics_list.count(.warning);
+        const diag_txt = std.fmt.bufPrint(&diag_buf, "✗ {d} ▲ {d}", .{ err_n, warn_n }) catch "";
+
+        var left_segs: [5]zui.StatusSegment = undefined;
         var left_n: usize = 0;
         left_segs[left_n] = .{ .content = .{ .text = self.root_name }, .style = Style.default.withFg(.black).withBg(.cyan).withBold(), .priority = 250 };
         left_n += 1;
         left_segs[left_n] = .{ .content = .{ .text = focus_label }, .style = focused_style, .priority = 210 };
         left_n += 1;
-        left_segs[left_n] = .{ .content = .{ .text = dirty_txt }, .style = if (dirty_n > 0) Style.default.withFg(.yellow).withBold() else .{}, .priority = 120 };
+        left_segs[left_n] = .{ .content = .{ .text = dirty_txt }, .style = if (dirty_n > 0) Style.default.withFg(.yellow).withBold() else .{}, .priority = 195 };
+        left_n += 1;
+        left_segs[left_n] = .{
+            .content = .{ .text = diag_txt },
+            .style = if (err_n > 0) Style.default.withFg(.red).withBold() else if (warn_n > 0) Style.default.withFg(.yellow) else Style.default.withDim(),
+            .priority = if (err_n + warn_n > 0) 185 else 135,
+        };
         left_n += 1;
         if (self.status_note_len > 0) {
             left_segs[left_n] = .{ .content = .{ .text = self.status_note[0..self.status_note_len] }, .priority = 40 };
@@ -2549,25 +4029,27 @@ pub const Model = struct {
         var right_segs: [7]zui.StatusSegment = undefined;
         var right_n: usize = 0;
 
-        if (self.activeBufferConst()) |doc| {
-            const rc = doc.area.cursorRowCol();
-            const pos_str = std.fmt.bufPrint(&pos_buf, "Ln {d}, Col {d}", .{ rc.row + 1, rc.col + 1 }) catch "";
-            const file_str = std.fmt.bufPrint(&file_buf, "{s}{s}", .{ doc.path, if (doc.isDirty()) " ●" else "" }) catch doc.path;
-            center_segs[0] = .{ .content = .{ .text = file_str }, .priority = 90 };
-            center_n = 1;
+        if (self.editor_surface == .buffer) {
+            if (self.activeBufferConst()) |doc| {
+                const rc = doc.area.cursorRowCol();
+                const pos_str = std.fmt.bufPrint(&pos_buf, "Ln {d}, Col {d}", .{ rc.row + 1, rc.col + 1 }) catch "";
+                const file_str = std.fmt.bufPrint(&file_buf, "{s}{s}", .{ doc.path, if (doc.isDirty()) " ●" else "" }) catch doc.path;
+                center_segs[0] = .{ .content = .{ .text = file_str }, .priority = 90 };
+                center_n = 1;
 
-            right_segs[right_n] = .{ .content = .{ .text = pos_str }, .priority = 220 };
-            right_n += 1;
-            right_segs[right_n] = .{ .content = .{ .text = "UTF-8" }, .priority = 50 };
-            right_n += 1;
-            right_segs[right_n] = .{ .content = .{ .text = doc.lang.name }, .priority = 160 };
-            right_n += 1;
+                right_segs[right_n] = .{ .content = .{ .text = pos_str }, .priority = 220 };
+                right_n += 1;
+                right_segs[right_n] = .{ .content = .{ .text = "UTF-8" }, .priority = 50 };
+                right_n += 1;
+                right_segs[right_n] = .{ .content = .{ .text = doc.lang.name }, .priority = 160 };
+                right_n += 1;
+            }
         }
         right_segs[right_n] = .{ .content = .{ .text = "^Alt+Arrows Tiles" }, .priority = 155 };
         right_n += 1;
         right_segs[right_n] = .{ .content = .{ .text = "F6 Tree⇄Edit" }, .priority = 150 };
         right_n += 1;
-        right_segs[right_n] = .{ .content = .{ .text = "^P Open  ^S Save  ^Q Quit" }, .priority = 80 };
+        right_segs[right_n] = .{ .content = .{ .text = "^P Open  ^J Panel  ^Q Quit" }, .priority = 80 };
         right_n += 1;
         right_segs[right_n] = .{ .content = .{ .text = "F1 Cmds" }, .priority = 70 };
         right_n += 1;
@@ -2626,7 +4108,7 @@ fn screenshot(allocator: std.mem.Allocator, io: std.Io, start_path: []const u8, 
 
     if (std.mem.eql(u8, shot, "search")) {
         _ = model.executeCommand(@intFromEnum(CommandId.view_search));
-        try model.ws_search_input.setText("Model");
+        model.setWorkspaceQuery("Model");
         try model.runWorkspaceSearch();
     } else if (std.mem.eql(u8, shot, "outline")) {
         _ = model.executeCommand(@intFromEnum(CommandId.view_outline));
@@ -2640,6 +4122,14 @@ fn screenshot(allocator: std.mem.Allocator, io: std.Io, start_path: []const u8, 
         model.openQuickOpen("");
     } else if (std.mem.eql(u8, shot, "palette")) {
         model.palette.open();
+    } else if (std.mem.eql(u8, shot, "welcome")) {
+        while (model.buffers.items.len > 0) model.forceCloseTab(0);
+    } else if (std.mem.eql(u8, shot, "settings")) {
+        _ = model.executeCommand(@intFromEnum(CommandId.open_settings));
+    } else if (std.mem.eql(u8, shot, "keybindings")) {
+        _ = model.executeCommand(@intFromEnum(CommandId.open_keybindings));
+    } else if (std.mem.eql(u8, shot, "panel")) {
+        _ = model.executeCommand(@intFromEnum(CommandId.view_problems));
     } else if (std.mem.eql(u8, shot, "unsaved")) {
         if (model.activeBuffer()) |b| {
             try b.area.paste("// modified\n");
@@ -2791,7 +4281,7 @@ test "workspace search, outline, and unsaved close dialog" {
     try h.expectVisible("src/util.zig");
 
     // One hit for each line, with its number and where the match is.
-    try model.ws_search_input.setText("COUNT");
+    model.setWorkspaceQuery("COUNT");
     try model.runWorkspaceSearch();
     try testing.expectEqual(@as(usize, 1), model.search_files.items.len);
     const hits = model.search_files.items[0].items;
@@ -3325,4 +4815,227 @@ test "clicking last tab on lower tab row and clicking upper minimap moves viewpo
     _ = h.click(map.x + 2, map.y + 1);
     h.render();
     try testing.expect(model.activeBuffer().?.area.scroll < 50);
+}
+
+test "welcome page renders when all tabs close and opens recent files and actions" {
+    const io = testing.io;
+    var ws = try setupTempWorkspace(io);
+    defer ws.tmp.cleanup();
+
+    var model = try Model.init(testing.allocator, io, ws.path_buf[0..ws.path_len]);
+    defer model.deinit();
+
+    var h = try Harness.init(testing.allocator, &model, 100, 26);
+    defer h.deinit();
+
+    // Close the initial tab -> WelcomePage renders.
+    _ = h.pressWith(.{ .char = 'w' }, .{ .ctrl = true });
+    try testing.expectEqual(@as(usize, 0), model.buffers.items.len);
+    try h.expectVisible("ZigCode");
+    try h.expectVisible("Start");
+    try h.expectVisible("Recent");
+
+    // Navigate down to Recent section and press Enter to open the first workspace file.
+    for (0..welcome_actions.len) |_| _ = h.press(.down);
+    _ = h.press(.enter);
+    try testing.expectEqual(@as(usize, 1), model.buffers.items.len);
+}
+
+test "workspace search supports match options, file globs, and replace all across files" {
+    const io = testing.io;
+    var ws = try setupTempWorkspace(io);
+    defer ws.tmp.cleanup();
+
+    var model = try Model.init(testing.allocator, io, ws.path_buf[0..ws.path_len]);
+    defer model.deinit();
+
+    var h = try Harness.init(testing.allocator, &model, 100, 28);
+    defer h.deinit();
+
+    _ = h.pressWith(.{ .char = 'f' }, .{ .ctrl = true, .shift = true });
+    h.render();
+
+    // Case-sensitive search for "COUNT" matches nothing when match_case is enabled.
+    try h.send("COUNT");
+    _ = h.pressWith(.{ .char = 'c' }, .{ .alt = true });
+    try testing.expect(model.workspace_search.match_case);
+    try testing.expectEqual(@as(usize, 0), model.search_results.count());
+
+    // Disable match_case and filter include glob to *.zig, then replace in open buffer and closed file on disk.
+    _ = h.pressWith(.{ .char = 'c' }, .{ .alt = true });
+    try testing.expectEqual(@as(usize, 2), model.search_results.count());
+
+    model.workspace_search.show_files = true;
+    @memcpy(model.workspace_search.include.bytes[0..5], "*.zig");
+    model.workspace_search.include.len = 5;
+    model.setWorkspaceQuery("count");
+    model.setWorkspaceReplace("total_count");
+    model.workspace_search.show_replace = true;
+    model.workspace_search.active_field = .replace;
+    h.render();
+
+    _ = h.pressWith(.enter, .{ .ctrl = true });
+    try testing.expect(std.mem.indexOf(u8, model.activeBuffer().?.area.text(), "total_count") != null);
+
+    // Replace "i32" -> "i64" in closed file src/util.zig directly on disk.
+    model.setWorkspaceQuery("i32");
+    model.setWorkspaceReplace("i64");
+    h.render();
+    _ = h.pressWith(.enter, .{ .ctrl = true });
+
+    var verify_buf: [512]u8 = undefined;
+    const saved = try ws.tmp.dir.readFile(io, "src/util.zig", &verify_buf);
+    try testing.expect(std.mem.indexOf(u8, saved, "i64") != null);
+}
+
+test "bottom panel shows problems, todos, output log, and resizes vertically" {
+    const io = testing.io;
+    var ws = try setupTempWorkspace(io);
+    defer ws.tmp.cleanup();
+
+    try ws.tmp.dir.writeFile(io, .{
+        .sub_path = "src/issues.zig",
+        .data = "pub fn broken() void {\n\t// FIXME: replace tab indent\n    // TODO(ada): wire parser\n}\n",
+    });
+
+    var model = try Model.init(testing.allocator, io, ws.path_buf[0..ws.path_len]);
+    defer model.deinit();
+
+    var h = try Harness.init(testing.allocator, &model, 110, 28);
+    defer h.deinit();
+
+    // Open Problems panel via Ctrl+Shift+M.
+    _ = h.pressWith(.{ .char = 'm' }, .{ .ctrl = true, .shift = true });
+    try testing.expect(model.panel_open);
+    try testing.expectEqual(FocusZone.panel, model.focus);
+    try h.expectVisible("PROBLEMS");
+    try h.expectVisible("PANEL:PROBLEMS");
+    try testing.expect(model.diagnostics_list.count(.warning) >= 2);
+
+    // Switch to TODOs tab with '2' and press Enter to jump to the first TODO/FIXME item.
+    _ = h.press(.{ .char = '2' });
+    try h.expectVisible("PANEL:TODOS");
+    try h.expectVisible("replace tab indent");
+    _ = h.press(.enter);
+    try testing.expectEqualStrings("src/issues.zig", model.activeBuffer().?.path);
+
+    // Switch to Output tab via Ctrl+Shift+U.
+    _ = h.pressWith(.{ .char = 'u' }, .{ .ctrl = true, .shift = true });
+    try h.expectVisible("PANEL:OUTPUT");
+    try h.expectVisible("[workspace] Loaded");
+
+    // Hover and drag the horizontal panel divider.
+    const div_y = model.panel_split.panes(model.main_split_area).divider.y;
+    const div_x = model.main_split_area.x + 8;
+    _ = h.sendMouse(.{ .col = div_x, .row = div_y, .button = .none, .action = .move });
+    try h.expectVisible("⇕");
+    try testing.expectEqual(zui.PointerShape.ns_resize, h.pointer);
+
+    const old_panel_h = model.panel_area.height;
+    _ = h.sendMouse(.{ .col = div_x, .row = div_y, .button = .left, .action = .press });
+    _ = h.sendMouse(.{ .col = div_x, .row = div_y - 3, .button = .left, .action = .drag });
+    _ = h.sendMouse(.{ .col = div_x, .row = div_y - 3, .button = .left, .action = .release });
+    try testing.expect(model.panel_area.height > old_panel_h);
+}
+
+test "sticky scroll header tracks nested scopes and jumps on click" {
+    const io = testing.io;
+    var ws = try setupTempWorkspace(io);
+    defer ws.tmp.cleanup();
+
+    var body: std.ArrayList(u8) = .empty;
+    defer body.deinit(testing.allocator);
+    try body.appendSlice(testing.allocator, "pub fn outerScope() void {\n");
+    for (0..30) |i| {
+        var tmp_line: [48]u8 = undefined;
+        const s = try std.fmt.bufPrint(&tmp_line, "    const v_{d}: usize = {d};\n", .{ i, i });
+        try body.appendSlice(testing.allocator, s);
+    }
+    try body.appendSlice(testing.allocator, "}\n");
+    try ws.tmp.dir.writeFile(io, .{ .sub_path = "src/scoped.zig", .data = body.items });
+
+    var model = try Model.init(testing.allocator, io, ws.path_buf[0..ws.path_len]);
+    defer model.deinit();
+    try model.openFile("src/scoped.zig", false);
+
+    var h = try Harness.init(testing.allocator, &model, 100, 22);
+    defer h.deinit();
+
+    model.gotoLine(22);
+    h.render();
+    try testing.expect(!model.sticky_area.isEmpty());
+    try h.expectVisible("pub fn outerScope");
+
+    // Hovering sticky header shows pointer; clicking it jumps back to line 1.
+    _ = h.sendMouse(.{ .col = model.sticky_area.x + 6, .row = model.sticky_area.y, .button = .none, .action = .move });
+    h.render();
+    try testing.expectEqual(zui.PointerShape.pointer, h.pointer);
+
+    _ = h.click(model.sticky_area.x + 6, model.sticky_area.y);
+    h.render();
+    try testing.expectEqual(@as(usize, 0), model.activeBuffer().?.area.cursorRowCol().row);
+}
+
+test "settings editor, keybindings editor, zen mode, line ops, and context menu work" {
+    const io = testing.io;
+    var ws = try setupTempWorkspace(io);
+    defer ws.tmp.cleanup();
+
+    var model = try Model.init(testing.allocator, io, ws.path_buf[0..ws.path_len]);
+    defer model.deinit();
+    try model.openFile("src/util.zig", false);
+
+    var h = try Harness.init(testing.allocator, &model, 104, 26);
+    defer h.deinit();
+
+    // Settings editor (Ctrl+,): toggle first setting (Minimap) off, then Escape back to buffer.
+    try testing.expect(model.show_minimap);
+    _ = h.pressWith(.{ .char = ',' }, .{ .ctrl = true });
+    try h.expectVisible("SETTINGS");
+    try h.expectVisible("editor.minimap.enabled");
+    _ = h.press(.enter);
+    try testing.expect(!model.show_minimap);
+    _ = h.press(.escape);
+    try testing.expectEqual(EditorSurface.buffer, model.editor_surface);
+
+    // Keybindings editor (Ctrl+K) renders shortcuts and returns on Escape.
+    _ = h.pressWith(.{ .char = 'k' }, .{ .ctrl = true });
+    try h.expectVisible("KEYBINDINGS");
+    try h.expectVisible("workbench.action.quickOpen");
+    _ = h.press(.escape);
+    try testing.expectEqual(EditorSurface.buffer, model.editor_surface);
+
+    // Line operations: Ctrl+/ comments line 1, Shift+Alt+Down duplicates it, Alt+Down moves it.
+    model.gotoLine(1);
+    _ = h.pressWith(.{ .char = '/' }, .{ .ctrl = true });
+    try testing.expect(std.mem.startsWith(u8, model.activeBuffer().?.area.text(), "// pub fn add"));
+    _ = h.pressWith(.down, .{ .alt = true, .shift = true });
+    var lines_it = std.mem.splitScalar(u8, model.activeBuffer().?.area.text(), '\n');
+    const l1 = lines_it.next().?;
+    const l2 = lines_it.next().?;
+    try testing.expectEqualStrings(l1, l2);
+
+    // Zen Mode (Alt+Shift+Z) hides chrome and restores it on toggle.
+    _ = h.pressWith(.{ .char = 'z' }, .{ .alt = true, .shift = true });
+    h.render();
+    try testing.expect(model.zen_mode);
+    try testing.expect(!model.activity_bar.sidebar_open);
+    try testing.expect(model.activity_area.isEmpty());
+    _ = h.pressWith(.{ .char = 'z' }, .{ .alt = true, .shift = true });
+    h.render();
+    try testing.expect(!model.zen_mode);
+    try testing.expect(!model.activity_area.isEmpty());
+
+    // Right-click in editor opens ContextMenu; Down + Enter executes first action.
+    _ = h.sendMouse(.{
+        .col = model.editor_area.x + 5,
+        .row = model.editor_area.y + 1,
+        .button = .right,
+        .action = .press,
+    });
+    h.render();
+    try testing.expect(model.context_menu.is_open);
+    try h.expectVisible("Toggle Line Comment");
+    _ = h.press(.escape);
+    try testing.expect(!model.context_menu.is_open);
 }
