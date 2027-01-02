@@ -70,6 +70,9 @@ pub const QuickOpen = struct {
 
     pub fn handleMouse(self: *QuickOpen, event: MouseEvent, area: Rect) bool;
 
+    /// Where to put the terminal's cursor when QuickOpen is open.
+    pub fn cursorPosition(self: *const QuickOpen, area: Rect) ?geometry.Position;
+
     pub fn render(self: QuickOpen, area: Rect, buf: *Buffer) void;
 };
 

@@ -23,11 +23,14 @@ pub const EditorTabAction = enum {
     split_right,
     move_left,
     move_right,
+    move,
 };
 
 pub const EditorTabRequest = struct {
     action: EditorTabAction,
     index: usize,
+    /// Destination index when `action` is `.move`.
+    to: usize = 0,
 };
 
 pub const EditorTab = struct {
@@ -62,6 +65,8 @@ pub const EditorTabs = struct {
     meta_style: Style = Style.default.withDim(),
     /// What `follow` last scrolled to.
     followed: ?Followed = null,
+    /// Tab index currently being dragged, or null.
+    dragging: ?usize = null,
 
     const Followed = struct { active: usize, len: usize, width: u16 };
 
@@ -234,17 +239,72 @@ pub const EditorTabs = struct {
             return true;
         }
         if (key.matches('[', .{})) {
-            self.request = .{ .action = .move_left, .index = cur };
+            self.request = .{ .action = .move_left, .index = cur, .to = cur -| 1 };
             return true;
         }
         if (key.matches(']', .{})) {
-            self.request = .{ .action = .move_right, .index = cur };
+            self.request = .{ .action = .move_right, .index = cur, .to = @min(cur + 1, n - 1) };
             return true;
         }
         return false;
     }
 
+    fn finishDragMove(self: *EditorTabs, from: usize, to: usize) void {
+        self.dragging = to;
+        self.active = to;
+        if (to < self.offset) self.offset = to;
+        self.followed = null;
+        self.request = .{ .action = .move, .index = from, .to = to };
+    }
+
+    fn dragTo(self: *EditorTabs, from: usize, col: u16, area: Rect) void {
+        const layout = self.computeLayout(area);
+        if (layout.len == 0) return;
+
+        const right_edge = layout.split_x orelse area.right();
+        if (layout.has_left and col < area.x +| 2 and from > 0) {
+            self.offset -|= 1;
+            const to = @min(self.offset, from - 1);
+            self.finishDragMove(from, to);
+            return;
+        }
+        if (layout.has_right and col +| 2 >= right_edge and from + 1 < self.tabs.len) {
+            const last_vis = layout.slots[layout.len - 1].index;
+            const to = if (from < last_vis) last_vis else @min(from + 1, self.tabs.len - 1);
+            if (to > last_vis) self.offset = @min(self.offset +| 1, self.tabs.len - 1);
+            self.finishDragMove(from, to);
+            return;
+        }
+
+        var target = from;
+        for (layout.slots[0..layout.len]) |slot| {
+            if (slot.index < from and col < slot.x +| (slot.width +| 1) / 2) {
+                target = slot.index;
+                break;
+            }
+            if (slot.index > from and col >= slot.x +| slot.width / 2) {
+                target = slot.index;
+            }
+        }
+        if (target != from) self.finishDragMove(from, target);
+    }
+
     pub fn handleMouse(self: *EditorTabs, event: MouseEvent, area: Rect) bool {
+        if (self.dragging) |raw_from| {
+            if (event.isLeft(.drag)) {
+                if (self.tabs.len == 0 or area.isEmpty()) {
+                    self.dragging = null;
+                    return false;
+                }
+                const from = @min(raw_from, self.tabs.len - 1);
+                self.dragging = from;
+                self.dragTo(from, event.col, area);
+                return true;
+            }
+            self.dragging = null;
+            if (event.isLeft(.release)) return true;
+        }
+
         if (self.tabs.len == 0 or area.isEmpty() or !area.contains(event.position())) return false;
         const n = self.tabs.len;
         const cur = @min(self.active, n - 1);
@@ -284,6 +344,7 @@ pub const EditorTabs = struct {
                         }
                     };
                     self.selectIndex(slot.index);
+                    self.dragging = slot.index;
                     return true;
                 }
             }
@@ -517,4 +578,51 @@ test "clicking lower row or truncated last tab selects and scrolls it into view"
     try testing.expect(tabs.handleMouse(.{ .col = cut_slot.x + 1, .row = 0, .button = .left, .action = .press }, area));
     tabs.follow(area);
     try testing.expect(tabs.fits(5, tabs.offset, area));
+}
+
+test "dragging tabs reorders left and right without oscillating on unequal widths" {
+    const viewport = @import("../viewport.zig");
+    var items = [_]EditorTab{
+        .{ .title = "a.zig" },
+        .{ .title = "very_long_module.zig" },
+        .{ .title = "c.zig" },
+    };
+    var tabs: EditorTabs = .{ .tabs = &items, .show_split_button = false };
+    const area = Rect.init(0, 0, 60, 2);
+
+    // Grab the short first tab and sweep right column-by-column across the wide second tab and third tab.
+    try testing.expect(tabs.handleMouse(.{ .col = 2, .row = 0, .button = .left, .action = .press }, area));
+    _ = tabs.takeRequest();
+    try testing.expectEqual(@as(?usize, 0), tabs.dragging);
+
+    var moves: usize = 0;
+    var col: u16 = 3;
+    while (col <= 42) : (col += 1) {
+        // Drift vertically outside `area` mid-drag to verify horizontal tracking persists.
+        const row: u16 = if (col > 20) 5 else 0;
+        try testing.expect(tabs.handleMouse(.{ .col = col, .row = row, .button = .left, .action = .drag }, area));
+        if (tabs.takeRequest()) |req| {
+            try testing.expectEqual(EditorTabAction.move, req.action);
+            viewport.moveItem(EditorTab, &items, req.index, req.to);
+            moves += 1;
+        }
+    }
+    try testing.expectEqual(@as(usize, 2), moves);
+    try testing.expectEqualStrings("very_long_module.zig", items[0].title);
+    try testing.expectEqualStrings("c.zig", items[1].title);
+    try testing.expectEqualStrings("a.zig", items[2].title);
+    try testing.expectEqual(@as(usize, 2), tabs.active);
+
+    // Drag back left to the first slot, then release outside the strip.
+    try testing.expect(tabs.handleMouse(.{ .col = 2, .row = 4, .button = .left, .action = .drag }, area));
+    const back = tabs.takeRequest().?;
+    try testing.expectEqual(EditorTabAction.move, back.action);
+    try testing.expectEqual(@as(usize, 2), back.index);
+    try testing.expectEqual(@as(usize, 0), back.to);
+    viewport.moveItem(EditorTab, &items, back.index, back.to);
+    try testing.expectEqualStrings("a.zig", items[0].title);
+
+    try testing.expect(tabs.handleMouse(.{ .col = 2, .row = 4, .button = .left, .action = .release }, area));
+    try testing.expectEqual(@as(?usize, null), tabs.dragging);
+    try testing.expect(!tabs.handleMouse(.{ .col = 2, .row = 4, .button = .left, .action = .drag }, area));
 }

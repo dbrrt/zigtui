@@ -187,6 +187,18 @@ pub const OutputPanel = struct {
         return false;
     }
 
+    /// Whether `pos` lies on a clickable tab or header control (`[□]` / `[×]`).
+    pub fn headerControlAt(self: OutputPanel, pos: geometry.Position, area: Rect) bool {
+        if (area.isEmpty() or !area.contains(pos) or pos.y != area.y) return false;
+        const cw = controlsWidth(area);
+        if (cw > 0 and pos.x >= area.right() - cw) return true;
+        var spans: [16]TabSpan = undefined;
+        for (self.computeTabs(area, area.right() - cw, &spans)) |sp| {
+            if (pos.x >= sp.x and pos.x < sp.x + sp.width) return true;
+        }
+        return false;
+    }
+
     pub fn handleMouse(self: *OutputPanel, event: MouseEvent, area: Rect) bool {
         if (area.isEmpty() or !area.contains(event.position())) return false;
         if (event.row == area.y and event.isLeft(.press)) {

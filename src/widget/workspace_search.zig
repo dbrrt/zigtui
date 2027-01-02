@@ -4,12 +4,14 @@
 
 const std = @import("std");
 const Buffer = @import("../buffer.zig").Buffer;
+const Position = @import("../geometry.zig").Position;
 const Rect = @import("../geometry.zig").Rect;
 const Style = @import("../style.zig").Style;
 const Key = @import("../event.zig").Key;
 const MouseEvent = @import("../event.zig").MouseEvent;
 const Filter = @import("../filter.zig").Filter;
 const rows = @import("../rows.zig");
+const text = @import("../text.zig");
 
 /// Active input field inside `WorkspaceSearch`.
 pub const SearchField = enum {
@@ -77,12 +79,21 @@ pub const WorkspaceSearch = struct {
         };
     }
 
+    fn prevField(self: WorkspaceSearch) SearchField {
+        return switch (self.active_field) {
+            .query => if (self.show_files) .exclude else if (self.show_replace) .replace else .query,
+            .replace => .query,
+            .include => if (self.show_replace) .replace else .query,
+            .exclude => .include,
+        };
+    }
+
     pub fn handleKey(self: *WorkspaceSearch, key: Key, area: Rect) bool {
         _ = area;
         if (!self.focused) return false;
 
         if (key.is(.tab)) {
-            self.active_field = self.nextField();
+            self.active_field = if (key.mods.shift) self.prevField() else self.nextField();
             return true;
         }
         if (key.matches('c', .{ .alt = true })) {
@@ -144,13 +155,14 @@ pub const WorkspaceSearch = struct {
         if (rel == q_row) {
             if (event.col < area.x +| 2) {
                 self.show_replace = !self.show_replace;
+                if (!self.show_replace and self.active_field == .replace) self.active_field = .query;
                 return true;
             }
-            if (area.width >= 20 and event.col >= area.right() -| 11) {
-                const off = event.col - (area.right() -| 11);
+            if (area.width >= 20 and event.col >= area.right() -| 8) {
+                const off = event.col - (area.right() -| 8);
                 if (off < 3) {
                     self.match_case = !self.match_case;
-                } else if (off < 7) {
+                } else if (off < 6) {
                     self.whole_word = !self.whole_word;
                 } else {
                     self.use_regex = !self.use_regex;
@@ -161,11 +173,85 @@ pub const WorkspaceSearch = struct {
             self.active_field = .query;
             return true;
         }
-        if (self.show_replace and rel == q_row +| 1) {
-            self.active_field = .replace;
-            return true;
+        var next_row: u16 = q_row +| 1;
+        if (self.show_replace) {
+            if (rel == next_row) {
+                if (area.width >= 20 and event.col >= area.right() -| 5) {
+                    self.pending = .replace_all;
+                    return true;
+                }
+                self.active_field = .replace;
+                return true;
+            }
+            next_row +|= 1;
+        }
+        if (self.show_files) {
+            if (rel == next_row) {
+                self.active_field = .include;
+                return true;
+            }
+            if (rel == next_row +| 1) {
+                self.active_field = .exclude;
+                return true;
+            }
         }
         return false;
+    }
+
+    fn visibleTail(str: []const u8, max_cols: u16) struct { slice: []const u8, width: u16 } {
+        const total_w = text.width(str);
+        if (total_w <= max_cols) return .{ .slice = str, .width = total_w };
+        var start_byte: usize = str.len;
+        var acc_w: u16 = 0;
+        var idx: usize = 0;
+        var starts: [64]usize = undefined;
+        var widths: [64]u16 = undefined;
+        var count: usize = 0;
+        var it = text.graphemes(str);
+        while (it.next()) |g| {
+            if (count < starts.len) {
+                starts[count] = g.offset;
+                widths[count] = g.width;
+                count += 1;
+            }
+            idx += 1;
+        }
+        var k = count;
+        while (k > 0) {
+            k -= 1;
+            if (acc_w + widths[k] > max_cols) break;
+            acc_w += widths[k];
+            start_byte = starts[k];
+        }
+        return .{ .slice = str[start_byte..], .width = acc_w };
+    }
+
+    /// Where to park the terminal cursor when an input field is focused.
+    pub fn cursorPosition(self: WorkspaceSearch, area: Rect) ?Position {
+        if (!self.focused or area.isEmpty()) return null;
+        const q_row: u16 = if (self.show_header and area.height > 1) 1 else 0;
+        const field_row: u16 = switch (self.active_field) {
+            .query => q_row,
+            .replace => if (self.show_replace) q_row +| 1 else return null,
+            .include => if (self.show_files) q_row +| 1 +| @intFromBool(self.show_replace) else return null,
+            .exclude => if (self.show_files) q_row +| 2 +| @intFromBool(self.show_replace) else return null,
+        };
+        if (field_row >= area.height or area.width <= 2) return null;
+        const right_reserved: u16 = switch (self.active_field) {
+            .query => if (area.width >= 20) 9 else 0,
+            .replace => if (area.width >= 20) 6 else 0,
+            .include, .exclude => 0,
+        };
+        const input_w = (area.width -| right_reserved) -| 2;
+        if (input_w == 0) return null;
+        const flt = switch (self.active_field) {
+            .query => &self.query,
+            .replace => &self.replace,
+            .include => &self.include,
+            .exclude => &self.exclude,
+        };
+        const tail = visibleTail(flt.text(), input_w -| 1);
+        return .{ .x = area.x + 2 + tail.width, .y = area.y + field_row };
     }
 
     fn drawInputRow(
@@ -180,8 +266,14 @@ pub const WorkspaceSearch = struct {
         var rem = row;
         const pref_st = if (active) self.active_style.over(self.style) else self.meta_style.over(self.style);
         rem = rows.left(rem, prefix, pref_st, buf);
+        if (rem.isEmpty()) return;
         if (flt.len > 0) {
-            rows.cut(rem, flt.text(), self.style, buf);
+            if (active and text.width(flt.text()) >= rem.width) {
+                const tail = visibleTail(flt.text(), rem.width -| 1);
+                _ = buf.setString(rem.x, rem.y, tail.slice, rem.width, self.style);
+            } else {
+                rows.cut(rem, flt.text(), self.style, buf);
+            }
         } else {
             rows.cut(rem, placeholder, self.placeholder_style.over(self.style), buf);
         }
@@ -214,7 +306,7 @@ pub const WorkspaceSearch = struct {
             qrow = rows.right(qrow, "Aa", 3, if (self.match_case) on_st else off_st, buf);
         }
         const chev = if (self.show_replace) "▾ " else "▸ ";
-        self.drawInputRow(qrow, chev, self.query, "Search", self.active_field == .query, buf);
+        self.drawInputRow(qrow, chev, self.query, "Search", self.focused and self.active_field == .query, buf);
         y += 1;
 
         if (self.show_replace and y < area.height) {
@@ -222,16 +314,16 @@ pub const WorkspaceSearch = struct {
             if (rrow.width >= 20) {
                 rrow = rows.right(rrow, "[All]", 6, meta, buf);
             }
-            self.drawInputRow(rrow, "  ", self.replace, "Replace", self.active_field == .replace, buf);
+            self.drawInputRow(rrow, "↪ ", self.replace, "Replace", self.focused and self.active_field == .replace, buf);
             y += 1;
         }
 
         if (self.show_files and y < area.height) {
-            self.drawInputRow(rows.rowRect(area, y), "+ ", self.include, "files to include", self.active_field == .include, buf);
+            self.drawInputRow(rows.rowRect(area, y), "+ ", self.include, "files to include", self.focused and self.active_field == .include, buf);
             y += 1;
         }
         if (self.show_files and y < area.height) {
-            self.drawInputRow(rows.rowRect(area, y), "- ", self.exclude, "files to exclude", self.active_field == .exclude, buf);
+            self.drawInputRow(rows.rowRect(area, y), "- ", self.exclude, "files to exclude", self.focused and self.active_field == .exclude, buf);
             y += 1;
         }
     }
@@ -274,4 +366,39 @@ test "workspace search toggles options, edits query/replace, and emits actions" 
 
     try expectRender(testing.allocator, 0, 0, ws, "");
     try expectRender(testing.allocator, 1, 1, WorkspaceSearch{}, "▸");
+}
+
+test "workspace search mouse hits fields, option pills, replace all, and tracks cursor" {
+    var ws: WorkspaceSearch = .{ .show_header = false, .show_replace = true, .show_files = true };
+    const area = Rect.init(2, 4, 30, 4);
+
+    // Cursor sits right after "▾ " on query row.
+    try testing.expectEqual(Position{ .x = 4, .y = 4 }, ws.cursorPosition(area).?);
+
+    // Clicking near the right end of the query text box (before the 8-col pills) focuses query without toggling Aa.
+    try testing.expect(ws.handleMouse(.{ .col = area.right() - 9, .row = 4, .button = .left, .action = .press }, area));
+    try testing.expectEqual(SearchField.query, ws.active_field);
+    try testing.expect(!ws.match_case);
+
+    // Clicking Aa, ab, and .* pills toggles each option.
+    try testing.expect(ws.handleMouse(.{ .col = area.right() - 8, .row = 4, .button = .left, .action = .press }, area));
+    try testing.expect(ws.match_case);
+    try testing.expect(ws.handleMouse(.{ .col = area.right() - 5, .row = 4, .button = .left, .action = .press }, area));
+    try testing.expect(ws.whole_word);
+    try testing.expect(ws.handleMouse(.{ .col = area.right() - 2, .row = 4, .button = .left, .action = .press }, area));
+    try testing.expect(ws.use_regex);
+
+    // Clicking Replace row focuses replace; clicking [All] emits replace_all.
+    try testing.expect(ws.handleMouse(.{ .col = 6, .row = 5, .button = .left, .action = .press }, area));
+    try testing.expectEqual(SearchField.replace, ws.active_field);
+    try testing.expectEqual(Position{ .x = 4, .y = 5 }, ws.cursorPosition(area).?);
+    _ = ws.takeAction();
+    try testing.expect(ws.handleMouse(.{ .col = area.right() - 3, .row = 5, .button = .left, .action = .press }, area));
+    try testing.expectEqual(WorkspaceSearchAction.replace_all, ws.takeAction().?);
+
+    // Clicking include/exclude rows focuses them, and Shift+Tab cycles backwards.
+    try testing.expect(ws.handleMouse(.{ .col = 6, .row = 7, .button = .left, .action = .press }, area));
+    try testing.expectEqual(SearchField.exclude, ws.active_field);
+    try testing.expect(ws.handleKey(.{ .code = .tab, .mods = .{ .shift = true } }, area));
+    try testing.expectEqual(SearchField.include, ws.active_field);
 }

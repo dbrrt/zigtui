@@ -4,6 +4,7 @@
 
 const std = @import("std");
 const Buffer = @import("../buffer.zig").Buffer;
+const Position = @import("../geometry.zig").Position;
 const Rect = @import("../geometry.zig").Rect;
 const Style = @import("../style.zig").Style;
 const Key = @import("../event.zig").Key;
@@ -174,6 +175,25 @@ pub const WelcomePage = struct {
         return rows.handleKey(self, key, total, body.height);
     }
 
+    /// Selectable item at `pos`, or null on headings, blank rows, or outside `area`.
+    pub fn itemAt(self: WelcomePage, pos: Position, area: Rect) ?WelcomeSelection {
+        if (area.isEmpty() or !area.contains(pos) or self.totalItems() == 0) return null;
+        const body = rows.below(area, self.headerRows(area));
+        if (!body.contains(pos)) return null;
+        var scratch: [max_rows]RowKind = undefined;
+        const list = self.buildRows(&scratch);
+        if (list.len == 0) return null;
+        const start = @min(self.offset, list.len - 1);
+        const idx = start +| (pos.y - body.y);
+        if (idx < list.len) {
+            switch (list[idx]) {
+                .item => |it| return it.sel,
+                else => {},
+            }
+        }
+        return null;
+    }
+
     pub fn handleMouse(self: *WelcomePage, event: MouseEvent, area: Rect) bool {
         if (area.isEmpty() or !area.contains(event.position())) return false;
         const total = self.totalItems();
@@ -193,8 +213,9 @@ pub const WelcomePage = struct {
 
         var scratch: [max_rows]RowKind = undefined;
         const list = self.buildRows(&scratch);
-        const rel_y: usize = event.row - body.y;
-        const idx = self.offset +| rel_y;
+        if (list.len == 0) return false;
+        const start = @min(self.offset, list.len - 1);
+        const idx = start +| (event.row - body.y);
         if (idx < list.len) {
             switch (list[idx]) {
                 .item => |it| {

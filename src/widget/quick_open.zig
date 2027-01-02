@@ -208,6 +208,20 @@ pub const QuickOpen = struct {
         };
     }
 
+    /// Where to put the terminal's cursor when QuickOpen is open.
+    pub fn cursorPosition(self: *const QuickOpen, area: Rect) ?geometry.Position {
+        if (!self.is_open or !self.focused or area.isEmpty()) return null;
+        const box = self.boxRect(area);
+        if (box.isEmpty()) return null;
+        const inner = (block.Block{ .borders = self.borders }).innerArea(box);
+        if (inner.width <= 6 or inner.height == 0) return null;
+        const start_x = inner.x + 5; // 4-char modeTag + 1 space
+        return .{
+            .x = @min(start_x + text.width(self.query.text()), inner.right() - 1),
+            .y = inner.y,
+        };
+    }
+
     pub fn render(self: QuickOpen, area: Rect, buf: *Buffer) void {
         if (!self.is_open or area.isEmpty()) return;
         const box = self.boxRect(area);

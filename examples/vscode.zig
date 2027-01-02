@@ -1152,6 +1152,7 @@ pub const Model = struct {
         self.explorer.focused = (self.focus == .sidebar and self.sidebar_view == .explorer);
         self.explorer.active_index = self.findExplorerIndexForActive();
 
+        if (self.search_files.items.len == 0) self.ws_search_focused_input = true;
         self.search_results.files = self.search_files.items;
         self.search_results.folded = self.search_folded.items;
         self.search_results.focused = (self.focus == .sidebar and self.sidebar_view == .search and !self.ws_search_focused_input);
@@ -4120,34 +4121,82 @@ pub const Model = struct {
         return .none;
     }
 
+    fn pasteIntoFilter(flt: *zui.Filter, line: []const u8) void {
+        var i: usize = 0;
+        while (i < line.len) {
+            const seq_len = std.unicode.utf8ByteSequenceLength(line[i]) catch {
+                i += 1;
+                continue;
+            };
+            if (i + seq_len > line.len) break;
+            const cp = std.unicode.utf8Decode(line[i .. i + seq_len]) catch {
+                i += 1;
+                continue;
+            };
+            if (cp >= 0x20 and cp != 0x7f) {
+                _ = flt.handleKey(.{ .code = .{ .char = cp } });
+            }
+            i += seq_len;
+        }
+    }
+
+    fn firstPasteLine(pasted: []const u8) []const u8 {
+        for (pasted, 0..) |c, idx| {
+            if (c == '\n' or c == '\r') return pasted[0..idx];
+        }
+        return pasted;
+    }
+
     fn onPaste(self: *Model, pasted: []const u8) void {
         if (self.dialog_task != null) {
-            self.dialog_input.paste(pasted) catch {};
+            self.dialog_input.paste(firstPasteLine(pasted)) catch {};
+            return;
+        }
+        if (self.palette.is_open) {
+            pasteIntoFilter(&self.palette.query, firstPasteLine(pasted));
+            self.palette.selected = 0;
+            self.palette.offset = 0;
+            return;
+        }
+        if (self.quick_open.is_open) {
+            pasteIntoFilter(&self.quick_open.query, firstPasteLine(pasted));
+            self.quick_open.selected = 0;
+            self.quick_open.offset = 0;
+            const cur_mode = self.quick_open.mode();
+            if (cur_mode != self.quick_open_mode_cache) {
+                self.populateQuickOpen(cur_mode) catch {};
+            }
+            return;
+        }
+        if (self.focus == .find_bar and self.find_open) {
+            const line = firstPasteLine(pasted);
+            if (self.find_replace_mode and self.find_bar.in_replacement) {
+                self.find_replace.paste(line) catch {};
+            } else {
+                self.find_query.paste(line) catch {};
+                self.handleFindAction(.search);
+            }
             return;
         }
         if (self.focus == .sidebar and self.sidebar_view == .git and self.git_focus_composer) {
             if (self.commit_composer.part == .subject) {
-                var line_end: usize = pasted.len;
-                for (pasted, 0..) |c, idx| {
-                    if (c == '\n' or c == '\r') {
-                        line_end = idx;
-                        break;
-                    }
-                }
-                self.commit_subject.paste(pasted[0..line_end]) catch {};
+                self.commit_subject.paste(firstPasteLine(pasted)) catch {};
             } else {
                 self.commit_body.paste(pasted) catch {};
             }
             return;
         }
-        if (self.focus == .sidebar and self.sidebar_view == .search and self.ws_search_focused_input) {
-            for (pasted) |c| {
-                if (c == '\n' or c == '\r') break;
-                _ = self.workspace_search.handleKey(.{ .code = .{ .char = c } }, self.search_input_area);
-            }
-            if (self.workspace_search.takeAction()) |_| {
-                self.runWorkspaceSearch() catch {};
-            }
+        if (self.focus == .sidebar and self.sidebar_view == .search) {
+            self.ws_search_focused_input = true;
+            self.workspace_search.focused = true;
+            const flt = switch (self.workspace_search.active_field) {
+                .query => &self.workspace_search.query,
+                .replace => &self.workspace_search.replace,
+                .include => &self.workspace_search.include,
+                .exclude => &self.workspace_search.exclude,
+            };
+            pasteIntoFilter(flt, firstPasteLine(pasted));
+            self.runWorkspaceSearch() catch {};
             return;
         }
         if (self.focus == .editor and self.editor_surface == .buffer) {
@@ -4161,6 +4210,48 @@ pub const Model = struct {
                 self.need_fit = true;
             }
         }
+    }
+
+    fn handleQuickOpenPicked(self: *Model, picked: usize) zui.Cmd {
+        switch (self.quick_open_mode_cache) {
+            .files => {
+                if (picked < self.buffers.items.len) {
+                    self.setActiveBuffer(picked);
+                    self.editor_surface = .buffer;
+                    self.focus = .editor;
+                    self.need_fit = true;
+                    self.syncTabAndBufferMeta() catch {};
+                } else {
+                    var file_idx = picked - self.buffers.items.len;
+                    for (self.explorer_entries.items) |e| {
+                        if (e.kind != .file) continue;
+                        var is_open_buf = false;
+                        for (self.buffers.items) |*b| {
+                            if (std.mem.eql(u8, b.path, e.path)) {
+                                is_open_buf = true;
+                                break;
+                            }
+                        }
+                        if (is_open_buf) continue;
+                        if (file_idx == 0) {
+                            self.openFile(e.path, false) catch {};
+                            break;
+                        }
+                        file_idx -= 1;
+                    }
+                }
+            },
+            .commands => return self.executeCommand(picked),
+            .symbols => {
+                if (self.activeBuffer()) |b| {
+                    if (picked < b.symbols.items.len) {
+                        self.gotoLine(b.symbols.items[picked].line);
+                    }
+                }
+            },
+            .line => {},
+        }
+        return .none;
     }
 
     fn onKey(self: *Model, key: zui.Key) zui.Cmd {
@@ -4234,45 +4325,7 @@ pub const Model = struct {
                     self.populateQuickOpen(cur_mode) catch {};
                 }
                 if (self.quick_open.takeOpened()) |picked| {
-                    switch (self.quick_open_mode_cache) {
-                        .files => {
-                            if (picked < self.buffers.items.len) {
-                                self.setActiveBuffer(picked);
-                                self.editor_surface = .buffer;
-                                self.focus = .editor;
-                                self.need_fit = true;
-                                self.syncTabAndBufferMeta() catch {};
-                            } else {
-                                // Map picked index back to explorer_entries.
-                                var file_idx = picked - self.buffers.items.len;
-                                for (self.explorer_entries.items) |e| {
-                                    if (e.kind != .file) continue;
-                                    var is_open_buf = false;
-                                    for (self.buffers.items) |*b| {
-                                        if (std.mem.eql(u8, b.path, e.path)) {
-                                            is_open_buf = true;
-                                            break;
-                                        }
-                                    }
-                                    if (is_open_buf) continue;
-                                    if (file_idx == 0) {
-                                        self.openFile(e.path, false) catch {};
-                                        break;
-                                    }
-                                    file_idx -= 1;
-                                }
-                            }
-                        },
-                        .commands => return self.executeCommand(picked),
-                        .symbols => {
-                            if (self.activeBuffer()) |b| {
-                                if (picked < b.symbols.items.len) {
-                                    self.gotoLine(b.symbols.items[picked].line);
-                                }
-                            }
-                        },
-                        .line => {},
-                    }
+                    return self.handleQuickOpenPicked(picked);
                 }
             }
             return .none;
@@ -4459,6 +4512,7 @@ pub const Model = struct {
                 if (key.is(.enter) or key.matches(' ', .{})) {
                     self.activity_bar.sidebar_open = true;
                     self.focus = .sidebar;
+                    if (self.sidebar_view == .search) self.ws_search_focused_input = true;
                     return .none;
                 }
                 if (self.activity_bar.handleKey(key)) {
@@ -4751,6 +4805,29 @@ pub const Model = struct {
         return true;
     }
 
+    fn remapMovedIndex(idx: usize, from: usize, to: usize) usize {
+        if (idx == from) return to;
+        if (from < to and idx > from and idx <= to) return idx - 1;
+        if (to < from and idx >= to and idx < from) return idx + 1;
+        return idx;
+    }
+
+    fn moveBuffer(self: *Model, from: usize, to: usize) void {
+        const n = self.buffers.items.len;
+        if (from >= n or to >= n or from == to) return;
+        zui.viewport.moveItem(BufferDoc, self.buffers.items, from, to);
+        self.active_buffer = remapMovedIndex(self.active_buffer, from, to);
+        self.primary_buffer = remapMovedIndex(self.primary_buffer, from, to);
+        self.split_buffer = remapMovedIndex(self.split_buffer, from, to);
+        self.dialog_pending_tab = remapMovedIndex(self.dialog_pending_tab, from, to);
+        if (self.buffers_view.selected < n) {
+            self.buffers_view.selected = remapMovedIndex(self.buffers_view.selected, from, to);
+        }
+        self.tabs_bar.active = self.active_buffer;
+        self.syncTabAndBufferMeta() catch {};
+        self.need_fit = true;
+    }
+
     fn handleTabRequest(self: *Model) void {
         const req = self.tabs_bar.takeRequest() orelse return;
         switch (req.action) {
@@ -4767,7 +4844,7 @@ pub const Model = struct {
                 }
             },
             .split_right => self.openSplitEditor(req.index),
-            else => {},
+            .move, .move_left, .move_right => self.moveBuffer(req.index, req.to),
         }
     }
 
@@ -4842,6 +4919,18 @@ pub const Model = struct {
                         if (self.search_results.takeOpened()) |place| self.openSearchPlace(place.group, place.item);
                         return true;
                     }
+                    // Any typing, Backspace, Tab, or option chord redirects immediately back to the search form.
+                    self.workspace_search.focused = true;
+                    if (self.workspace_search.handleKey(key, self.search_input_area)) {
+                        self.ws_search_focused_input = true;
+                        if (self.workspace_search.takeAction()) |act| switch (act) {
+                            .search => self.runWorkspaceSearch() catch {},
+                            .replace_all => self.replaceAllInWorkspace() catch {},
+                            .clear => self.clearSearchResults(),
+                        };
+                        return true;
+                    }
+                    self.workspace_search.focused = false;
                 }
             },
             .git => {
@@ -5090,14 +5179,7 @@ pub const Model = struct {
         }
         if (self.quick_open.is_open) {
             if (self.quick_open.handleMouse(mouse, self.screen_area)) {
-                if (self.quick_open.takeOpened()) |picked| {
-                    if (self.quick_open_mode_cache == .files and picked < self.buffers.items.len) {
-                        self.setActiveBuffer(picked);
-                        self.editor_surface = .buffer;
-                        self.focus = .editor;
-                        self.need_fit = true;
-                    }
-                }
+                if (self.quick_open.takeOpened()) |picked| return self.handleQuickOpenPicked(picked);
             }
             return .none;
         }
@@ -5157,6 +5239,12 @@ pub const Model = struct {
                 if (self.activeBuffer()) |b| {
                     b.area.scroll = std.math.lossyCast(u16, self.minimap.top);
                 }
+                return .none;
+            }
+        }
+        if (self.tabs_bar.dragging != null) {
+            if (self.tabs_bar.handleMouse(mouse, self.tabs_area)) {
+                self.handleTabRequest();
                 return .none;
             }
         }
@@ -5240,11 +5328,15 @@ pub const Model = struct {
                                 .clear => self.clearSearchResults(),
                             };
                         }
-                    } else if (self.search_list_area.contains(mouse.position())) {
-                        if (is_press) self.ws_search_focused_input = false;
+                    } else if (!self.search_list_area.isEmpty() and self.search_list_area.contains(mouse.position()) and self.search_files.items.len > 0) {
                         if (self.search_results.handleMouse(mouse, self.search_list_area)) {
+                            if (is_press) self.ws_search_focused_input = false;
                             if (self.search_results.takeOpened()) |place| self.openSearchPlace(place.group, place.item);
+                        } else if (is_press) {
+                            self.ws_search_focused_input = true;
                         }
+                    } else if (is_press) {
+                        self.ws_search_focused_input = true;
                     }
                 },
                 .git => {
@@ -5555,6 +5647,7 @@ pub const Model = struct {
         // Overlays rendered last.
         if (self.quick_open.is_open) {
             self.quick_open.render(frame.area, buf);
+            if (self.quick_open.cursorPosition(frame.area)) |pos| frame.setCursor(pos);
         }
         if (self.palette.is_open) {
             self.palette.render(frame.area, buf);
@@ -5583,21 +5676,102 @@ pub const Model = struct {
         frame.pointer = self.pointerShape();
     }
 
+    fn hasListRow(offset: usize, total: usize, area: Rect, pos: zui.Position) bool {
+        if (total == 0 or area.isEmpty()) return false;
+        const vp: zui.Viewport = .{
+            .total = total,
+            .height = area.height,
+            .offset = @min(offset, total -| area.height),
+        };
+        return vp.rowAt(area, pos) != null;
+    }
+
+    fn groupedRowCount(groups: anytype, folded: []const bool) usize {
+        var n: usize = 0;
+        for (groups, 0..) |g, i| n += 1 + if (i < folded.len and folded[i]) 0 else g.items.len;
+        return n;
+    }
+
     fn pointerShape(self: *Model) zui.PointerShape {
         if (self.quick_open.is_open or self.palette.is_open or self.dialog_task != null or self.context_menu.is_open or self.menu_bar.popup.is_open) return .default;
         if (!self.sidebar_area.isEmpty() and self.divider_hover != null) return .ew_resize;
         if (self.panel_open and !self.panel_area.isEmpty() and self.panel_divider_hover != null) return .ns_resize;
         const pos = self.mouse_pos orelse return .default;
         const selecting = if (self.editor_surface == .buffer) (if (self.activeBuffer()) |b| b.area.dragging else false) else false;
-        if (self.sidebar_split.dragging or self.panel_split.dragging or selecting) return .default;
+        if (self.sidebar_split.dragging or self.panel_split.dragging or self.tabs_bar.dragging != null or selecting) return .default;
+        if (self.completion_popup.is_open and !self.completion_area.isEmpty() and self.completion_area.contains(pos)) {
+            const inner = Rect.init(self.completion_area.x +| 1, self.completion_area.y +| 1, self.completion_area.width -| 2, self.completion_area.height -| 2);
+            return if (inner.contains(pos)) .pointer else .default;
+        }
+        if (self.hover_open and !self.hover_area.isEmpty() and self.hover_area.contains(pos)) {
+            return if (self.hover_target_path_len > 0) .pointer else .default;
+        }
         if (!self.menu_area.isEmpty() and self.menu_area.contains(pos)) return .pointer;
         if (!self.secondary_close_rect.isEmpty() and self.secondary_close_rect.contains(pos)) return .pointer;
         if (!self.minimap_area.isEmpty() and (self.minimap.dragging or self.minimap_area.contains(pos))) return .pointer;
         if (!self.sticky_area.isEmpty() and self.sticky_area.contains(pos)) return .pointer;
         if (!self.tabs_area.isEmpty() and self.tabs_bar.closeTabAt(pos, self.tabs_area) != null) return .pointer;
-        if (self.activity_bar.sidebar_open and self.sidebar_view == .explorer and !self.sidebar_area.isEmpty()) {
+        if (self.activity_bar.sidebar_open and !self.sidebar_area.isEmpty()) {
             const list_area = if (self.sidebar_body_area.isEmpty()) self.sidebar_area else self.sidebar_body_area;
-            if (self.explorer.entryAt(pos, list_area) != null) return .pointer;
+            switch (self.sidebar_view) {
+                .explorer => if (self.explorer.entryAt(pos, list_area) != null) return .pointer,
+                .search => {
+                    if (!self.search_input_area.isEmpty() and self.search_input_area.contains(pos)) {
+                        const rel = pos.y - self.search_input_area.y;
+                        if (rel == 0 and (pos.x < self.search_input_area.x +| 2 or (self.search_input_area.width >= 20 and pos.x >= self.search_input_area.right() -| 8))) {
+                            return .pointer;
+                        }
+                        if (self.workspace_search.show_replace and rel == 1 and self.search_input_area.width >= 20 and pos.x >= self.search_input_area.right() -| 5) {
+                            return .pointer;
+                        }
+                    }
+                    const total = groupedRowCount(self.search_files.items, self.search_folded.items);
+                    if (hasListRow(self.search_results.offset, total, self.search_list_area, pos)) return .pointer;
+                },
+                .git => {
+                    const staged_rows: usize = 1 + if (!self.staging_folded[0]) self.staged_list.items.len else 0;
+                    const changes_rows: usize = 1 + if (!self.staging_folded[1]) self.unstaged_list.items.len else 0;
+                    if (hasListRow(self.staging_view.offset, staged_rows + changes_rows, self.git_staging_area, pos)) return .pointer;
+                },
+                .buffers => if (hasListRow(self.buffers_view.offset, self.buffers.items.len, list_area, pos)) return .pointer,
+                .outline => if (hasListRow(self.outline.offset, self.outline.symbols.len, list_area, pos)) return .pointer,
+            }
+        }
+        if (self.panel_open and !self.panel_area.isEmpty() and self.panel_area.contains(pos)) {
+            if (self.output_panel.headerControlAt(pos, self.panel_area)) return .pointer;
+            const body = self.output_panel.contentArea(self.panel_area);
+            const active_tab: PanelTab = @enumFromInt(@min(self.output_panel.active_tab, 2));
+            switch (active_tab) {
+                .problems => {
+                    const total = groupedRowCount(self.diag_files.items, self.diag_folded.items);
+                    if (hasListRow(self.diagnostics_list.offset, total, body, pos)) return .pointer;
+                },
+                .todos => if (hasListRow(self.todo_scanner.offset, self.todo_items.items.len, body, pos)) return .pointer,
+                .output => {},
+            }
+        }
+        if (!self.editor_area.isEmpty() and self.editor_area.contains(pos)) {
+            switch (self.editor_surface) {
+                .buffer => if (self.buffers.items.len == 0 and self.welcome_page.itemAt(pos, self.editor_area) != null) return .pointer,
+                .settings => {
+                    var hdr_h: u16 = 0;
+                    if (self.settings_editor.show_header and self.editor_area.height > 1) {
+                        if (pos.y == self.editor_area.y) return .pointer;
+                        hdr_h += 1;
+                    }
+                    if ((self.settings_editor.filtering or self.settings_editor.query.len > 0) and self.editor_area.height > hdr_h +| 1) hdr_h += 1;
+                    const body = Rect.init(self.editor_area.x, self.editor_area.y + hdr_h, self.editor_area.width, self.editor_area.height - hdr_h);
+                    if (hasListRow(self.settings_editor.offset, self.settings_editor.visibleCount(), body, pos)) return .pointer;
+                },
+                .keybindings => {
+                    var hdr_h: u16 = 0;
+                    if (self.keybindings_editor.show_header and self.editor_area.height > 1) hdr_h += 1;
+                    if ((self.keybindings_editor.filtering or self.keybindings_editor.query.len > 0) and self.editor_area.height > hdr_h +| 1) hdr_h += 1;
+                    const body = Rect.init(self.editor_area.x, self.editor_area.y + hdr_h, self.editor_area.width, self.editor_area.height - hdr_h);
+                    if (hasListRow(self.keybindings_editor.offset, self.keybindings_editor.visibleCount(), body, pos)) return .pointer;
+                },
+                .diff => {},
+            }
         }
         return .default;
     }
@@ -5702,6 +5876,9 @@ pub const Model = struct {
                 self.workspace_search.match_count = self.search_results.count();
                 self.workspace_search.file_count = self.search_files.items.len;
                 self.workspace_search.render(self.search_input_area, buf);
+                if (!overlay) {
+                    if (self.workspace_search.cursorPosition(self.search_input_area)) |pos| frame.setCursor(pos);
+                }
                 self.search_results.render(self.search_list_area, buf);
             },
             .git => {
@@ -7400,4 +7577,183 @@ test "code intelligence completion popup and hover card inspect and jump to symb
     try testing.expect(!model.hover_open);
     try testing.expectEqualStrings("src/util.zig", model.activeBuffer().?.path);
     try testing.expectEqual(@as(u16, 1), model.activeBuffer().?.area.cursorRowCol().row);
+}
+
+test "search sidebar mouse clicks, activity bar icon, paste, cursor, and replace all work seamlessly" {
+    const io = testing.io;
+    var ws = try setupTempWorkspace(io);
+    defer ws.tmp.cleanup();
+
+    var model = try Model.init(testing.allocator, io, ws.path_buf[0..ws.path_len]);
+    defer model.deinit();
+
+    var h = try Harness.init(testing.allocator, &model, 110, 28);
+    defer h.deinit();
+    h.render();
+
+    // 1. Clicking the Search icon in ActivityBar opens Search and focuses the query input immediately.
+    const search_icon_area = model.activity_bar.imageArea(@intFromEnum(SidebarView.search), model.activity_area) orelse
+        Rect.init(model.activity_area.x + 1, model.activity_area.y + 4, 2, 1);
+    _ = h.click(search_icon_area.x, search_icon_area.y);
+    h.render();
+    try testing.expectEqual(SidebarView.search, model.sidebar_view);
+    try testing.expectEqual(FocusZone.sidebar, model.focus);
+    try testing.expect(model.ws_search_focused_input);
+    try testing.expect(h.cursor != null);
+    try testing.expect(model.search_input_area.contains(h.cursor.?));
+
+    // 2. Clicking "Type to search workspace" in the empty results area keeps input focused so typing works.
+    _ = h.click(model.search_list_area.x + 3, model.search_list_area.y);
+    h.render();
+    try testing.expect(model.ws_search_focused_input);
+    try h.send("count");
+    h.render();
+    try testing.expectEqualStrings("count", model.workspace_search.query.text());
+    try testing.expect(model.search_files.items.len > 0);
+    try h.expectVisible("src/main.zig");
+
+    // 3. Even after navigating down into search results, typing letters redirects back into the query box.
+    _ = h.press(.down);
+    try testing.expect(!model.ws_search_focused_input);
+    _ = h.press(.backspace);
+    h.render();
+    try testing.expect(model.ws_search_focused_input);
+    try testing.expectEqualStrings("coun", model.workspace_search.query.text());
+
+    // 4. Escape clears query, then pasting populates query and runs search.
+    _ = h.press(.escape);
+    try testing.expectEqual(@as(usize, 0), model.workspace_search.query.len);
+    _ = h.dispatch(.{ .paste = "count\nignored" });
+    h.render();
+    try testing.expectEqualStrings("count", model.workspace_search.query.text());
+    try testing.expect(model.search_files.items.len > 0);
+
+    // 5. Clicking chevron expands Replace, clicking Replace focuses it, typing + clicking [All] replaces across files.
+    _ = h.click(model.search_input_area.x, model.search_input_area.y);
+    h.render();
+    try testing.expect(model.workspace_search.show_replace);
+    _ = h.click(model.search_input_area.x + 4, model.search_input_area.y + 1);
+    h.render();
+    try testing.expectEqual(zui.code.SearchField.replace, model.workspace_search.active_field);
+    try h.send("total_items");
+    _ = h.click(model.search_input_area.right() - 2, model.search_input_area.y + 1);
+    h.render();
+
+    const updated_buf = model.activeBuffer().?.area.text();
+    try testing.expect(std.mem.indexOf(u8, updated_buf, "total_items") != null);
+    try testing.expectEqual(@as(usize, 0), model.search_files.items.len);
+}
+
+test "dragging tabs reorders buffers left and right and updates split editor indices" {
+    const io = testing.io;
+    var ws = try setupTempWorkspace(io);
+    defer ws.tmp.cleanup();
+
+    var model = try Model.init(testing.allocator, io, ws.path_buf[0..ws.path_len]);
+    defer model.deinit();
+    try model.openFile("README.md", false);
+    try model.openFile("src/util.zig", false);
+
+    var h = try Harness.init(testing.allocator, &model, 110, 24);
+    defer h.deinit();
+    h.render();
+
+    try testing.expectEqual(@as(usize, 3), model.buffers.items.len);
+    try testing.expectEqualStrings("src/main.zig", model.buffers.items[0].path);
+    try testing.expectEqualStrings("README.md", model.buffers.items[1].path);
+    try testing.expectEqualStrings("src/util.zig", model.buffers.items[2].path);
+
+    // Split editor with group 0 showing README.md (1) and group 1 showing src/util.zig (2).
+    model.setActiveBuffer(1);
+    model.openSplitEditor(2);
+    h.render();
+    try testing.expectEqual(@as(usize, 1), model.primary_buffer);
+    try testing.expectEqual(@as(usize, 2), model.split_buffer);
+
+    // Press on first tab (src/main.zig) and drag right past the other tabs, drifting below tabs_area.
+    const tabs = model.tabs_area;
+    _ = h.sendMouse(.{ .col = tabs.x + 2, .row = tabs.y, .button = .left, .action = .press });
+    _ = h.sendMouse(.{ .col = tabs.x + 34, .row = tabs.bottom() + 2, .button = .left, .action = .drag });
+    _ = h.sendMouse(.{ .col = tabs.x + 34, .row = tabs.bottom() + 2, .button = .left, .action = .release });
+    h.render();
+
+    try testing.expectEqualStrings("README.md", model.buffers.items[0].path);
+    try testing.expectEqualStrings("src/util.zig", model.buffers.items[1].path);
+    try testing.expectEqualStrings("src/main.zig", model.buffers.items[2].path);
+    try testing.expectEqual(@as(usize, 2), model.active_buffer);
+    try testing.expectEqual(@as(usize, 0), model.primary_buffer);
+
+    // Drag src/main.zig from index 2 back to index 1.
+    _ = h.sendMouse(.{ .col = tabs.x + 30, .row = tabs.y, .button = .left, .action = .press });
+    _ = h.sendMouse(.{ .col = tabs.x + 15, .row = tabs.y, .button = .left, .action = .drag });
+    _ = h.sendMouse(.{ .col = tabs.x + 15, .row = tabs.y, .button = .left, .action = .release });
+    h.render();
+
+    try testing.expectEqualStrings("README.md", model.buffers.items[0].path);
+    try testing.expectEqualStrings("src/main.zig", model.buffers.items[1].path);
+    try testing.expectEqualStrings("src/util.zig", model.buffers.items[2].path);
+    try testing.expectEqual(@as(usize, 1), model.active_buffer);
+}
+
+test "clickable workbench lines show pointer cursor across welcome, sidebar, and panel" {
+    const io = testing.io;
+    var ws = try setupTempWorkspace(io);
+    defer ws.tmp.cleanup();
+    try ws.tmp.dir.writeFile(io, .{
+        .sub_path = "src/issues.zig",
+        .data = "pub fn issue() void {\n    // TODO: pointer check\n}\n",
+    });
+
+    var model = try Model.init(testing.allocator, io, ws.path_buf[0..ws.path_len]);
+    defer model.deinit();
+    var h = try Harness.init(testing.allocator, &model, 110, 28);
+    defer h.deinit();
+    h.render();
+
+    // Open Editors & Outline rows show pointer; empty space below does not.
+    model.sidebar_view = .buffers;
+    h.render();
+    _ = h.sendMouse(.{ .col = model.sidebar_body_area.x + 2, .row = model.sidebar_body_area.y, .button = .none, .action = .move });
+    h.render();
+    try testing.expectEqual(zui.PointerShape.pointer, h.pointer);
+    _ = h.sendMouse(.{ .col = model.sidebar_body_area.x + 2, .row = model.sidebar_body_area.bottom() - 1, .button = .none, .action = .move });
+    h.render();
+    try testing.expectEqual(zui.PointerShape.default, h.pointer);
+
+    model.sidebar_view = .outline;
+    h.render();
+    _ = h.sendMouse(.{ .col = model.sidebar_body_area.x + 2, .row = model.sidebar_body_area.y, .button = .none, .action = .move });
+    h.render();
+    try testing.expectEqual(zui.PointerShape.pointer, h.pointer);
+
+    // Search results rows show pointer once matches exist.
+    _ = h.pressWith(.{ .char = 'f' }, .{ .ctrl = true, .shift = true });
+    try h.send("count");
+    h.render();
+    _ = h.sendMouse(.{ .col = model.search_list_area.x + 2, .row = model.search_list_area.y, .button = .none, .action = .move });
+    h.render();
+    try testing.expectEqual(zui.PointerShape.pointer, h.pointer);
+
+    // Bottom panel TODO lines and header tabs show pointer.
+    _ = h.pressWith(.{ .char = 'm' }, .{ .ctrl = true, .shift = true });
+    _ = h.press(.{ .char = '2' });
+    h.render();
+    const pbody = model.output_panel.contentArea(model.panel_area);
+    _ = h.sendMouse(.{ .col = model.panel_area.x + 2, .row = model.panel_area.y, .button = .none, .action = .move });
+    h.render();
+    try testing.expectEqual(zui.PointerShape.pointer, h.pointer);
+    _ = h.sendMouse(.{ .col = pbody.x + 2, .row = pbody.y, .button = .none, .action = .move });
+    h.render();
+    try testing.expectEqual(zui.PointerShape.pointer, h.pointer);
+
+    // Closing all tabs shows WelcomePage: headings are default, action lines are pointer.
+    while (model.buffers.items.len > 0) model.forceCloseTab(0);
+    h.render();
+    // Title row (y + 0) and "Start" heading row (y + 3) keep default; first Start action (y + 4) shows pointer.
+    _ = h.sendMouse(.{ .col = model.editor_area.x + 4, .row = model.editor_area.y + 3, .button = .none, .action = .move });
+    h.render();
+    try testing.expectEqual(zui.PointerShape.default, h.pointer);
+    _ = h.sendMouse(.{ .col = model.editor_area.x + 4, .row = model.editor_area.y + 4, .button = .none, .action = .move });
+    h.render();
+    try testing.expectEqual(zui.PointerShape.pointer, h.pointer);
 }

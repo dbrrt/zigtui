@@ -62,6 +62,9 @@ pub const WorkspaceSearch = struct {
 
     pub fn handleMouse(self: *WorkspaceSearch, event: MouseEvent, area: Rect) bool;
 
+    /// Where to park the terminal cursor when an input field is focused.
+    pub fn cursorPosition(self: WorkspaceSearch, area: Rect) ?Position;
+
     pub fn render(self: WorkspaceSearch, area: Rect, buf: *Buffer) void;
 };
 
