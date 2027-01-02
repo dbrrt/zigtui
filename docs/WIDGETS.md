@@ -360,3 +360,7 @@ Every built-in widget. Each name leads to an example and the reference. The pict
 | [`SettingsEditor`](reference/settings_editor.md) | [`KeybindingsEditor`](reference/keybindings_editor.md) | [`TimelineView`](reference/timeline_view.md) | [`WelcomePage`](reference/welcome_page.md) |
 | ![LaunchConfigPicker](screenshots/launch_config_picker.png) | ![MergeEditor](screenshots/merge_editor.png) | ![WorkspaceSearch](screenshots/workspace_search.png) | ![DebugConsole](screenshots/debug_console.png) |
 | [`LaunchConfigPicker`](reference/launch_config_picker.md) | [`MergeEditor`](reference/merge_editor.md) | [`WorkspaceSearch`](reference/workspace_search.md) | [`DebugConsole`](reference/debug_console.md) |
+| ![PacketList](screenshots/packet_list.png) | ![PacketDetailTree](screenshots/packet_detail_tree.png) | ![DisplayFilterBar](screenshots/display_filter_bar.png) | ![StreamReassembly](screenshots/stream_reassembly.png) |
+| [`PacketList`](reference/packet_list.md) | [`PacketDetailTree`](reference/packet_detail_tree.md) | [`DisplayFilterBar`](reference/display_filter_bar.md) | [`StreamReassembly`](reference/stream_reassembly.md) |
+| ![ConversationTable](screenshots/conversation_table.png) | ![ProtocolHierarchy](screenshots/protocol_hierarchy.png) | | |
+| [`ConversationTable`](reference/conversation_table.md) | [`ProtocolHierarchy`](reference/protocol_hierarchy.md) | | |

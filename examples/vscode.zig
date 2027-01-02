@@ -42,14 +42,15 @@ const IconState = enum {
     }
 };
 /// One for each item of the activity bar.
-const activity_icons = [_]icons.Icon{ .files, .search, .layers, .outline, .gear };
+const activity_icons = [_]icons.Icon{ .files, .search, .git, .layers, .outline, .gear };
 const IconSet = [activity_icons.len][std.enums.values(IconState).len]icons.Pixels;
 
 const SidebarView = enum(usize) {
     explorer = 0,
     search = 1,
-    buffers = 2,
-    outline = 3,
+    git = 2,
+    buffers = 3,
+    outline = 4,
 };
 
 const FocusZone = enum {
@@ -63,6 +64,7 @@ const FocusZone = enum {
 
 const EditorSurface = enum {
     buffer,
+    diff,
     settings,
     keybindings,
 };
@@ -136,6 +138,20 @@ const CommandId = enum(usize) {
     rename_entry = 40,
     delete_entry = 41,
     open_palette = 42,
+    view_git = 43,
+    git_stage_all = 44,
+    git_unstage_all = 45,
+    git_commit = 46,
+    git_discard_active = 47,
+    open_changes = 48,
+    toggle_diff_mode = 49,
+    toggle_menu_bar = 50,
+    focus_menu_bar = 51,
+    split_editor = 52,
+    close_split_editor = 53,
+    focus_other_group = 54,
+    trigger_suggest = 55,
+    show_hover = 56,
 };
 
 const palette_commands = [_]zui.Command{
@@ -152,12 +168,26 @@ const palette_commands = [_]zui.Command{
     .{ .id = @intFromEnum(CommandId.quick_open), .name = "Go to File...", .key = "Ctrl+P", .group = "Go" },
     .{ .id = @intFromEnum(CommandId.go_to_symbol), .name = "Go to Symbol in Editor...", .key = "Ctrl+Shift+O", .group = "Go" },
     .{ .id = @intFromEnum(CommandId.go_to_line), .name = "Go to Line...", .key = "Ctrl+G", .group = "Go" },
+    .{ .id = @intFromEnum(CommandId.trigger_suggest), .name = "Trigger Suggest", .key = "Ctrl+Space", .group = "Edit" },
+    .{ .id = @intFromEnum(CommandId.show_hover), .name = "Show Hover", .key = "Alt+K", .group = "Edit" },
     .{ .id = @intFromEnum(CommandId.find), .name = "Find in File", .key = "Ctrl+F", .group = "Edit" },
     .{ .id = @intFromEnum(CommandId.replace), .name = "Find and Replace", .key = "Ctrl+H", .group = "Edit" },
     .{ .id = @intFromEnum(CommandId.toggle_comment), .name = "Toggle Line Comment", .key = "Ctrl+/", .group = "Edit" },
     .{ .id = @intFromEnum(CommandId.move_line_up), .name = "Move Line Up", .key = "Alt+Up", .group = "Edit" },
     .{ .id = @intFromEnum(CommandId.move_line_down), .name = "Move Line Down", .key = "Alt+Down", .group = "Edit" },
     .{ .id = @intFromEnum(CommandId.duplicate_line), .name = "Duplicate Line Down", .key = "Shift+Alt+Down", .group = "Edit" },
+    .{ .id = @intFromEnum(CommandId.view_git), .name = "Show Source Control", .key = "Ctrl+Shift+G", .group = "Git" },
+    .{ .id = @intFromEnum(CommandId.open_changes), .name = "Open File Changes (Diff)", .key = "Alt+G", .group = "Git" },
+    .{ .id = @intFromEnum(CommandId.git_stage_all), .name = "Stage All Changes", .group = "Git" },
+    .{ .id = @intFromEnum(CommandId.git_unstage_all), .name = "Unstage All Changes", .group = "Git" },
+    .{ .id = @intFromEnum(CommandId.git_commit), .name = "Commit Staged", .group = "Git" },
+    .{ .id = @intFromEnum(CommandId.git_discard_active), .name = "Discard Active File Changes", .group = "Git" },
+    .{ .id = @intFromEnum(CommandId.toggle_diff_mode), .name = "Toggle Inline / Side-by-Side Diff", .key = "Alt+D", .group = "View" },
+    .{ .id = @intFromEnum(CommandId.split_editor), .name = "Split Editor Right", .key = "Ctrl+\\", .group = "View" },
+    .{ .id = @intFromEnum(CommandId.focus_other_group), .name = "Focus Other Editor Group", .key = "Alt+\\", .group = "View" },
+    .{ .id = @intFromEnum(CommandId.close_split_editor), .name = "Close Split Editor Group", .group = "View" },
+    .{ .id = @intFromEnum(CommandId.toggle_menu_bar), .name = "Toggle Menu Bar", .group = "View" },
+    .{ .id = @intFromEnum(CommandId.focus_menu_bar), .name = "Focus Menu Bar", .key = "F10", .group = "View" },
     .{ .id = @intFromEnum(CommandId.toggle_sidebar), .name = "Toggle Primary Side Bar", .key = "Ctrl+B", .group = "View" },
     .{ .id = @intFromEnum(CommandId.toggle_panel), .name = "Toggle Bottom Panel", .key = "Ctrl+J", .group = "View" },
     .{ .id = @intFromEnum(CommandId.view_problems), .name = "Show Problems", .key = "Ctrl+Shift+M", .group = "View" },
@@ -202,6 +232,13 @@ const keybinding_items = [_]zui.code.KeybindingItem{
     .{ .command = "actions.find", .chord = "Ctrl+F", .when = "editorFocus" },
     .{ .command = "editor.action.startFindReplaceAction", .chord = "Ctrl+H", .when = "editorFocus" },
     .{ .command = "workbench.view.search", .chord = "Ctrl+Shift+F", .when = "global" },
+    .{ .command = "workbench.view.scm", .chord = "Ctrl+Shift+G", .when = "global" },
+    .{ .command = "git.openChange", .chord = "Alt+G", .when = "editorFocus" },
+    .{ .command = "diffEditor.switchSide", .chord = "Alt+D", .when = "inDiffEditor" },
+    .{ .command = "workbench.action.splitEditor", .chord = "Ctrl+\\", .when = "global" },
+    .{ .command = "editor.action.triggerSuggest", .chord = "Ctrl+Space", .when = "editorTextFocus" },
+    .{ .command = "editor.action.showHover", .chord = "Alt+K", .when = "editorTextFocus" },
+    .{ .command = "workbench.action.focusTitleBar", .chord = "F10", .when = "global" },
     .{ .command = "editor.action.commentLine", .chord = "Ctrl+/", .when = "editorTextFocus" },
     .{ .command = "editor.action.moveLinesUpAction", .chord = "Alt+Up", .when = "editorTextFocus" },
     .{ .command = "editor.action.moveLinesDownAction", .chord = "Alt+Down", .when = "editorTextFocus" },
@@ -231,6 +268,13 @@ const keybinding_commands = [keybinding_items.len]CommandId{
     .find,
     .replace,
     .view_search,
+    .view_git,
+    .open_changes,
+    .toggle_diff_mode,
+    .split_editor,
+    .trigger_suggest,
+    .show_hover,
+    .focus_menu_bar,
     .toggle_comment,
     .move_line_up,
     .move_line_down,
@@ -256,8 +300,13 @@ const PanelTab = enum(usize) {
 };
 
 const editor_context_items = [_]zui.MenuItem{
+    .{ .label = "Show Hover", .key = "Alt+K", .id = @intFromEnum(CommandId.show_hover) },
+    .{ .label = "Trigger Suggest", .key = "Ctrl+Space", .id = @intFromEnum(CommandId.trigger_suggest) },
     .{ .label = "Go to Symbol...", .key = "Ctrl+Shift+O", .id = @intFromEnum(CommandId.go_to_symbol) },
     .{ .label = "Go to Line...", .key = "Ctrl+G", .id = @intFromEnum(CommandId.go_to_line) },
+    zui.MenuItem.separator,
+    .{ .label = "Open Changes (Diff)", .key = "Alt+G", .id = @intFromEnum(CommandId.open_changes) },
+    .{ .label = "Split Editor Right", .key = "Ctrl+\\", .id = @intFromEnum(CommandId.split_editor) },
     zui.MenuItem.separator,
     .{ .label = "Toggle Line Comment", .key = "Ctrl+/", .id = @intFromEnum(CommandId.toggle_comment) },
     .{ .label = "Move Line Up", .key = "Alt+Up", .id = @intFromEnum(CommandId.move_line_up) },
@@ -281,11 +330,97 @@ const explorer_context_items = [_]zui.MenuItem{
 };
 
 const tab_context_items = [_]zui.MenuItem{
+    .{ .label = "Split Right", .key = "Ctrl+\\", .id = @intFromEnum(CommandId.split_editor) },
     .{ .label = "Pin / Unpin Tab", .id = @intFromEnum(CommandId.pin_tab) },
     zui.MenuItem.separator,
     .{ .label = "Close Tab", .key = "Ctrl+W", .id = @intFromEnum(CommandId.close_tab) },
     .{ .label = "Close Other Tabs", .id = @intFromEnum(CommandId.close_other_tabs) },
     .{ .label = "Close Saved Tabs", .id = @intFromEnum(CommandId.close_saved_tabs) },
+};
+
+const menu_bar_menus = [_]zui.Menu{
+    .{
+        .label = "File",
+        .items = &.{
+            .{ .label = "New File...", .key = "Ctrl+N", .id = @intFromEnum(CommandId.new_file) },
+            .{ .label = "New Folder...", .id = @intFromEnum(CommandId.new_folder) },
+            zui.MenuItem.separator,
+            .{ .label = "Save", .key = "Ctrl+S", .id = @intFromEnum(CommandId.save) },
+            .{ .label = "Save All", .id = @intFromEnum(CommandId.save_all) },
+            zui.MenuItem.separator,
+            .{ .label = "Close Editor", .key = "Ctrl+W", .id = @intFromEnum(CommandId.close_tab) },
+            .{ .label = "Close Saved Editors", .id = @intFromEnum(CommandId.close_saved_tabs) },
+            zui.MenuItem.separator,
+            .{ .label = "Quit", .key = "Ctrl+Q", .id = @intFromEnum(CommandId.quit) },
+        },
+    },
+    .{
+        .label = "Edit",
+        .items = &.{
+            .{ .label = "Find", .key = "Ctrl+F", .id = @intFromEnum(CommandId.find) },
+            .{ .label = "Replace", .key = "Ctrl+H", .id = @intFromEnum(CommandId.replace) },
+            .{ .label = "Find in Files", .key = "Ctrl+Shift+F", .id = @intFromEnum(CommandId.view_search) },
+            zui.MenuItem.separator,
+            .{ .label = "Toggle Line Comment", .key = "Ctrl+/", .id = @intFromEnum(CommandId.toggle_comment) },
+            .{ .label = "Move Line Up", .key = "Alt+Up", .id = @intFromEnum(CommandId.move_line_up) },
+            .{ .label = "Move Line Down", .key = "Alt+Down", .id = @intFromEnum(CommandId.move_line_down) },
+            .{ .label = "Duplicate Line", .key = "Shift+Alt+Down", .id = @intFromEnum(CommandId.duplicate_line) },
+        },
+    },
+    .{
+        .label = "Selection",
+        .items = &.{
+            .{ .label = "Trigger Suggest", .key = "Ctrl+Space", .id = @intFromEnum(CommandId.trigger_suggest) },
+            .{ .label = "Show Hover", .key = "Alt+K", .id = @intFromEnum(CommandId.show_hover) },
+            zui.MenuItem.separator,
+            .{ .label = "Go to Symbol...", .key = "Ctrl+Shift+O", .id = @intFromEnum(CommandId.go_to_symbol) },
+            .{ .label = "Go to Line...", .key = "Ctrl+G", .id = @intFromEnum(CommandId.go_to_line) },
+        },
+    },
+    .{
+        .label = "View",
+        .items = &.{
+            .{ .label = "Command Palette...", .key = "F1", .id = @intFromEnum(CommandId.open_palette) },
+            zui.MenuItem.separator,
+            .{ .label = "Explorer", .key = "Ctrl+Shift+E", .id = @intFromEnum(CommandId.view_explorer) },
+            .{ .label = "Search", .key = "Ctrl+Shift+F", .id = @intFromEnum(CommandId.view_search) },
+            .{ .label = "Source Control", .key = "Ctrl+Shift+G", .id = @intFromEnum(CommandId.view_git) },
+            .{ .label = "Open Editors", .id = @intFromEnum(CommandId.view_buffers) },
+            .{ .label = "Outline", .id = @intFromEnum(CommandId.view_outline) },
+            zui.MenuItem.separator,
+            .{ .label = "Split Editor Right", .key = "Ctrl+\\", .id = @intFromEnum(CommandId.split_editor) },
+            .{ .label = "Close Split Editor", .id = @intFromEnum(CommandId.close_split_editor) },
+            .{ .label = "Toggle Diff Mode", .key = "Alt+D", .id = @intFromEnum(CommandId.toggle_diff_mode) },
+            zui.MenuItem.separator,
+            .{ .label = "Toggle Side Bar", .key = "Ctrl+B", .id = @intFromEnum(CommandId.toggle_sidebar) },
+            .{ .label = "Toggle Bottom Panel", .key = "Ctrl+J", .id = @intFromEnum(CommandId.toggle_panel) },
+            .{ .label = "Toggle Menu Bar", .id = @intFromEnum(CommandId.toggle_menu_bar) },
+            .{ .label = "Toggle Minimap", .key = "Alt+M", .id = @intFromEnum(CommandId.toggle_minimap) },
+            .{ .label = "Toggle Word Wrap", .key = "Alt+Z", .id = @intFromEnum(CommandId.toggle_wrap) },
+            .{ .label = "Zen Mode", .key = "Alt+Shift+Z", .id = @intFromEnum(CommandId.toggle_zen_mode) },
+        },
+    },
+    .{
+        .label = "Go",
+        .items = &.{
+            .{ .label = "Go to File...", .key = "Ctrl+P", .id = @intFromEnum(CommandId.quick_open) },
+            .{ .label = "Go to Symbol in Editor...", .key = "Ctrl+Shift+O", .id = @intFromEnum(CommandId.go_to_symbol) },
+            .{ .label = "Go to Line...", .key = "Ctrl+G", .id = @intFromEnum(CommandId.go_to_line) },
+            zui.MenuItem.separator,
+            .{ .label = "Open File Changes", .key = "Alt+G", .id = @intFromEnum(CommandId.open_changes) },
+            .{ .label = "Show Problems", .key = "Ctrl+Shift+M", .id = @intFromEnum(CommandId.view_problems) },
+            .{ .label = "Show Output", .key = "Ctrl+Shift+U", .id = @intFromEnum(CommandId.view_output) },
+        },
+    },
+    .{
+        .label = "Help",
+        .items = &.{
+            .{ .label = "Keyboard Shortcuts", .key = "Ctrl+K", .id = @intFromEnum(CommandId.open_keybindings) },
+            .{ .label = "Settings", .key = "Ctrl+,", .id = @intFromEnum(CommandId.open_settings) },
+            zui.MenuItem.separator,
+            .{ .label = "Show All Commands", .key = "F1", .id = @intFromEnum(CommandId.open_palette) },
+        },
+    },
 };
 
 fn wildcardMatch(pattern: []const u8, candidate: []const u8) bool {
@@ -620,11 +755,17 @@ fn rawEntryLess(_: void, a: RawEntry, b: RawEntry) bool {
     return std.ascii.lessThanIgnoreCase(a.name, b.name);
 }
 
+const GitStagedEntry = struct {
+    deleted: bool,
+    content: []u8 = &.{},
+};
+
 pub const Model = struct {
     allocator: std.mem.Allocator,
     io: std.Io,
     root_path: []u8,
     root_name: []u8,
+    show_menu_bar: bool = true,
     show_hidden: bool = false,
     show_minimap: bool = true,
     show_sticky_scroll: bool = true,
@@ -640,6 +781,7 @@ pub const Model = struct {
     zen_saved_minimap: bool = true,
     zen_saved_panel: bool = false,
     zen_saved_breadcrumbs: bool = true,
+    zen_saved_menu_bar: bool = true,
 
     focus: FocusZone = .editor,
     editor_surface: EditorSurface = .buffer,
@@ -647,10 +789,16 @@ pub const Model = struct {
     need_fit: bool = true,
 
     // Workbench chrome
+    menu_bar: zui.MenuBar = .{
+        .menus = &menu_bar_menus,
+        .style = zui.Style.default.withFg(.rgbOf(205, 214, 228)).withBg(.rgbOf(30, 34, 42)),
+        .active_style = focused_style,
+    },
     activity_bar: zui.code.ActivityBar = .{
         .items = &.{
             .{ .id = "explorer", .tile = .files, .label = "Explorer" },
             .{ .id = "search", .tile = .search, .label = "Search" },
+            .{ .id = "git", .tile = .git, .label = "Source Control" },
             .{ .id = "buffers", .tile = .layers, .label = "Buffers" },
             .{ .id = "outline", .tile = .outline, .label = "Outline" },
             .{ .id = "commands", .tile = .settings, .label = "Commands", .bottom = true },
@@ -659,9 +807,10 @@ pub const Model = struct {
         .inactive_style = zui.Style.default.withFg(.rgbOf(150, 160, 175)),
         .badge_style = zui.Style.default.withFg(.cyan).withBold(),
     },
-    activity_items: [5]zui.code.ActivityItem = .{
+    activity_items: [6]zui.code.ActivityItem = .{
         .{ .id = "explorer", .tile = .files, .label = "Explorer" },
         .{ .id = "search", .tile = .search, .label = "Search" },
+        .{ .id = "git", .tile = .git, .label = "Source Control" },
         .{ .id = "buffers", .tile = .layers, .label = "Buffers" },
         .{ .id = "outline", .tile = .outline, .label = "Outline" },
         .{ .id = "commands", .tile = .settings, .label = "Commands", .bottom = true },
@@ -696,14 +845,58 @@ pub const Model = struct {
 
     outline: zui.code.SymbolOutline = .{},
 
-    // Editor, tabs, sticky scroll & workbench surfaces
+    // Source Control (StagingView + CommitComposer + DiffView + baseline snapshots)
+    git_branch: [64]u8 = undefined,
+    git_branch_len: usize = 0,
+    git_commits_ahead: u32 = 0,
+    git_baseline_seeded: bool = false,
+    git_baseline: std.StringHashMapUnmanaged([]u8) = .empty,
+    git_disk_cache: std.StringHashMapUnmanaged([]u8) = .empty,
+    git_staged: std.StringHashMapUnmanaged(GitStagedEntry) = .empty,
+    staging_view: zui.git.StagingView = .{},
+    staging_folded: [2]bool = .{ false, false },
+    staged_list: std.ArrayList(zui.git.ChangedFile) = .empty,
+    unstaged_list: std.ArrayList(zui.git.ChangedFile) = .empty,
+    git_strings: std.ArrayList([]u8) = .empty,
+    commit_subject: zui.TextInput,
+    commit_body: zui.TextArea,
+    commit_composer: zui.git.CommitComposer = undefined,
+    commit_note_buf: [64]u8 = undefined,
+    git_focus_composer: bool = false,
+    diff_view: zui.DiffView = .{ .content = "" },
+    diff_text: ?[]u8 = null,
+    diff_path: [max_path]u8 = undefined,
+    diff_path_len: usize = 0,
+    diff_is_staged: bool = false,
+
+    // Editor, tabs, split editor group, sticky scroll & workbench surfaces
     buffers: std.ArrayList(BufferDoc) = .empty,
     active_buffer: usize = 0,
-    tabs_bar: zui.code.EditorTabs = .{ .show_split_button = false },
+    split_open: bool = false,
+    active_group: u1 = 0,
+    primary_buffer: usize = 0,
+    split_buffer: usize = 0,
+    inactive_same_buf_scroll: u16 = 0,
+    inactive_same_buf_cursor: usize = 0,
+    tabs_bar: zui.code.EditorTabs = .{ .show_split_button = true },
     tab_items: std.ArrayList(zui.code.EditorTab) = .empty,
     sticky_context: zui.code.StickyContext = .{},
     minimap: zui.code.Minimap = .{},
     minimap_marks: std.ArrayList(zui.code.Minimap.Mark) = .empty,
+
+    // Code intelligence (CompletionPopup & HoverCard)
+    completion_popup: zui.code.CompletionPopup = .{ .is_open = false },
+    completion_items: std.ArrayList(zui.code.CompletionItem) = .empty,
+    completion_strings: std.ArrayList([]u8) = .empty,
+    completion_query_buf: [128]u8 = undefined,
+    completion_query_len: usize = 0,
+    hover_open: bool = false,
+    hover_card: zui.code.HoverCard = .{},
+    hover_doc_lines: std.ArrayList([]const u8) = .empty,
+    hover_strings: std.ArrayList([]u8) = .empty,
+    hover_target_path: [max_path]u8 = undefined,
+    hover_target_path_len: usize = 0,
+    hover_target_line: usize = 0,
 
     welcome_page: zui.code.WelcomePage = .{
         .title = "ZigCode",
@@ -719,7 +912,7 @@ pub const Model = struct {
     },
 
     settings_editor: zui.code.SettingsEditor = .{},
-    settings_items: [9]zui.code.SettingItem = undefined,
+    settings_items: [10]zui.code.SettingItem = undefined,
     keybindings_editor: zui.code.KeybindingsEditor = .{ .items = &keybinding_items },
 
     // Bottom panel (Problems / TODOs / Output)
@@ -746,6 +939,7 @@ pub const Model = struct {
     output_strings: std.ArrayList([]u8) = .empty,
     log_seq: u32 = 0,
     analysis_dirty: bool = true,
+    git_dirty: bool = true,
 
     // In-file find & replace
     find_open: bool = false,
@@ -778,6 +972,7 @@ pub const Model = struct {
 
     // Layout rects from last `view` for mouse & key dispatch
     screen_area: Rect = .{},
+    menu_area: Rect = .{},
     activity_area: Rect = .{},
     split_area: Rect = .{},
     main_split_area: Rect = .{},
@@ -785,14 +980,23 @@ pub const Model = struct {
     sidebar_body_area: Rect = .{},
     search_input_area: Rect = .{},
     search_list_area: Rect = .{},
+    git_composer_area: Rect = .{},
+    git_staging_area: Rect = .{},
     tabs_area: Rect = .{},
     breadcrumbs_area: Rect = .{},
     find_area: Rect = .{},
     sticky_area: Rect = .{},
     editor_area: Rect = .{},
+    primary_group_area: Rect = .{},
+    primary_editor_area: Rect = .{},
+    secondary_group_area: Rect = .{},
+    secondary_editor_area: Rect = .{},
+    secondary_close_rect: Rect = .{},
     minimap_area: Rect = .{},
     panel_area: Rect = .{},
     dialog_area: Rect = .{},
+    completion_area: Rect = .{},
+    hover_area: Rect = .{},
 
     pub fn init(allocator: std.mem.Allocator, io: std.Io, start_path: []const u8) !Model {
         const cwd = std.Io.Dir.cwd();
@@ -840,8 +1044,15 @@ pub const Model = struct {
             .find_query = .init(allocator),
             .find_replace = .init(allocator),
             .dialog_input = .init(allocator),
+            .commit_subject = .init(allocator),
+            .commit_body = .init(allocator),
         };
+        m.commit_subject.placeholder = "Message (Ctrl+S to commit)";
+        m.commit_body.line_numbers = false;
+        m.commit_body.wrap = true;
+        m.commit_composer = .{ .subject = &m.commit_subject, .body = &m.commit_body };
         m.find_bar = .{ .query = &m.find_query };
+        m.detectGitBranch();
         try m.expanded_dirs.append(allocator, try allocator.dupe(u8, "src"));
         try m.expanded_dirs.append(allocator, try allocator.dupe(u8, "examples"));
         try m.refreshWorkspace();
@@ -873,6 +1084,22 @@ pub const Model = struct {
         self.find_query.deinit();
         self.find_replace.deinit();
         self.dialog_input.deinit();
+        self.commit_subject.deinit();
+        self.commit_body.deinit();
+        if (self.diff_text) |dt| self.allocator.free(dt);
+
+        self.clearCompletion();
+        self.completion_items.deinit(self.allocator);
+        self.completion_strings.deinit(self.allocator);
+        self.clearHover();
+        self.hover_doc_lines.deinit(self.allocator);
+        self.hover_strings.deinit(self.allocator);
+
+        self.clearGitLists();
+        self.staged_list.deinit(self.allocator);
+        self.unstaged_list.deinit(self.allocator);
+        self.git_strings.deinit(self.allocator);
+        self.deinitGitMaps();
 
         for (self.buffers.items) |*b| b.deinit();
         self.buffers.deinit(self.allocator);
@@ -915,6 +1142,8 @@ pub const Model = struct {
     }
 
     fn wire(self: *Model) void {
+        self.ensureGitFresh();
+
         self.find_bar.query = &self.find_query;
         self.find_bar.replacement = if (self.find_replace_mode) &self.find_replace else null;
         self.find_bar.focused = (self.focus == .find_bar);
@@ -932,8 +1161,9 @@ pub const Model = struct {
 
         self.activity_items[0].badge = 0;
         self.activity_items[1].badge = @intCast(@min(self.search_results.count(), 999));
-        self.activity_items[2].badge = @intCast(@min(self.buffers.items.len, 999));
-        self.activity_items[3].badge = if (self.activeBuffer()) |b| @intCast(@min(b.symbols.items.len, 999)) else 0;
+        self.activity_items[2].badge = @intCast(@min(self.staged_list.items.len + self.unstaged_list.items.len, 999));
+        self.activity_items[3].badge = @intCast(@min(self.buffers.items.len, 999));
+        self.activity_items[4].badge = if (self.activeBuffer()) |b| @intCast(@min(b.symbols.items.len, 999)) else 0;
         self.activity_bar.items = &self.activity_items;
         self.activity_bar.active = @intFromEnum(self.sidebar_view);
         self.activity_bar.focused = (self.focus == .activity_bar);
@@ -945,12 +1175,45 @@ pub const Model = struct {
         else
             bar_defaults.border_style;
 
+        self.commit_composer.subject = &self.commit_subject;
+        self.commit_composer.body = &self.commit_body;
+        self.commit_composer.focused = (self.focus == .sidebar and self.sidebar_view == .git and self.git_focus_composer);
+        self.commit_composer.note = std.fmt.bufPrint(
+            &self.commit_note_buf,
+            "{d} staged, {d} changed (Ctrl+S)",
+            .{ self.staged_list.items.len, self.unstaged_list.items.len },
+        ) catch "";
+
+        self.staging_view.staged = self.staged_list.items;
+        self.staging_view.changes = self.unstaged_list.items;
+        self.staging_view.folded = &self.staging_folded;
+        self.staging_view.focused = (self.focus == .sidebar and self.sidebar_view == .git and !self.git_focus_composer);
+
+        self.diff_view.focused = (self.focus == .editor and self.editor_surface == .diff);
+
         self.buffers_view.buffers = self.buffer_items.items;
         self.buffers_view.focused = (self.focus == .sidebar and self.sidebar_view == .buffers);
 
         self.outline.symbols = if (self.activeBuffer()) |b| b.symbols.items else &.{};
         self.outline.line = if (self.activeBuffer()) |b| b.area.cursorRowCol().row + 1 else null;
         self.outline.focused = (self.focus == .sidebar and self.sidebar_view == .outline);
+
+        if (self.buffers.items.len == 0) {
+            self.split_open = false;
+            self.active_group = 0;
+            self.primary_buffer = 0;
+            self.split_buffer = 0;
+        } else {
+            const max_b = self.buffers.items.len - 1;
+            self.active_buffer = @min(self.active_buffer, max_b);
+            if (self.active_group == 0) {
+                self.primary_buffer = self.active_buffer;
+                self.split_buffer = @min(self.split_buffer, max_b);
+            } else {
+                self.split_buffer = self.active_buffer;
+                self.primary_buffer = @min(self.primary_buffer, max_b);
+            }
+        }
 
         self.tabs_bar.tabs = self.tab_items.items;
         self.tabs_bar.active = if (self.buffers.items.len > 0) @min(self.active_buffer, self.buffers.items.len - 1) else 0;
@@ -961,6 +1224,10 @@ pub const Model = struct {
             Style.default.withFg(.bright_cyan).withBold()
         else
             Style.default.withDim();
+
+        self.completion_popup.items = self.completion_items.items;
+        self.completion_popup.query = self.completion_query_buf[0..self.completion_query_len];
+        self.hover_card.doc_lines = self.hover_doc_lines.items;
 
         self.refreshWelcomeData();
         self.welcome_page.focused = (self.focus == .editor and self.editor_surface == .buffer and self.buffers.items.len == 0);
@@ -1122,6 +1389,16 @@ pub const Model = struct {
                 .default_value = "false",
                 .modified = self.show_hidden,
             },
+            .{
+                .id = "window.menuBarVisibility",
+                .category = "Workbench",
+                .title = "Menu Bar",
+                .description = "Show the top application menu bar (File, Edit, Selection, View, Go, Help).",
+                .kind = .boolean,
+                .value = if (self.show_menu_bar) "true" else "false",
+                .default_value = "true",
+                .modified = !self.show_menu_bar,
+            },
         };
     }
 
@@ -1182,6 +1459,10 @@ pub const Model = struct {
             8 => {
                 self.show_hidden = if (reset) false else !self.show_hidden;
                 self.refreshWorkspace() catch {};
+            },
+            9 => {
+                self.show_menu_bar = if (reset) true else !self.show_menu_bar;
+                self.need_fit = true;
             },
             else => return,
         }
@@ -1379,6 +1660,1167 @@ pub const Model = struct {
         self.quick_open.items = &.{};
     }
 
+    fn detectGitBranch(self: *Model) void {
+        @memcpy(self.git_branch[0..4], "main");
+        self.git_branch_len = 4;
+
+        const cwd = std.Io.Dir.cwd();
+        var probe: []const u8 = self.root_path;
+        var step: usize = 0;
+        while (step < 4) : (step += 1) {
+            const head_path = std.fs.path.join(self.allocator, &.{ probe, ".git", "HEAD" }) catch break;
+            defer self.allocator.free(head_path);
+            var head_buf: [256]u8 = undefined;
+            if (cwd.readFile(self.io, head_path, &head_buf)) |raw| {
+                const trimmed = std.mem.trim(u8, raw, " \t\r\n");
+                const prefix = "ref: refs/heads/";
+                const name = if (std.mem.startsWith(u8, trimmed, prefix))
+                    trimmed[prefix.len..]
+                else if (trimmed.len >= 7)
+                    trimmed[0..7]
+                else
+                    trimmed;
+                if (name.len > 0) {
+                    const n = @min(name.len, self.git_branch.len);
+                    @memcpy(self.git_branch[0..n], name[0..n]);
+                    self.git_branch_len = n;
+                }
+                return;
+            } else |_| {}
+            probe = std.fs.path.dirname(probe) orelse break;
+        }
+    }
+
+    fn freeStringMap(allocator: std.mem.Allocator, map: *std.StringHashMapUnmanaged([]u8)) void {
+        var it = map.iterator();
+        while (it.next()) |kv| {
+            allocator.free(kv.key_ptr.*);
+            allocator.free(kv.value_ptr.*);
+        }
+        map.clearRetainingCapacity();
+    }
+
+    fn putStringMapCopy(allocator: std.mem.Allocator, map: *std.StringHashMapUnmanaged([]u8), key: []const u8, val: []const u8) !void {
+        if (map.getPtr(key)) |v_ptr| {
+            const copy = try allocator.dupe(u8, val);
+            allocator.free(v_ptr.*);
+            v_ptr.* = copy;
+            return;
+        }
+        const k = try allocator.dupe(u8, key);
+        errdefer allocator.free(k);
+        const v = try allocator.dupe(u8, val);
+        errdefer allocator.free(v);
+        try map.put(allocator, k, v);
+    }
+
+    fn clearStagedMap(self: *Model) void {
+        var it = self.git_staged.iterator();
+        while (it.next()) |kv| {
+            self.allocator.free(kv.key_ptr.*);
+            if (kv.value_ptr.content.len > 0) self.allocator.free(kv.value_ptr.content);
+        }
+        self.git_staged.clearRetainingCapacity();
+    }
+
+    fn deinitGitMaps(self: *Model) void {
+        freeStringMap(self.allocator, &self.git_baseline);
+        self.git_baseline.deinit(self.allocator);
+        freeStringMap(self.allocator, &self.git_disk_cache);
+        self.git_disk_cache.deinit(self.allocator);
+        self.clearStagedMap();
+        self.git_staged.deinit(self.allocator);
+    }
+
+    fn clearGitLists(self: *Model) void {
+        for (self.git_strings.items) |s| self.allocator.free(s);
+        self.git_strings.clearRetainingCapacity();
+        self.staged_list.clearRetainingCapacity();
+        self.unstaged_list.clearRetainingCapacity();
+        self.staging_view.staged = &.{};
+        self.staging_view.changes = &.{};
+    }
+
+    fn syncGitDiskSnapshot(self: *Model) !void {
+        const seeding = !self.git_baseline_seeded;
+        if (!seeding) {
+            freeStringMap(self.allocator, &self.git_disk_cache);
+        }
+        for (self.explorer_entries.items) |e| {
+            if (e.kind != .file) continue;
+            var clean_open_text: ?[]const u8 = null;
+            if (!seeding) {
+                for (self.buffers.items) |*b| {
+                    if (std.mem.eql(u8, b.path, e.path) and !b.isDirty()) {
+                        clean_open_text = b.area.text();
+                        break;
+                    }
+                }
+            }
+            if (clean_open_text) |txt| {
+                try putStringMapCopy(self.allocator, &self.git_disk_cache, e.path, txt);
+            } else {
+                const abs = try self.resolveAbsPath(e.path);
+                defer self.allocator.free(abs);
+                const content = self.readFileText(abs) catch continue;
+                defer self.allocator.free(content);
+                try putStringMapCopy(self.allocator, &self.git_disk_cache, e.path, content);
+                if (seeding) {
+                    try putStringMapCopy(self.allocator, &self.git_baseline, e.path, content);
+                }
+            }
+        }
+        if (seeding) self.git_baseline_seeded = true;
+        self.git_dirty = true;
+    }
+
+    fn ensureGitFresh(self: *Model) void {
+        if (!self.git_dirty) return;
+        self.git_dirty = false;
+        self.refreshGitStatus() catch {};
+    }
+
+    fn workingTextForPath(self: *const Model, path: []const u8) ?[]const u8 {
+        for (self.buffers.items) |*b| {
+            if (std.mem.eql(u8, b.path, path)) return b.area.text();
+        }
+        return self.git_disk_cache.get(path);
+    }
+
+    fn indexTextForPath(self: *const Model, path: []const u8) ?[]const u8 {
+        if (self.git_staged.get(path)) |st| {
+            return if (st.deleted) null else st.content;
+        }
+        return self.git_baseline.get(path);
+    }
+
+    fn countLinesNonEmpty(s: []const u8) u32 {
+        if (s.len == 0) return 0;
+        var n: u32 = 0;
+        var it = std.mem.splitScalar(u8, s, '\n');
+        while (it.next()) |line| {
+            if (it.index == null and line.len == 0) break;
+            n +|= 1;
+        }
+        return n;
+    }
+
+    fn countLineDelta(self: *Model, old_text: []const u8, new_text: []const u8) struct { added: u32, removed: u32 } {
+        const old_lines = zui.diff.splitLines(self.allocator, old_text) catch return .{ .added = 0, .removed = 0 };
+        defer self.allocator.free(old_lines);
+        const new_lines = zui.diff.splitLines(self.allocator, new_text) catch return .{ .added = 0, .removed = 0 };
+        defer self.allocator.free(new_lines);
+        const edits = zui.diff.compare(self.allocator, old_lines, new_lines) catch return .{ .added = 0, .removed = 0 };
+        defer self.allocator.free(edits);
+        var added: u32 = 0;
+        var removed: u32 = 0;
+        for (edits) |ed| switch (ed) {
+            .add => added +|= 1,
+            .remove => removed +|= 1,
+            .keep => {},
+        };
+        return .{ .added = added, .removed = removed };
+    }
+
+    fn refreshGitStatus(self: *Model) !void {
+        self.clearGitLists();
+        for (self.explorer_entries.items) |*e| e.git_status = .none;
+
+        var seen: std.StringHashMapUnmanaged(void) = .empty;
+        defer seen.deinit(self.allocator);
+        var paths: std.ArrayList([]const u8) = .empty;
+        defer paths.deinit(self.allocator);
+
+        var base_it = self.git_baseline.keyIterator();
+        while (base_it.next()) |k| {
+            if (!seen.contains(k.*)) {
+                try seen.put(self.allocator, k.*, {});
+                try paths.append(self.allocator, k.*);
+            }
+        }
+        var staged_it = self.git_staged.keyIterator();
+        while (staged_it.next()) |k| {
+            if (!seen.contains(k.*)) {
+                try seen.put(self.allocator, k.*, {});
+                try paths.append(self.allocator, k.*);
+            }
+        }
+        var disk_it = self.git_disk_cache.keyIterator();
+        while (disk_it.next()) |k| {
+            if (!seen.contains(k.*)) {
+                try seen.put(self.allocator, k.*, {});
+                try paths.append(self.allocator, k.*);
+            }
+        }
+        for (self.buffers.items) |*b| {
+            if (!seen.contains(b.path)) {
+                try seen.put(self.allocator, b.path, {});
+                try paths.append(self.allocator, b.path);
+            }
+        }
+
+        std.mem.sort([]const u8, paths.items, {}, struct {
+            fn less(_: void, a: []const u8, b: []const u8) bool {
+                return std.mem.order(u8, a, b) == .lt;
+            }
+        }.less);
+
+        for (paths.items) |p| {
+            const head = self.git_baseline.get(p);
+            const idx = self.indexTextForPath(p);
+            const work = self.workingTextForPath(p);
+
+            var has_staged = false;
+            var staged_kind: zui.git.ChangedFile.Kind = .modified;
+            if (head == null and idx != null) {
+                has_staged = true;
+                staged_kind = .added;
+                const p_copy = try self.allocator.dupe(u8, p);
+                try self.git_strings.append(self.allocator, p_copy);
+                try self.staged_list.append(self.allocator, .{
+                    .path = p_copy,
+                    .kind = .added,
+                    .added = countLinesNonEmpty(idx.?),
+                    .removed = 0,
+                });
+            } else if (head != null and idx == null) {
+                has_staged = true;
+                staged_kind = .deleted;
+                const p_copy = try self.allocator.dupe(u8, p);
+                try self.git_strings.append(self.allocator, p_copy);
+                try self.staged_list.append(self.allocator, .{
+                    .path = p_copy,
+                    .kind = .deleted,
+                    .added = 0,
+                    .removed = countLinesNonEmpty(head.?),
+                });
+            } else if (head != null and idx != null and !std.mem.eql(u8, head.?, idx.?)) {
+                has_staged = true;
+                staged_kind = .modified;
+                const delta = self.countLineDelta(head.?, idx.?);
+                const p_copy = try self.allocator.dupe(u8, p);
+                try self.git_strings.append(self.allocator, p_copy);
+                try self.staged_list.append(self.allocator, .{
+                    .path = p_copy,
+                    .kind = .modified,
+                    .added = delta.added,
+                    .removed = delta.removed,
+                });
+            }
+
+            var has_unstaged = false;
+            var unstaged_kind: zui.git.ChangedFile.Kind = .modified;
+            if (idx == null and work != null) {
+                has_unstaged = true;
+                unstaged_kind = if (head == null) .untracked else .added;
+                const p_copy = try self.allocator.dupe(u8, p);
+                try self.git_strings.append(self.allocator, p_copy);
+                try self.unstaged_list.append(self.allocator, .{
+                    .path = p_copy,
+                    .kind = unstaged_kind,
+                    .added = countLinesNonEmpty(work.?),
+                    .removed = 0,
+                });
+            } else if (idx != null and work == null) {
+                has_unstaged = true;
+                unstaged_kind = .deleted;
+                const p_copy = try self.allocator.dupe(u8, p);
+                try self.git_strings.append(self.allocator, p_copy);
+                try self.unstaged_list.append(self.allocator, .{
+                    .path = p_copy,
+                    .kind = .deleted,
+                    .added = 0,
+                    .removed = countLinesNonEmpty(idx.?),
+                });
+            } else if (idx != null and work != null and !std.mem.eql(u8, idx.?, work.?)) {
+                has_unstaged = true;
+                unstaged_kind = .modified;
+                const delta = self.countLineDelta(idx.?, work.?);
+                const p_copy = try self.allocator.dupe(u8, p);
+                try self.git_strings.append(self.allocator, p_copy);
+                try self.unstaged_list.append(self.allocator, .{
+                    .path = p_copy,
+                    .kind = .modified,
+                    .added = delta.added,
+                    .removed = delta.removed,
+                });
+            }
+
+            if (has_staged or has_unstaged) {
+                const file_badge: zui.code.ExplorerGitStatus = if (has_unstaged and unstaged_kind == .untracked)
+                    .untracked
+                else if ((has_unstaged and unstaged_kind == .deleted) or (!has_unstaged and staged_kind == .deleted))
+                    .deleted
+                else if (has_staged and staged_kind == .added and !has_unstaged)
+                    .added
+                else
+                    .modified;
+
+                for (self.explorer_entries.items) |*e| {
+                    if (e.kind != .dir and std.mem.eql(u8, e.path, p)) {
+                        e.git_status = file_badge;
+                    } else if (e.kind == .dir and p.len > e.path.len and std.mem.startsWith(u8, p, e.path) and p[e.path.len] == '/') {
+                        e.git_status = .modified;
+                    }
+                }
+            }
+        }
+        self.staging_view.staged = self.staged_list.items;
+        self.staging_view.changes = self.unstaged_list.items;
+        self.staging_view.folded = &self.staging_folded;
+        self.explorer.entries = self.explorer_entries.items;
+    }
+
+    fn putStagedEntry(self: *Model, path: []const u8, deleted: bool, content: []const u8) !void {
+        const base = self.git_baseline.get(path);
+        const matches_base = if (deleted) (base == null) else (base != null and std.mem.eql(u8, base.?, content));
+        if (matches_base) {
+            if (self.git_staged.fetchRemove(path)) |kv| {
+                self.allocator.free(kv.key);
+                if (kv.value.content.len > 0) self.allocator.free(kv.value.content);
+            }
+            return;
+        }
+        const copy: []u8 = if (deleted or content.len == 0) &.{} else try self.allocator.dupe(u8, content);
+        errdefer if (copy.len > 0) self.allocator.free(copy);
+        if (self.git_staged.getPtr(path)) |st_ptr| {
+            if (st_ptr.content.len > 0) self.allocator.free(st_ptr.content);
+            st_ptr.* = .{ .deleted = deleted, .content = copy };
+            return;
+        }
+        const k = try self.allocator.dupe(u8, path);
+        errdefer self.allocator.free(k);
+        try self.git_staged.put(self.allocator, k, .{ .deleted = deleted, .content = copy });
+    }
+
+    fn stageFile(self: *Model, path: []const u8) !void {
+        if (self.workingTextForPath(path)) |txt| {
+            try self.putStagedEntry(path, false, txt);
+        } else {
+            try self.putStagedEntry(path, true, "");
+        }
+        self.git_dirty = true;
+        self.ensureGitFresh();
+        self.appendLog(.info, "git", "Staged {s}", .{path});
+    }
+
+    fn unstageFile(self: *Model, path: []const u8) void {
+        if (self.git_staged.fetchRemove(path)) |kv| {
+            self.allocator.free(kv.key);
+            if (kv.value.content.len > 0) self.allocator.free(kv.value.content);
+        }
+        self.git_dirty = true;
+        self.ensureGitFresh();
+        self.appendLog(.info, "git", "Unstaged {s}", .{path});
+    }
+
+    fn stageAll(self: *Model) !void {
+        self.ensureGitFresh();
+        var targets: std.ArrayList([]u8) = .empty;
+        defer {
+            for (targets.items) |t| self.allocator.free(t);
+            targets.deinit(self.allocator);
+        }
+        for (self.unstaged_list.items) |item| {
+            try targets.append(self.allocator, try self.allocator.dupe(u8, item.path));
+        }
+        for (targets.items) |p| try self.stageFile(p);
+    }
+
+    fn unstageAll(self: *Model) void {
+        self.clearStagedMap();
+        self.git_dirty = true;
+        self.ensureGitFresh();
+    }
+
+    fn discardFileChanges(self: *Model, path: []const u8) !void {
+        const cwd = std.Io.Dir.cwd();
+        const abs = try self.resolveAbsPath(path);
+        defer self.allocator.free(abs);
+        if (self.indexTextForPath(path)) |restore_txt| {
+            const copy = try self.allocator.dupe(u8, restore_txt);
+            defer self.allocator.free(copy);
+            try cwd.writeFile(self.io, .{ .sub_path = abs, .data = copy });
+            try putStringMapCopy(self.allocator, &self.git_disk_cache, path, copy);
+            for (self.buffers.items) |*b| {
+                if (std.mem.eql(u8, b.path, path)) {
+                    try b.area.setText(copy);
+                    b.markSaved();
+                    try b.refreshSymbols();
+                    break;
+                }
+            }
+        } else {
+            cwd.deleteFile(self.io, abs) catch {};
+            if (self.git_disk_cache.fetchRemove(path)) |kv| {
+                self.allocator.free(kv.key);
+                self.allocator.free(kv.value);
+            }
+            for (self.buffers.items, 0..) |*b, i| {
+                if (std.mem.eql(u8, b.path, path)) {
+                    self.forceCloseTab(i);
+                    break;
+                }
+            }
+            try self.refreshWorkspace();
+        }
+        try self.syncTabAndBufferMeta();
+        self.analysis_dirty = true;
+        self.git_dirty = true;
+        self.ensureGitFresh();
+        self.toast.push(.info, "Discarded file changes");
+    }
+
+    fn commitStaged(self: *Model) !void {
+        self.ensureGitFresh();
+        const subj = std.mem.trim(u8, self.commit_subject.text(), " \t");
+        if (subj.len == 0) {
+            self.sidebar_view = .git;
+            self.activity_bar.sidebar_open = true;
+            self.focus = .sidebar;
+            self.git_focus_composer = true;
+            self.commit_composer.part = .subject;
+            self.toast.push(.warning, "Enter a commit message subject");
+            return;
+        }
+        if (self.staged_list.items.len == 0) {
+            self.toast.push(.warning, "No staged changes to commit");
+            return;
+        }
+        const committed_files = self.staged_list.items.len;
+        var it = self.git_staged.iterator();
+        while (it.next()) |kv| {
+            const path = kv.key_ptr.*;
+            const st = kv.value_ptr.*;
+            if (st.deleted) {
+                if (self.git_baseline.fetchRemove(path)) |old_kv| {
+                    self.allocator.free(old_kv.key);
+                    self.allocator.free(old_kv.value);
+                }
+            } else {
+                try putStringMapCopy(self.allocator, &self.git_baseline, path, st.content);
+            }
+        }
+        const msg_copy = try self.allocator.dupe(u8, subj);
+        defer self.allocator.free(msg_copy);
+
+        self.clearStagedMap();
+        self.commit_subject.clear();
+        self.commit_body.setText("") catch {};
+        self.commit_composer.part = .subject;
+        self.git_commits_ahead +|= 1;
+        self.git_dirty = true;
+        self.ensureGitFresh();
+        if (self.editor_surface == .diff and self.staged_list.items.len == 0 and self.unstaged_list.items.len == 0) {
+            self.editor_surface = .buffer;
+        }
+        self.appendLog(.info, "git", "Committed ({d} file(s)): {s}", .{ committed_files, msg_copy });
+        self.setStatus("Committed: {s}", .{msg_copy});
+        self.toast.push(.success, "Committed staged changes");
+    }
+
+    fn openDiffForPath(self: *Model, path: []const u8, staged: bool) !void {
+        self.ensureGitFresh();
+        const old_txt: []const u8 = if (staged)
+            (self.git_baseline.get(path) orelse "")
+        else
+            (self.indexTextForPath(path) orelse "");
+        const new_txt: []const u8 = if (staged) blk: {
+            if (self.git_staged.get(path)) |st| break :blk if (st.deleted) "" else st.content;
+            break :blk self.git_baseline.get(path) orelse "";
+        } else (self.workingTextForPath(path) orelse "");
+
+        const unified = try zui.diff.unified(self.allocator, old_txt, new_txt, .{
+            .old_name = path,
+            .new_name = path,
+        });
+        if (self.diff_text) |prev| self.allocator.free(prev);
+        self.diff_text = unified;
+        self.diff_view.content = unified;
+        self.diff_view.language = languageForPath(path).syntax;
+        self.diff_view.tab_width = self.tab_width;
+        self.diff_view.line_numbers = self.line_numbers;
+        self.diff_view.scroll = 0;
+        self.diff_view.scroll_x = 0;
+        const n = @min(path.len, self.diff_path.len);
+        @memcpy(self.diff_path[0..n], path[0..n]);
+        self.diff_path_len = n;
+        self.diff_is_staged = staged;
+        self.editor_surface = .diff;
+        self.focus = .editor;
+        self.need_fit = true;
+    }
+
+    fn openActiveFileDiff(self: *Model) void {
+        self.ensureGitFresh();
+        if (self.activeBufferConst()) |b| {
+            const path_copy = self.allocator.dupe(u8, b.path) catch return;
+            defer self.allocator.free(path_copy);
+            var in_unstaged = false;
+            for (self.unstaged_list.items) |u| {
+                if (std.mem.eql(u8, u.path, path_copy)) {
+                    in_unstaged = true;
+                    break;
+                }
+            }
+            var in_staged = false;
+            for (self.staged_list.items) |s| {
+                if (std.mem.eql(u8, s.path, path_copy)) {
+                    in_staged = true;
+                    break;
+                }
+            }
+            self.openDiffForPath(path_copy, !in_unstaged and in_staged) catch {};
+            return;
+        }
+        if (self.unstaged_list.items.len > 0) {
+            const p = self.allocator.dupe(u8, self.unstaged_list.items[0].path) catch return;
+            defer self.allocator.free(p);
+            self.openDiffForPath(p, false) catch {};
+        } else if (self.staged_list.items.len > 0) {
+            const p = self.allocator.dupe(u8, self.staged_list.items[0].path) catch return;
+            defer self.allocator.free(p);
+            self.openDiffForPath(p, true) catch {};
+        } else {
+            self.toast.push(.info, "No file changes in workspace");
+        }
+    }
+
+    fn handleStagingRequest(self: *Model, req: zui.git.StagingRequest) void {
+        switch (req) {
+            .stage => |maybe_idx| {
+                if (maybe_idx) |idx| {
+                    if (idx < self.unstaged_list.items.len) {
+                        const p = self.allocator.dupe(u8, self.unstaged_list.items[idx].path) catch return;
+                        defer self.allocator.free(p);
+                        self.stageFile(p) catch {};
+                    }
+                } else {
+                    self.stageAll() catch {};
+                }
+            },
+            .unstage => |maybe_idx| {
+                if (maybe_idx) |idx| {
+                    if (idx < self.staged_list.items.len) {
+                        const p = self.allocator.dupe(u8, self.staged_list.items[idx].path) catch return;
+                        defer self.allocator.free(p);
+                        self.unstageFile(p);
+                    }
+                } else {
+                    self.unstageAll();
+                }
+            },
+            .open_staged => |idx| {
+                if (idx < self.staged_list.items.len) {
+                    const p = self.allocator.dupe(u8, self.staged_list.items[idx].path) catch return;
+                    defer self.allocator.free(p);
+                    self.openDiffForPath(p, true) catch {};
+                }
+            },
+            .open_change => |idx| {
+                if (idx < self.unstaged_list.items.len) {
+                    const p = self.allocator.dupe(u8, self.unstaged_list.items[idx].path) catch return;
+                    defer self.allocator.free(p);
+                    self.openDiffForPath(p, false) catch {};
+                }
+            },
+        }
+    }
+
+    fn focusEditorGroup(self: *Model, group: u1) void {
+        if (!self.split_open) {
+            self.active_group = 0;
+            return;
+        }
+        if (self.active_group == group) return;
+        if (self.primary_buffer == self.split_buffer and self.primary_buffer < self.buffers.items.len) {
+            const doc = &self.buffers.items[self.primary_buffer];
+            const prev_scroll = doc.area.scroll;
+            const prev_cursor = doc.area.cursor;
+            doc.area.scroll = self.inactive_same_buf_scroll;
+            doc.area.cursor = @min(self.inactive_same_buf_cursor, doc.area.text().len);
+            doc.area.anchor = null;
+            self.inactive_same_buf_scroll = prev_scroll;
+            self.inactive_same_buf_cursor = prev_cursor;
+        }
+        self.active_group = group;
+        self.active_buffer = if (group == 0) self.primary_buffer else self.split_buffer;
+        self.closeCompletion();
+        self.closeHover();
+    }
+
+    fn openSplitEditor(self: *Model, buf_idx: usize) void {
+        if (self.buffers.items.len == 0) return;
+        const target = @min(buf_idx, self.buffers.items.len - 1);
+        if (!self.split_open) {
+            self.primary_buffer = @min(self.active_buffer, self.buffers.items.len - 1);
+            self.split_buffer = target;
+            self.split_open = true;
+            if (self.primary_buffer == self.split_buffer) {
+                const doc = &self.buffers.items[target];
+                self.inactive_same_buf_scroll = doc.area.scroll;
+                self.inactive_same_buf_cursor = doc.area.cursor;
+            }
+            self.active_group = 1;
+            self.active_buffer = self.split_buffer;
+        } else {
+            self.focusEditorGroup(1);
+            self.setActiveBuffer(target);
+        }
+        self.editor_surface = .buffer;
+        self.focus = .editor;
+        self.closeCompletion();
+        self.closeHover();
+        self.need_fit = true;
+    }
+
+    fn closeSplitEditor(self: *Model) void {
+        if (!self.split_open) return;
+        if (self.active_group == 1) self.focusEditorGroup(0);
+        self.split_open = false;
+        self.active_group = 0;
+        if (self.buffers.items.len > 0) {
+            self.active_buffer = @min(self.primary_buffer, self.buffers.items.len - 1);
+        } else {
+            self.active_buffer = 0;
+        }
+        self.secondary_group_area = .{};
+        self.secondary_editor_area = .{};
+        self.secondary_close_rect = .{};
+        self.closeCompletion();
+        self.closeHover();
+        self.need_fit = true;
+    }
+
+    fn setActiveBuffer(self: *Model, idx: usize) void {
+        if (self.buffers.items.len == 0) {
+            self.active_buffer = 0;
+            return;
+        }
+        const target = @min(idx, self.buffers.items.len - 1);
+        if (self.split_open) {
+            const other = if (self.active_group == 0) self.split_buffer else self.primary_buffer;
+            if (self.primary_buffer == self.split_buffer and target != other and other < self.buffers.items.len) {
+                const shared = &self.buffers.items[other];
+                shared.area.scroll = self.inactive_same_buf_scroll;
+                shared.area.cursor = @min(self.inactive_same_buf_cursor, shared.area.text().len);
+                shared.area.anchor = null;
+            } else if (self.primary_buffer != self.split_buffer and target == other and target < self.buffers.items.len) {
+                const shared = &self.buffers.items[target];
+                self.inactive_same_buf_scroll = shared.area.scroll;
+                self.inactive_same_buf_cursor = shared.area.cursor;
+            }
+            if (self.active_group == 0) {
+                self.primary_buffer = target;
+            } else {
+                self.split_buffer = target;
+            }
+        } else {
+            self.primary_buffer = target;
+        }
+        self.active_buffer = target;
+        self.closeCompletion();
+        self.closeHover();
+    }
+
+    fn isIdentChar(c: u8) bool {
+        return std.ascii.isAlphanumeric(c) or c == '_' or c == '@';
+    }
+
+    fn wordPrefixRangeBeforeCursor(doc: *const BufferDoc) struct { start: usize, end: usize } {
+        const txt = doc.area.text();
+        const cur = @min(doc.area.cursor, txt.len);
+        var start = cur;
+        while (start > 0 and isIdentChar(txt[start - 1])) : (start -= 1) {}
+        return .{ .start = start, .end = cur };
+    }
+
+    fn wordUnderCursor(doc: *const BufferDoc) []const u8 {
+        const txt = doc.area.text();
+        if (txt.len == 0) return "";
+        const cur = @min(doc.area.cursor, txt.len);
+        var pos = cur;
+        if (pos == txt.len or !isIdentChar(txt[pos])) {
+            if (pos > 0 and isIdentChar(txt[pos - 1])) {
+                pos -= 1;
+            } else {
+                return "";
+            }
+        }
+        var start = pos;
+        while (start > 0 and isIdentChar(txt[start - 1])) : (start -= 1) {}
+        var end = pos;
+        while (end < txt.len and isIdentChar(txt[end])) : (end += 1) {}
+        return txt[start..end];
+    }
+
+    fn lineAt1Based(txt: []const u8, target_1based: usize) []const u8 {
+        if (target_1based == 0) return "";
+        var cur: usize = 1;
+        var it = std.mem.splitScalar(u8, txt, '\n');
+        while (it.next()) |line| : (cur += 1) {
+            if (cur == target_1based) return std.mem.trim(u8, line, " \t\r");
+        }
+        return "";
+    }
+
+    fn clearCompletion(self: *Model) void {
+        for (self.completion_strings.items) |s| self.allocator.free(s);
+        self.completion_strings.clearRetainingCapacity();
+        self.completion_items.clearRetainingCapacity();
+        self.completion_popup.items = &.{};
+        self.completion_query_len = 0;
+        self.completion_popup.query = "";
+    }
+
+    fn closeCompletion(self: *Model) void {
+        self.completion_popup.is_open = false;
+        self.completion_area = .{};
+    }
+
+    fn mapSymbolToCompletionKind(k: zui.code.Symbol.Kind) zui.code.CompletionItem.Kind {
+        return switch (k) {
+            .function => .function,
+            .type => .type,
+            .constant => .constant,
+            .variable => .variable,
+            .field => .field,
+            .module => .module,
+            .@"test" => .function,
+        };
+    }
+
+    fn symbolKindBadge(k: zui.code.Symbol.Kind) []const u8 {
+        return switch (k) {
+            .function => "fn",
+            .type => "type",
+            .field => "field",
+            .constant => "const",
+            .variable => "var",
+            .module => "mod",
+            .@"test" => "test",
+        };
+    }
+
+    fn commonWordsForLanguage(lang_name: []const u8) []const []const u8 {
+        if (std.ascii.eqlIgnoreCase(lang_name, "zig")) {
+            return &.{
+                "const",    "var",       "pub",      "fn",      "struct",   "enum",
+                "union",    "switch",    "return",   "try",     "catch",    "defer",
+                "errdefer", "while",     "for",      "if",      "else",     "orelse",
+                "usize",    "u8",        "u16",      "u32",     "u64",      "i32",
+                "bool",     "void",      "anyerror", "@import", "@intCast", "@min",
+                "@max",     "allocator", "std",      "testing",
+            };
+        }
+        return &.{ "const", "return", "struct", "function", "import", "while", "if", "else" };
+    }
+
+    fn addUniqueCompletion(
+        self: *Model,
+        seen: *std.StringHashMapUnmanaged(void),
+        label: []const u8,
+        kind: zui.code.CompletionItem.Kind,
+        detail: []const u8,
+        doc_txt: []const u8,
+    ) !void {
+        if (label.len == 0 or seen.contains(label) or self.completion_items.items.len >= 200) return;
+        const label_copy = try self.allocator.dupe(u8, label);
+        try self.completion_strings.append(self.allocator, label_copy);
+        try seen.put(self.allocator, label_copy, {});
+
+        var detail_slice: []const u8 = "";
+        if (detail.len > 0) {
+            const d_copy = try self.allocator.dupe(u8, detail);
+            try self.completion_strings.append(self.allocator, d_copy);
+            detail_slice = d_copy;
+        }
+        var doc_slice: []const u8 = "";
+        if (doc_txt.len > 0) {
+            const doc_copy = try self.allocator.dupe(u8, doc_txt);
+            try self.completion_strings.append(self.allocator, doc_copy);
+            doc_slice = doc_copy;
+        }
+        try self.completion_items.append(self.allocator, .{
+            .label = label_copy,
+            .kind = kind,
+            .detail = detail_slice,
+            .documentation = doc_slice,
+        });
+    }
+
+    fn triggerCompletion(self: *Model) void {
+        if (self.editor_surface != .buffer) return;
+        const doc = self.activeBuffer() orelse return;
+        self.closeHover();
+        self.clearCompletion();
+
+        const range = wordPrefixRangeBeforeCursor(doc);
+        const prefix = doc.area.text()[range.start..range.end];
+        const qlen = @min(prefix.len, self.completion_query_buf.len);
+        @memcpy(self.completion_query_buf[0..qlen], prefix[0..qlen]);
+        self.completion_query_len = qlen;
+
+        var seen: std.StringHashMapUnmanaged(void) = .empty;
+        defer seen.deinit(self.allocator);
+
+        const active_txt = doc.area.text();
+        for (doc.symbols.items) |sym| {
+            var dbuf: [32]u8 = undefined;
+            const det = std.fmt.bufPrint(&dbuf, "line {d}", .{sym.line}) catch "";
+            const sig = lineAt1Based(active_txt, sym.line);
+            self.addUniqueCompletion(&seen, sym.name, mapSymbolToCompletionKind(sym.kind), det, sig) catch break;
+        }
+
+        for (self.buffers.items, 0..) |*other, bi| {
+            if (bi == self.active_buffer) continue;
+            const otxt = other.area.text();
+            for (other.symbols.items) |sym| {
+                const sig = lineAt1Based(otxt, sym.line);
+                self.addUniqueCompletion(&seen, sym.name, mapSymbolToCompletionKind(sym.kind), other.title, sig) catch break;
+            }
+        }
+
+        for (commonWordsForLanguage(doc.lang.name)) |cw| {
+            var kind: zui.code.CompletionItem.Kind = .keyword;
+            var det: []const u8 = "keyword";
+            if (doc.lang.syntax) |syn| {
+                var st: u32 = 0;
+                const tok = syn.next(cw, 0, &st);
+                if (tok.end == cw.len) {
+                    switch (tok.kind) {
+                        .type => {
+                            kind = .type;
+                            det = "type";
+                        },
+                        .builtin => {
+                            kind = .function;
+                            det = "builtin";
+                        },
+                        .keyword => {
+                            kind = .keyword;
+                            det = "keyword";
+                        },
+                        else => {
+                            kind = .variable;
+                            det = "symbol";
+                        },
+                    }
+                }
+            }
+            self.addUniqueCompletion(&seen, cw, kind, det, "") catch break;
+        }
+
+        // Buffer identifier tokens (excluding the partial prefix currently being typed).
+        var idx: usize = 0;
+        while (idx < active_txt.len) {
+            if (!isIdentChar(active_txt[idx])) {
+                idx += 1;
+                continue;
+            }
+            const wstart = idx;
+            while (idx < active_txt.len and isIdentChar(active_txt[idx])) : (idx += 1) {}
+            if (wstart == range.start and idx == range.end) continue;
+            const word = active_txt[wstart..idx];
+            if (word.len >= 3 and !std.ascii.isDigit(word[0])) {
+                self.addUniqueCompletion(&seen, word, .variable, "buffer", "") catch break;
+            }
+        }
+
+        self.completion_popup.items = self.completion_items.items;
+        self.completion_popup.query = self.completion_query_buf[0..self.completion_query_len];
+        self.completion_popup.selected = 0;
+        self.completion_popup.offset = 0;
+        self.completion_popup.is_open = true;
+        if (self.completion_popup.height() == 0) {
+            self.completion_popup.is_open = false;
+        }
+        self.focus = .editor;
+    }
+
+    fn updateCompletionQuery(self: *Model) void {
+        if (!self.completion_popup.is_open) return;
+        const doc = self.activeBuffer() orelse {
+            self.closeCompletion();
+            return;
+        };
+        const range = wordPrefixRangeBeforeCursor(doc);
+        const prefix = doc.area.text()[range.start..range.end];
+        const qlen = @min(prefix.len, self.completion_query_buf.len);
+        @memcpy(self.completion_query_buf[0..qlen], prefix[0..qlen]);
+        self.completion_query_len = qlen;
+        self.completion_popup.query = self.completion_query_buf[0..qlen];
+        self.completion_popup.selected = 0;
+        self.completion_popup.offset = 0;
+        if (self.completion_popup.height() == 0) {
+            self.closeCompletion();
+        }
+    }
+
+    fn acceptCompletion(self: *Model, item_idx: usize) void {
+        if (item_idx >= self.completion_items.items.len) {
+            self.closeCompletion();
+            return;
+        }
+        const label = self.allocator.dupe(u8, self.completion_items.items[item_idx].label) catch {
+            self.closeCompletion();
+            return;
+        };
+        defer self.allocator.free(label);
+        if (self.activeBuffer()) |doc| {
+            const range = wordPrefixRangeBeforeCursor(doc);
+            doc.area.anchor = range.start;
+            doc.area.cursor = range.end;
+            replaceSelection(&doc.area, label) catch {};
+            doc.preview = false;
+            self.analysis_dirty = true;
+            self.git_dirty = true;
+            doc.refreshSymbols() catch {};
+            self.syncTabAndBufferMeta() catch {};
+            self.need_fit = true;
+        }
+        self.closeCompletion();
+    }
+
+    fn clearHover(self: *Model) void {
+        for (self.hover_strings.items) |s| self.allocator.free(s);
+        self.hover_strings.clearRetainingCapacity();
+        self.hover_doc_lines.clearRetainingCapacity();
+        self.hover_card.symbol = "";
+        self.hover_card.kind_badge = "";
+        self.hover_card.signature = "";
+        self.hover_card.doc_lines = &.{};
+        self.hover_card.type_target = "";
+        self.hover_target_path_len = 0;
+        self.hover_target_line = 0;
+    }
+
+    fn closeHover(self: *Model) void {
+        self.hover_open = false;
+        self.hover_area = .{};
+    }
+
+    fn allocHoverStr(self: *Model, s: []const u8) ![]const u8 {
+        const copy = try self.allocator.dupe(u8, s);
+        try self.hover_strings.append(self.allocator, copy);
+        return copy;
+    }
+
+    fn collectDocCommentsAbove(self: *Model, txt: []const u8, decl_line_1based: usize) !void {
+        if (decl_line_1based <= 1) return;
+        const lines = try zui.diff.splitLines(self.allocator, txt);
+        defer self.allocator.free(lines);
+        if (decl_line_1based - 1 > lines.len) return;
+        var idx: usize = decl_line_1based - 1;
+        var start_idx: usize = idx;
+        while (start_idx > 0) {
+            const prev = std.mem.trim(u8, lines[start_idx - 1], " \t\r");
+            if (std.mem.startsWith(u8, prev, "//") or std.mem.startsWith(u8, prev, "#")) {
+                start_idx -= 1;
+            } else {
+                break;
+            }
+        }
+        idx = start_idx;
+        while (idx < decl_line_1based - 1) : (idx += 1) {
+            var trimmed = std.mem.trim(u8, lines[idx], " \t\r");
+            if (std.mem.startsWith(u8, trimmed, "///")) {
+                trimmed = std.mem.trimStart(u8, trimmed[3..], " ");
+            } else if (std.mem.startsWith(u8, trimmed, "//!")) {
+                trimmed = std.mem.trimStart(u8, trimmed[3..], " ");
+            } else if (std.mem.startsWith(u8, trimmed, "//")) {
+                trimmed = std.mem.trimStart(u8, trimmed[2..], " ");
+            } else if (std.mem.startsWith(u8, trimmed, "#")) {
+                trimmed = std.mem.trimStart(u8, trimmed[1..], " ");
+            }
+            try self.hover_doc_lines.append(self.allocator, try self.allocHoverStr(trimmed));
+        }
+    }
+
+    fn showHoverAtCursor(self: *Model) void {
+        if (self.editor_surface != .buffer) return;
+        const doc = self.activeBuffer() orelse return;
+        self.closeCompletion();
+        self.clearHover();
+
+        const word = wordUnderCursor(doc);
+        if (word.len == 0) {
+            self.toast.push(.info, "Place cursor on a symbol to inspect");
+            return;
+        }
+
+        const sym_name = self.allocHoverStr(word) catch return;
+        self.hover_card.symbol = sym_name;
+
+        // 1. Search symbols in active buffer, then other open buffers, then workspace disk cache.
+        var found = false;
+        for (doc.symbols.items) |sym| {
+            if (std.mem.eql(u8, sym.name, word)) {
+                self.hover_card.kind_badge = symbolKindBadge(sym.kind);
+                self.hover_card.signature = self.allocHoverStr(lineAt1Based(doc.area.text(), sym.line)) catch "";
+                self.collectDocCommentsAbove(doc.area.text(), sym.line) catch {};
+                var tbuf: [max_path + 24]u8 = undefined;
+                const target_lbl = std.fmt.bufPrint(&tbuf, "{s}:{d}", .{ doc.path, sym.line }) catch doc.path;
+                self.hover_card.type_target = self.allocHoverStr(target_lbl) catch "";
+                const plen = @min(doc.path.len, self.hover_target_path.len);
+                @memcpy(self.hover_target_path[0..plen], doc.path[0..plen]);
+                self.hover_target_path_len = plen;
+                self.hover_target_line = sym.line;
+                found = true;
+                break;
+            }
+        }
+
+        if (!found) {
+            for (self.buffers.items) |*other| {
+                if (std.mem.eql(u8, other.path, doc.path)) continue;
+                for (other.symbols.items) |sym| {
+                    if (std.mem.eql(u8, sym.name, word)) {
+                        self.hover_card.kind_badge = symbolKindBadge(sym.kind);
+                        self.hover_card.signature = self.allocHoverStr(lineAt1Based(other.area.text(), sym.line)) catch "";
+                        self.collectDocCommentsAbove(other.area.text(), sym.line) catch {};
+                        var tbuf: [max_path + 24]u8 = undefined;
+                        const target_lbl = std.fmt.bufPrint(&tbuf, "{s}:{d}", .{ other.path, sym.line }) catch other.path;
+                        self.hover_card.type_target = self.allocHoverStr(target_lbl) catch "";
+                        const plen = @min(other.path.len, self.hover_target_path.len);
+                        @memcpy(self.hover_target_path[0..plen], other.path[0..plen]);
+                        self.hover_target_path_len = plen;
+                        self.hover_target_line = sym.line;
+                        found = true;
+                        break;
+                    }
+                }
+                if (found) break;
+            }
+        }
+
+        if (!found) {
+            var cache_it = self.git_disk_cache.iterator();
+            while (cache_it.next()) |kv| {
+                const path = kv.key_ptr.*;
+                const content = kv.value_ptr.*;
+                const lname = languageForPath(path).name;
+                var line_no: usize = 1;
+                var lines = std.mem.splitScalar(u8, content, '\n');
+                while (lines.next()) |raw| : (line_no += 1) {
+                    const trimmed = std.mem.trimStart(u8, raw, " \t");
+                    if (trimmed.len == 0) continue;
+                    if (extractSymbol(lname, trimmed)) |sym| {
+                        if (std.mem.eql(u8, sym.name, word)) {
+                            self.hover_card.kind_badge = symbolKindBadge(sym.kind);
+                            self.hover_card.signature = self.allocHoverStr(trimmed) catch "";
+                            self.collectDocCommentsAbove(content, line_no) catch {};
+                            var tbuf: [max_path + 24]u8 = undefined;
+                            const target_lbl = std.fmt.bufPrint(&tbuf, "{s}:{d}", .{ path, line_no }) catch path;
+                            self.hover_card.type_target = self.allocHoverStr(target_lbl) catch "";
+                            const plen = @min(path.len, self.hover_target_path.len);
+                            @memcpy(self.hover_target_path[0..plen], path[0..plen]);
+                            self.hover_target_path_len = plen;
+                            self.hover_target_line = line_no;
+                            found = true;
+                            break;
+                        }
+                    }
+                }
+                if (found) break;
+            }
+        }
+
+        // 2. Fallback to language keyword / type / builtin or local identifier summary.
+        if (!found) {
+            if (doc.lang.syntax) |syn| {
+                var st: u32 = 0;
+                const tok = syn.next(word, 0, &st);
+                if (tok.end == word.len) {
+                    switch (tok.kind) {
+                        .keyword => {
+                            self.hover_card.kind_badge = "kw";
+                            var sbuf: [96]u8 = undefined;
+                            const sig = std.fmt.bufPrint(&sbuf, "{s} keyword `{s}`", .{ doc.lang.name, word }) catch word;
+                            self.hover_card.signature = self.allocHoverStr(sig) catch "";
+                            if (self.allocHoverStr("Language control/declaration keyword.")) |d| {
+                                self.hover_doc_lines.append(self.allocator, d) catch {};
+                            } else |_| {}
+                            found = true;
+                        },
+                        .type => {
+                            self.hover_card.kind_badge = "type";
+                            var sbuf: [96]u8 = undefined;
+                            const sig = std.fmt.bufPrint(&sbuf, "{s} primitive type `{s}`", .{ doc.lang.name, word }) catch word;
+                            self.hover_card.signature = self.allocHoverStr(sig) catch "";
+                            if (self.allocHoverStr("Built-in primitive type.")) |d| {
+                                self.hover_doc_lines.append(self.allocator, d) catch {};
+                            } else |_| {}
+                            found = true;
+                        },
+                        .builtin => {
+                            self.hover_card.kind_badge = "fn";
+                            var sbuf: [96]u8 = undefined;
+                            const sig = std.fmt.bufPrint(&sbuf, "{s} builtin `{s}`", .{ doc.lang.name, word }) catch word;
+                            self.hover_card.signature = self.allocHoverStr(sig) catch "";
+                            if (self.allocHoverStr("Compiler intrinsic / built-in function.")) |d| {
+                                self.hover_doc_lines.append(self.allocator, d) catch {};
+                            } else |_| {}
+                            found = true;
+                        },
+                        else => {},
+                    }
+                }
+            }
+        }
+
+        if (!found) {
+            const cur_line = doc.area.cursorRowCol().row + 1;
+            self.hover_card.kind_badge = "id";
+            self.hover_card.signature = self.allocHoverStr(lineAt1Based(doc.area.text(), cur_line)) catch "";
+            var occ: usize = 0;
+            var pos: usize = 0;
+            const txt = doc.area.text();
+            while (zui.code.findNext(txt, word, pos, .{ .match_case = true, .whole_word = true })) |hit| {
+                occ += 1;
+                pos = hit[1];
+            }
+            var dbuf: [128]u8 = undefined;
+            const dline = std.fmt.bufPrint(&dbuf, "Identifier in {s} ({d} reference(s))", .{ doc.path, occ }) catch "";
+            if (self.allocHoverStr(dline)) |d| {
+                self.hover_doc_lines.append(self.allocator, d) catch {};
+            } else |_| {}
+        }
+
+        if (self.hover_doc_lines.items.len == 0) {
+            var loc_buf: [max_path + 32]u8 = undefined;
+            const loc = if (self.hover_target_path_len > 0)
+                std.fmt.bufPrint(&loc_buf, "Defined in {s} (line {d})", .{ self.hover_target_path[0..self.hover_target_path_len], self.hover_target_line }) catch ""
+            else
+                "";
+            if (loc.len > 0) {
+                if (self.allocHoverStr(loc)) |d| {
+                    self.hover_doc_lines.append(self.allocator, d) catch {};
+                } else |_| {}
+            }
+        }
+
+        self.hover_card.doc_lines = self.hover_doc_lines.items;
+        self.hover_card.scroll = 0;
+        self.hover_card.show_footer = (self.hover_target_path_len > 0);
+        self.hover_open = true;
+    }
+
+    fn jumpToHoverTarget(self: *Model) void {
+        if (self.hover_target_path_len == 0) {
+            self.closeHover();
+            return;
+        }
+        const path = self.allocator.dupe(u8, self.hover_target_path[0..self.hover_target_path_len]) catch {
+            self.closeHover();
+            return;
+        };
+        defer self.allocator.free(path);
+        const line = self.hover_target_line;
+        self.closeHover();
+        self.jumpToFileLine(path, line);
+    }
+
     fn setStatus(self: *Model, comptime fmt: []const u8, args: anytype) void {
         const s = std.fmt.bufPrint(&self.status_note, fmt, args) catch self.status_note[0..];
         self.status_note_len = s.len;
@@ -1395,14 +2837,22 @@ pub const Model = struct {
         return &self.buffers.items[@min(self.active_buffer, self.buffers.items.len - 1)];
     }
 
-    fn activeCodeEditor(self: *Model) ?zui.code.CodeEditor {
-        const buf = self.activeBuffer() orelse return null;
+    fn codeEditorForBuffer(self: *Model, idx: usize, is_focused: bool) ?zui.code.CodeEditor {
+        if (idx >= self.buffers.items.len) return null;
+        const buf = &self.buffers.items[idx];
+        const modal = self.quick_open.is_open or self.palette.is_open or self.context_menu.is_open or self.menu_bar.popup.is_open or self.dialog_task != null;
         return .{
             .area = &buf.area,
             .comment = buf.lang.comment,
             .auto_close = self.auto_close_brackets,
-            .focused = (self.focus == .editor and self.editor_surface == .buffer and !self.quick_open.is_open and !self.palette.is_open and !self.context_menu.is_open and self.dialog_task == null),
+            .focused = is_focused and !modal,
         };
+    }
+
+    fn activeCodeEditor(self: *Model) ?zui.code.CodeEditor {
+        if (self.buffers.items.len == 0) return null;
+        if (self.active_buffer >= self.buffers.items.len) self.active_buffer = self.buffers.items.len - 1;
+        return self.codeEditorForBuffer(self.active_buffer, self.focus == .editor and self.editor_surface == .buffer);
     }
 
     fn isDirExpanded(self: *const Model, rel: []const u8) bool {
@@ -1429,6 +2879,7 @@ pub const Model = struct {
         defer root_dir.close(self.io);
         try self.scanDir(root_dir, "", 0);
         try self.syncTabAndBufferMeta();
+        try self.syncGitDiskSnapshot();
         self.analysis_dirty = true;
     }
 
@@ -1600,7 +3051,7 @@ pub const Model = struct {
     fn openFile(self: *Model, rel_path: []const u8, preview: bool) !void {
         for (self.buffers.items, 0..) |*b, i| {
             if (std.mem.eql(u8, b.path, rel_path)) {
-                self.active_buffer = i;
+                self.setActiveBuffer(i);
                 if (!preview) b.preview = false;
                 self.editor_surface = .buffer;
                 self.focus = .editor;
@@ -1633,7 +3084,7 @@ pub const Model = struct {
         doc.area.tab_width = self.tab_width;
         const lang_name = doc.lang.name;
         try self.buffers.append(self.allocator, doc);
-        self.active_buffer = self.buffers.items.len - 1;
+        self.setActiveBuffer(self.buffers.items.len - 1);
         self.editor_surface = .buffer;
         self.focus = .editor;
         self.need_fit = true;
@@ -1648,6 +3099,8 @@ pub const Model = struct {
         const cwd = std.Io.Dir.cwd();
         try cwd.writeFile(self.io, .{ .sub_path = b.abs_path, .data = b.area.text() });
         b.markSaved();
+        try putStringMapCopy(self.allocator, &self.git_disk_cache, b.path, b.area.text());
+        self.git_dirty = true;
         try b.refreshSymbols();
         try self.syncTabAndBufferMeta();
         self.analysis_dirty = true;
@@ -1700,12 +3153,31 @@ pub const Model = struct {
         removed.deinit();
         if (self.buffers.items.len == 0) {
             self.active_buffer = 0;
+            self.split_open = false;
+            self.active_group = 0;
+            self.primary_buffer = 0;
+            self.split_buffer = 0;
             if (self.focus == .tabs) self.focus = .editor;
-        } else if (self.active_buffer >= self.buffers.items.len) {
-            self.active_buffer = self.buffers.items.len - 1;
-        } else if (idx < self.active_buffer) {
-            self.active_buffer -= 1;
+        } else {
+            if (self.active_buffer >= self.buffers.items.len) {
+                self.active_buffer = self.buffers.items.len - 1;
+            } else if (idx < self.active_buffer) {
+                self.active_buffer -= 1;
+            }
+            if (self.primary_buffer >= self.buffers.items.len) {
+                self.primary_buffer = self.buffers.items.len - 1;
+            } else if (idx < self.primary_buffer) {
+                self.primary_buffer -= 1;
+            }
+            if (self.split_buffer >= self.buffers.items.len) {
+                self.split_buffer = self.buffers.items.len - 1;
+            } else if (idx < self.split_buffer) {
+                self.split_buffer -= 1;
+            }
         }
+        self.closeCompletion();
+        self.closeHover();
+        self.git_dirty = true;
         self.need_fit = true;
         self.syncTabAndBufferMeta() catch {};
     }
@@ -1795,6 +3267,7 @@ pub const Model = struct {
             b.refreshSymbols() catch {};
             self.syncTabAndBufferMeta() catch {};
             self.analysis_dirty = true;
+            self.git_dirty = true;
             self.need_fit = true;
         }
     }
@@ -1836,6 +3309,7 @@ pub const Model = struct {
         b.refreshSymbols() catch {};
         self.syncTabAndBufferMeta() catch {};
         self.analysis_dirty = true;
+        self.git_dirty = true;
         self.need_fit = true;
     }
 
@@ -1856,6 +3330,7 @@ pub const Model = struct {
         b.refreshSymbols() catch {};
         self.syncTabAndBufferMeta() catch {};
         self.analysis_dirty = true;
+        self.git_dirty = true;
         self.need_fit = true;
     }
 
@@ -1865,11 +3340,14 @@ pub const Model = struct {
             self.zen_saved_minimap = self.show_minimap;
             self.zen_saved_panel = self.panel_open;
             self.zen_saved_breadcrumbs = self.show_breadcrumbs;
+            self.zen_saved_menu_bar = self.show_menu_bar;
             self.zen_mode = true;
             self.activity_bar.sidebar_open = false;
             self.show_minimap = false;
             self.panel_open = false;
             self.show_breadcrumbs = false;
+            self.show_menu_bar = false;
+            self.menu_bar.popup.close();
             self.focus = .editor;
             self.toast.push(.info, "Zen Mode enabled (Alt+Shift+Z to exit)");
         } else {
@@ -1878,6 +3356,7 @@ pub const Model = struct {
             self.show_minimap = self.zen_saved_minimap;
             self.panel_open = self.zen_saved_panel;
             self.show_breadcrumbs = self.zen_saved_breadcrumbs;
+            self.show_menu_bar = self.zen_saved_menu_bar;
             self.toast.push(.info, "Zen Mode exited");
         }
         self.need_fit = true;
@@ -1995,6 +3474,7 @@ pub const Model = struct {
                     replaceSelection(&b.area, rep) catch return;
                     b.preview = false;
                     self.analysis_dirty = true;
+                    self.git_dirty = true;
                     self.syncTabAndBufferMeta() catch {};
                 }
                 self.runInFileSearch(b.area.cursor, false);
@@ -2015,6 +3495,7 @@ pub const Model = struct {
                 if (replaced > 0) {
                     b.preview = false;
                     self.analysis_dirty = true;
+                    self.git_dirty = true;
                     b.refreshSymbols() catch {};
                     self.syncTabAndBufferMeta() catch {};
                     self.toast.push(.info, "Replaced all matches");
@@ -2170,6 +3651,7 @@ pub const Model = struct {
 
         if (total_replaced > 0) {
             try self.syncTabAndBufferMeta();
+            self.syncGitDiskSnapshot() catch {};
             self.analysis_dirty = true;
             self.ensureAnalysisFresh();
             self.appendLog(.info, "search", "Replaced {d} match(es) across {d} file(s)", .{ total_replaced, files_touched });
@@ -2566,6 +4048,60 @@ pub const Model = struct {
                 self.focus = .tabs;
             },
             .focus_activity_bar => self.focus = .activity_bar,
+            .view_git => {
+                self.ensureGitFresh();
+                self.sidebar_view = .git;
+                self.activity_bar.sidebar_open = true;
+                self.focus = .sidebar;
+                self.git_focus_composer = false;
+                if (self.staging_view.selected == 0) {
+                    if (self.staged_list.items.len > 0 and !self.staging_folded[0]) {
+                        self.staging_view.selected = 1;
+                    } else if (self.unstaged_list.items.len > 0 and !self.staging_folded[1]) {
+                        self.staging_view.selected = 2;
+                    }
+                }
+            },
+            .git_stage_all => self.stageAll() catch |err| self.toast.push(.danger, @errorName(err)),
+            .git_unstage_all => self.unstageAll(),
+            .git_commit => self.commitStaged() catch |err| self.toast.push(.danger, @errorName(err)),
+            .git_discard_active => if (self.activeBufferConst()) |b| {
+                const p = self.allocator.dupe(u8, b.path) catch return .none;
+                defer self.allocator.free(p);
+                self.discardFileChanges(p) catch |err| self.toast.push(.danger, @errorName(err));
+            },
+            .open_changes => self.openActiveFileDiff(),
+            .toggle_diff_mode => {
+                self.diff_view.mode = if (self.diff_view.mode == .unified) .split else .unified;
+                if (self.editor_surface != .diff) self.openActiveFileDiff();
+            },
+            .toggle_menu_bar => {
+                self.show_menu_bar = !self.show_menu_bar;
+                if (!self.show_menu_bar) self.menu_bar.popup.close();
+                self.need_fit = true;
+            },
+            .focus_menu_bar => {
+                if (!self.show_menu_bar) {
+                    self.show_menu_bar = true;
+                    self.need_fit = true;
+                }
+                const bar_area = if (!self.menu_area.isEmpty())
+                    self.menu_area
+                else if (!self.split_area.isEmpty())
+                    Rect.init(self.split_area.x, self.screen_area.y, self.split_area.width, 1)
+                else
+                    Rect.init(0, 0, 120, 1);
+                self.menu_bar.open(0, bar_area);
+                _ = self.menu_bar.popup.handleKey(.{ .code = .down });
+            },
+            .split_editor => self.openSplitEditor(self.active_buffer),
+            .close_split_editor => self.closeSplitEditor(),
+            .focus_other_group => if (self.split_open) {
+                self.focusEditorGroup(if (self.active_group == 0) 1 else 0);
+                self.focus = .editor;
+            },
+            .trigger_suggest => self.triggerCompletion(),
+            .show_hover => self.showHoverAtCursor(),
             .quit => return self.requestQuit(),
         }
         return .none;
@@ -2589,6 +4125,21 @@ pub const Model = struct {
             self.dialog_input.paste(pasted) catch {};
             return;
         }
+        if (self.focus == .sidebar and self.sidebar_view == .git and self.git_focus_composer) {
+            if (self.commit_composer.part == .subject) {
+                var line_end: usize = pasted.len;
+                for (pasted, 0..) |c, idx| {
+                    if (c == '\n' or c == '\r') {
+                        line_end = idx;
+                        break;
+                    }
+                }
+                self.commit_subject.paste(pasted[0..line_end]) catch {};
+            } else {
+                self.commit_body.paste(pasted) catch {};
+            }
+            return;
+        }
         if (self.focus == .sidebar and self.sidebar_view == .search and self.ws_search_focused_input) {
             for (pasted) |c| {
                 if (c == '\n' or c == '\r') break;
@@ -2604,6 +4155,7 @@ pub const Model = struct {
                 b.area.paste(pasted) catch {};
                 b.preview = false;
                 self.analysis_dirty = true;
+                self.git_dirty = true;
                 b.refreshSymbols() catch {};
                 self.syncTabAndBufferMeta() catch {};
                 self.need_fit = true;
@@ -2612,19 +4164,34 @@ pub const Model = struct {
     }
 
     fn onKey(self: *Model, key: zui.Key) zui.Cmd {
-        // Global quit shortcuts.
-        if (key.matches('q', .{ .ctrl = true }) or key.code == .f and key.code.f == 10) {
+        // Global quit shortcut.
+        if (key.matches('q', .{ .ctrl = true })) {
             return self.requestQuit();
         }
-        if (key.matches('c', .{ .ctrl = true }) and self.focus != .editor and self.dialog_task == null and !self.quick_open.is_open and !self.palette.is_open and !self.context_menu.is_open) {
+        if (key.matches('c', .{ .ctrl = true }) and self.focus != .editor and self.dialog_task == null and !self.quick_open.is_open and !self.palette.is_open and !self.context_menu.is_open and !self.menu_bar.popup.is_open) {
             return self.requestQuit();
         }
 
-        // 0. Context Menu overlay owns keys when open.
+        // 0. Context Menu & Menu Bar overlays own keys when open.
         if (self.context_menu.is_open) {
             if (self.context_menu.handleKey(key)) {
                 if (self.context_menu.takeChosen()) |id| return self.executeCommand(id);
             }
+            return .none;
+        }
+        if (self.menu_bar.popup.is_open) {
+            if (key.code == .f and key.code.f == 10) {
+                self.menu_bar.popup.close();
+                return .none;
+            }
+            const bar_area = if (!self.menu_area.isEmpty())
+                self.menu_area
+            else if (!self.split_area.isEmpty())
+                Rect.init(self.split_area.x, self.screen_area.y, self.split_area.width, 1)
+            else
+                Rect.init(0, 0, 120, 1);
+            _ = self.menu_bar.handleKey(key, bar_area);
+            if (self.menu_bar.takeChosen()) |id| return self.executeCommand(id);
             return .none;
         }
 
@@ -2670,7 +4237,7 @@ pub const Model = struct {
                     switch (self.quick_open_mode_cache) {
                         .files => {
                             if (picked < self.buffers.items.len) {
-                                self.active_buffer = picked;
+                                self.setActiveBuffer(picked);
                                 self.editor_surface = .buffer;
                                 self.focus = .editor;
                                 self.need_fit = true;
@@ -2716,6 +4283,10 @@ pub const Model = struct {
             self.palette.open();
             return .none;
         }
+        if (key.code == .f and key.code.f == 10) {
+            _ = self.executeCommand(@intFromEnum(CommandId.focus_menu_bar));
+            return .none;
+        }
         if (key.code == .f and key.code.f == 8) {
             self.ensureAnalysisFresh();
             const h = if (self.panel_open) self.output_panel.contentArea(self.panel_area).height else 8;
@@ -2726,6 +4297,10 @@ pub const Model = struct {
         }
         if (key.matches('p', .{ .ctrl = true, .shift = true })) {
             self.palette.open();
+            return .none;
+        }
+        if (key.matches('g', .{ .ctrl = true, .shift = true })) {
+            _ = self.executeCommand(@intFromEnum(CommandId.view_git));
             return .none;
         }
         if (key.matches('o', .{ .ctrl = true, .shift = true })) {
@@ -2764,7 +4339,7 @@ pub const Model = struct {
             _ = self.executeCommand(@intFromEnum(CommandId.open_keybindings));
             return .none;
         }
-        if (key.matches('s', .{ .ctrl = true })) {
+        if (key.matches('s', .{ .ctrl = true }) and !(self.focus == .sidebar and self.sidebar_view == .git and self.git_focus_composer)) {
             _ = self.executeCommand(@intFromEnum(CommandId.save));
             return .none;
         }
@@ -2774,6 +4349,30 @@ pub const Model = struct {
         }
         if (key.matches('w', .{ .ctrl = true })) {
             _ = self.executeCommand(@intFromEnum(CommandId.close_tab));
+            return .none;
+        }
+        if (key.matches('\\', .{ .ctrl = true })) {
+            _ = self.executeCommand(@intFromEnum(CommandId.split_editor));
+            return .none;
+        }
+        if (key.matches('\\', .{ .alt = true })) {
+            _ = self.executeCommand(@intFromEnum(CommandId.focus_other_group));
+            return .none;
+        }
+        if (key.matches('g', .{ .alt = true })) {
+            _ = self.executeCommand(@intFromEnum(CommandId.open_changes));
+            return .none;
+        }
+        if (key.matches('d', .{ .alt = true })) {
+            _ = self.executeCommand(@intFromEnum(CommandId.toggle_diff_mode));
+            return .none;
+        }
+        if (key.matches(' ', .{ .ctrl = true }) or key.matches(' ', .{ .alt = true })) {
+            _ = self.executeCommand(@intFromEnum(CommandId.trigger_suggest));
+            return .none;
+        }
+        if (key.matches('k', .{ .alt = true })) {
+            _ = self.executeCommand(@intFromEnum(CommandId.show_hover));
             return .none;
         }
         if (key.matches('f', .{ .ctrl = true, .shift = true })) {
@@ -2802,7 +4401,7 @@ pub const Model = struct {
         }
         if (key.code == .page_down and key.mods.ctrl) {
             if (self.buffers.items.len > 0) {
-                self.active_buffer = (self.active_buffer + 1) % self.buffers.items.len;
+                self.setActiveBuffer((self.active_buffer + 1) % self.buffers.items.len);
                 self.editor_surface = .buffer;
                 self.need_fit = true;
             }
@@ -2810,7 +4409,7 @@ pub const Model = struct {
         }
         if (key.code == .page_up and key.mods.ctrl) {
             if (self.buffers.items.len > 0) {
-                self.active_buffer = if (self.active_buffer == 0) self.buffers.items.len - 1 else self.active_buffer - 1;
+                self.setActiveBuffer(if (self.active_buffer == 0) self.buffers.items.len - 1 else self.active_buffer - 1);
                 self.editor_surface = .buffer;
                 self.need_fit = true;
             }
@@ -2886,7 +4485,7 @@ pub const Model = struct {
                 if (self.tabs_bar.handleKey(key)) self.handleTabRequest();
             },
             .sidebar => {
-                if (key.is(.tab) and !key.mods.shift and !(self.sidebar_view == .search and self.ws_search_focused_input)) {
+                if (key.is(.tab) and !key.mods.shift and !(self.sidebar_view == .search and self.ws_search_focused_input) and self.sidebar_view != .git) {
                     self.focus = .editor;
                     return .none;
                 }
@@ -2898,6 +4497,14 @@ pub const Model = struct {
                         },
                         .search => if (self.ws_search_focused_input and self.workspace_search.query.len == 0 and self.workspace_search.replace.len == 0) {
                             self.focus = .editor;
+                            return .none;
+                        },
+                        .git => {
+                            if (self.git_focus_composer) {
+                                self.git_focus_composer = false;
+                            } else {
+                                self.focus = .editor;
+                            }
                             return .none;
                         },
                         .buffers, .outline => {
@@ -2935,6 +4542,20 @@ pub const Model = struct {
                             return .none;
                         }
                     },
+                    .diff => {
+                        if (key.is(.escape)) {
+                            self.editor_surface = .buffer;
+                            self.need_fit = true;
+                            return .none;
+                        }
+                        if (key.matches('m', .{})) {
+                            self.diff_view.mode = if (self.diff_view.mode == .unified) .split else .unified;
+                            return .none;
+                        }
+                        self.diff_view.focused = true;
+                        _ = self.diff_view.handleKey(key, self.editor_area);
+                        return .none;
+                    },
                     .buffer => {
                         if (self.buffers.items.len == 0) {
                             if (self.welcome_page.handleKey(key, self.editor_area)) {
@@ -2942,6 +4563,35 @@ pub const Model = struct {
                                 return .none;
                             }
                         } else {
+                            if (self.completion_popup.is_open) {
+                                self.completion_popup.items = self.completion_items.items;
+                                self.completion_popup.query = self.completion_query_buf[0..self.completion_query_len];
+                                const pop_area = if (self.completion_area.isEmpty())
+                                    Rect.init(0, 0, 48, @max(self.completion_popup.height(), 4))
+                                else
+                                    self.completion_area;
+                                if (self.completion_popup.handleKey(key, pop_area)) {
+                                    if (self.completion_popup.takePicked()) |picked_idx| {
+                                        self.acceptCompletion(picked_idx);
+                                    } else if (!self.completion_popup.is_open) {
+                                        self.closeCompletion();
+                                    }
+                                    return .none;
+                                }
+                            }
+                            if (self.hover_open) {
+                                if (key.is(.escape)) {
+                                    self.closeHover();
+                                    return .none;
+                                }
+                                self.hover_card.doc_lines = self.hover_doc_lines.items;
+                                self.hover_card.focused = true;
+                                if (self.hover_card.handleKey(key)) {
+                                    if (self.hover_card.takeGotoType()) self.jumpToHoverTarget();
+                                    return .none;
+                                }
+                                self.closeHover();
+                            }
                             if (key.mods.alt and !key.mods.ctrl) {
                                 if (key.code == .down and key.mods.shift) {
                                     self.duplicateLine() catch {};
@@ -2961,11 +4611,20 @@ pub const Model = struct {
                                 const prev_hash = if (self.activeBuffer()) |b| hashText(b.area.text()) else 0;
                                 if (ed.handleKey(key) catch false) {
                                     if (self.activeBuffer()) |b| {
-                                        if (hashText(b.area.text()) != prev_hash) {
+                                        const text_changed = hashText(b.area.text()) != prev_hash;
+                                        if (text_changed) {
                                             b.preview = false;
                                             self.analysis_dirty = true;
+                                            self.git_dirty = true;
                                             b.refreshSymbols() catch {};
                                             self.syncTabAndBufferMeta() catch {};
+                                            if (self.completion_popup.is_open) {
+                                                const keep_open = key.is(.backspace) or
+                                                    (!key.mods.ctrl and !key.mods.alt and key.code == .char and key.code.char < 128 and isIdentChar(@intCast(key.code.char)));
+                                                if (keep_open) self.updateCompletionQuery() else self.closeCompletion();
+                                            }
+                                        } else if (self.completion_popup.is_open) {
+                                            self.closeCompletion();
                                         }
                                         self.need_fit = true;
                                     }
@@ -3096,7 +4755,7 @@ pub const Model = struct {
         const req = self.tabs_bar.takeRequest() orelse return;
         switch (req.action) {
             .select => {
-                self.active_buffer = req.index;
+                self.setActiveBuffer(req.index);
                 self.editor_surface = .buffer;
                 self.need_fit = true;
             },
@@ -3107,12 +4766,13 @@ pub const Model = struct {
                     self.syncTabAndBufferMeta() catch {};
                 }
             },
+            .split_right => self.openSplitEditor(req.index),
             else => {},
         }
     }
 
     fn handleActivityRequest(self: *Model, req: zui.code.ActivityRequest) void {
-        if (req.index == 4) {
+        if (req.index >= self.activity_items.len - 1) {
             self.palette.open();
             return;
         }
@@ -3120,6 +4780,7 @@ pub const Model = struct {
         if (req.action == .select or self.activity_bar.sidebar_open) {
             self.focus = .sidebar;
             if (self.sidebar_view == .search) self.ws_search_focused_input = true;
+            if (self.sidebar_view == .git) self.ensureGitFresh();
         } else {
             self.focus = .editor;
         }
@@ -3179,6 +4840,60 @@ pub const Model = struct {
                     }
                     if (self.search_results.handleKey(key, self.search_list_area)) {
                         if (self.search_results.takeOpened()) |place| self.openSearchPlace(place.group, place.item);
+                        return true;
+                    }
+                }
+            },
+            .git => {
+                self.ensureGitFresh();
+                if (key.matches('c', .{ .alt = true })) {
+                    self.git_focus_composer = !self.git_focus_composer;
+                    return true;
+                }
+                if (self.git_focus_composer) {
+                    if (key.code == .enter and (key.mods.ctrl or key.mods.alt)) {
+                        self.commitStaged() catch {};
+                        return true;
+                    }
+                    if (key.is(.tab) and !key.mods.shift and self.commit_composer.part == .body) {
+                        self.git_focus_composer = false;
+                        return true;
+                    }
+                    self.commit_composer.subject = &self.commit_subject;
+                    self.commit_composer.body = &self.commit_body;
+                    self.commit_composer.focused = true;
+                    if (self.commit_composer.handleKey(key) catch false) {
+                        if (self.commit_composer.takeSent()) self.commitStaged() catch {};
+                        return true;
+                    }
+                    return true;
+                } else {
+                    if (key.is(.tab)) {
+                        self.git_focus_composer = true;
+                        self.commit_composer.part = .subject;
+                        return true;
+                    }
+                    if (key.matches('c', .{})) {
+                        self.git_focus_composer = true;
+                        self.commit_composer.part = .subject;
+                        return true;
+                    }
+                    if (key.matches('a', .{})) {
+                        self.stageAll() catch {};
+                        return true;
+                    }
+                    if (key.matches('u', .{})) {
+                        self.unstageAll();
+                        return true;
+                    }
+                    self.staging_view.staged = self.staged_list.items;
+                    self.staging_view.changes = self.unstaged_list.items;
+                    self.staging_view.folded = &self.staging_folded;
+                    self.staging_view.focused = true;
+                    const st_area = if (self.git_staging_area.isEmpty()) list_area else self.git_staging_area;
+                    const eff_key: zui.Key = if (key.matches('s', .{})) .{ .code = .{ .char = ' ' } } else key;
+                    if (self.staging_view.handleKey(eff_key, st_area)) {
+                        if (self.staging_view.takeRequest()) |req| self.handleStagingRequest(req);
                         return true;
                     }
                 }
@@ -3319,7 +5034,7 @@ pub const Model = struct {
         if (req.index >= self.buffers.items.len) return;
         switch (req.action) {
             .open => {
-                self.active_buffer = req.index;
+                self.setActiveBuffer(req.index);
                 self.editor_surface = .buffer;
                 self.focus = .editor;
                 self.need_fit = true;
@@ -3377,7 +5092,7 @@ pub const Model = struct {
             if (self.quick_open.handleMouse(mouse, self.screen_area)) {
                 if (self.quick_open.takeOpened()) |picked| {
                     if (self.quick_open_mode_cache == .files and picked < self.buffers.items.len) {
-                        self.active_buffer = picked;
+                        self.setActiveBuffer(picked);
                         self.editor_surface = .buffer;
                         self.focus = .editor;
                         self.need_fit = true;
@@ -3385,6 +5100,36 @@ pub const Model = struct {
                 }
             }
             return .none;
+        }
+        if (self.menu_bar.popup.is_open or (!self.menu_area.isEmpty() and self.menu_area.contains(mouse.position()))) {
+            if (self.menu_bar.handleMouse(mouse, self.menu_area, self.screen_area)) {
+                if (self.menu_bar.takeChosen()) |id| return self.executeCommand(id);
+                return .none;
+            }
+            if (self.menu_bar.popup.is_open) return .none;
+        }
+        if (self.completion_popup.is_open) {
+            if (!self.completion_area.isEmpty() and self.completion_area.contains(mouse.position())) {
+                self.completion_popup.items = self.completion_items.items;
+                self.completion_popup.query = self.completion_query_buf[0..self.completion_query_len];
+                if (self.completion_popup.handleMouse(mouse, self.completion_area)) {
+                    if (self.completion_popup.takePicked()) |picked_idx| self.acceptCompletion(picked_idx);
+                }
+                return .none;
+            } else if (mouse.action == .press) {
+                self.closeCompletion();
+            }
+        }
+        if (self.hover_open) {
+            if (!self.hover_area.isEmpty() and self.hover_area.contains(mouse.position())) {
+                self.hover_card.doc_lines = self.hover_doc_lines.items;
+                if (self.hover_card.handleMouse(mouse, self.hover_area)) {
+                    if (self.hover_card.takeGotoType()) self.jumpToHoverTarget();
+                }
+                return .none;
+            } else if (mouse.action == .press) {
+                self.closeHover();
+            }
         }
 
         if (self.activity_bar.sidebar_open and self.sidebar_split.handleMouse(mouse, self.split_area)) {
@@ -3433,10 +5178,23 @@ pub const Model = struct {
                 self.openContextMenuAt(&explorer_context_items, mouse.col, mouse.row);
                 return .none;
             }
-            if (self.editor_surface == .buffer and self.buffers.items.len > 0 and self.editor_area.contains(pos)) {
-                self.focus = .editor;
-                self.openContextMenuAt(&editor_context_items, mouse.col, mouse.row);
-                return .none;
+            if (self.editor_surface == .buffer and self.buffers.items.len > 0) {
+                if (self.split_open and (self.primary_editor_area.contains(pos) or self.secondary_editor_area.contains(pos))) {
+                    self.focus = .editor;
+                    if (self.secondary_editor_area.contains(pos)) {
+                        self.focusEditorGroup(1);
+                        self.editor_area = self.secondary_editor_area;
+                    } else {
+                        self.focusEditorGroup(0);
+                        self.editor_area = self.primary_editor_area;
+                    }
+                    self.openContextMenuAt(&editor_context_items, mouse.col, mouse.row);
+                    return .none;
+                } else if (self.editor_area.contains(pos)) {
+                    self.focus = .editor;
+                    self.openContextMenuAt(&editor_context_items, mouse.col, mouse.row);
+                    return .none;
+                }
             }
         }
 
@@ -3489,13 +5247,29 @@ pub const Model = struct {
                         }
                     }
                 },
+                .git => {
+                    if (!self.git_composer_area.isEmpty() and self.git_composer_area.contains(mouse.position())) {
+                        if (is_press) self.git_focus_composer = true;
+                        self.commit_composer.subject = &self.commit_subject;
+                        self.commit_composer.body = &self.commit_body;
+                        _ = self.commit_composer.handleMouse(mouse, self.git_composer_area);
+                    } else if (!self.git_staging_area.isEmpty() and self.git_staging_area.contains(mouse.position())) {
+                        if (is_press) self.git_focus_composer = false;
+                        self.staging_view.staged = self.staged_list.items;
+                        self.staging_view.changes = self.unstaged_list.items;
+                        self.staging_view.folded = &self.staging_folded;
+                        if (self.staging_view.handleMouse(mouse, self.git_staging_area)) {
+                            if (self.staging_view.takeRequest()) |req| self.handleStagingRequest(req);
+                        }
+                    }
+                },
                 .buffers => {
                     if (self.buffers_view.handleMouse(mouse, list_area)) {
                         if (self.buffers_view.takeRequest()) |req| {
                             self.handleBufferRequest(req);
                         } else if (mouse.isLeft(.press) and list_area.contains(mouse.position())) {
                             if (self.buffers_view.selected < self.buffers.items.len) {
-                                self.active_buffer = self.buffers_view.selected;
+                                self.setActiveBuffer(self.buffers_view.selected);
                                 self.editor_surface = .buffer;
                                 self.focus = .editor;
                                 self.need_fit = true;
@@ -3580,9 +5354,47 @@ pub const Model = struct {
             }
         }
 
+        if (self.editor_surface == .buffer and self.split_open and self.buffers.items.len > 0) {
+            if (!self.secondary_close_rect.isEmpty() and self.secondary_close_rect.contains(mouse.position())) {
+                if (mouse.isLeft(.press)) self.closeSplitEditor();
+                return .none;
+            }
+            if (!self.primary_group_area.isEmpty() and self.primary_group_area.contains(mouse.position())) {
+                if (mouse.action == .press) self.focus = .editor;
+                if ((mouse.action == .press or mouse.action == .scroll_up or mouse.action == .scroll_down) and self.active_group != 0) {
+                    self.focusEditorGroup(0);
+                    self.editor_area = self.primary_editor_area;
+                }
+                if (self.active_group == 0 and self.primary_editor_area.contains(mouse.position())) {
+                    if (self.activeCodeEditor()) |*ed_const| {
+                        var ed = ed_const.*;
+                        _ = ed.handleMouse(mouse, self.primary_editor_area);
+                    }
+                }
+                return .none;
+            }
+            if (!self.secondary_group_area.isEmpty() and self.secondary_group_area.contains(mouse.position())) {
+                if (mouse.action == .press) self.focus = .editor;
+                if ((mouse.action == .press or mouse.action == .scroll_up or mouse.action == .scroll_down) and self.active_group != 1) {
+                    self.focusEditorGroup(1);
+                    self.editor_area = self.secondary_editor_area;
+                }
+                if (self.active_group == 1 and self.secondary_editor_area.contains(mouse.position())) {
+                    if (self.activeCodeEditor()) |*ed_const| {
+                        var ed = ed_const.*;
+                        _ = ed.handleMouse(mouse, self.secondary_editor_area);
+                    }
+                }
+                return .none;
+            }
+        }
+
         if (self.editor_area.contains(mouse.position()) or self.sticky_area.contains(mouse.position())) {
             if (mouse.action == .press) self.focus = .editor;
             switch (self.editor_surface) {
+                .diff => {
+                    _ = self.diff_view.handleMouse(mouse, self.editor_area);
+                },
                 .settings => {
                     if (self.settings_editor.handleMouse(mouse, self.editor_area)) {
                         if (self.settings_editor.takeRequest()) |req| self.handleSettingsRequest(req);
@@ -3614,10 +5426,16 @@ pub const Model = struct {
         self.screen_area = frame.area;
         if (frame.area.isEmpty()) return;
 
-        // Top-level vertical split: workspace + 1-row status bar.
-        const v_rows = zui.areas(2, frame.area, .vertical, .{ .fill, .{ .length = 1 } }, .{});
-        const work_area = v_rows[0];
-        const status_area = v_rows[1];
+        // Top-level vertical split: optional 1-row menu bar + workspace + 1-row status bar.
+        const menu_h: u16 = if (self.show_menu_bar and !self.zen_mode and frame.area.height >= 6) 1 else 0;
+        const v_rows = zui.areas(3, frame.area, .vertical, .{ .{ .length = menu_h }, .fill, .{ .length = 1 } }, .{});
+        self.menu_area = v_rows[0];
+        const work_area = v_rows[1];
+        const status_area = v_rows[2];
+
+        if (!self.menu_area.isEmpty()) {
+            self.menu_bar.render(self.menu_area, buf);
+        }
 
         // Activity bar (7 cols for 4x2 icon tiles or images, 5 when tighter; hidden in Zen Mode) + remaining split area.
         const act_w: u16 = if (self.zen_mode) 0 else if (work_area.width >= 80) 7 else if (work_area.width >= 20) 5 else if (work_area.width >= 8) 3 else 0;
@@ -3627,7 +5445,7 @@ pub const Model = struct {
 
         self.activity_bar.render(self.activity_area, buf);
 
-        const overlay = self.quick_open.is_open or self.palette.is_open or self.dialog_task != null or self.context_menu.is_open;
+        const overlay = self.quick_open.is_open or self.palette.is_open or self.dialog_task != null or self.context_menu.is_open or self.menu_bar.popup.is_open;
         const right_area = if (self.activity_bar.sidebar_open and self.split_area.width >= 44) blk: {
             const p = self.sidebar_split.panes(self.split_area);
             self.sidebar_area = p.first;
@@ -3639,11 +5457,13 @@ pub const Model = struct {
                 const y = std.math.clamp(row, p.divider.y, p.divider.bottom() -| 1);
                 _ = buf.setCell(p.divider.x, y, "⇔", self.sidebar_split.focused_style);
             }
-            self.renderSidebar(self.sidebar_area, buf);
+            self.renderSidebar(self.sidebar_area, buf, frame, overlay);
             break :blk p.second;
         } else blk: {
             self.sidebar_area = .{};
             self.sidebar_body_area = .{};
+            self.git_composer_area = .{};
+            self.git_staging_area = .{};
             break :blk self.split_area;
         };
 
@@ -3655,6 +5475,11 @@ pub const Model = struct {
                 self.find_area = .{};
                 self.sticky_area = .{};
                 self.editor_area = .{};
+                self.primary_group_area = .{};
+                self.primary_editor_area = .{};
+                self.secondary_group_area = .{};
+                self.secondary_editor_area = .{};
+                self.secondary_close_rect = .{};
                 self.minimap_area = .{};
                 self.panel_area = right_area;
                 self.renderBottomPanel(self.panel_area, buf);
@@ -3678,6 +5503,54 @@ pub const Model = struct {
 
         self.renderStatusBar(status_area, buf);
         self.toast.render(work_area, buf);
+
+        // Code intelligence floating widgets anchored to active editor cursor.
+        self.completion_area = .{};
+        self.hover_area = .{};
+        if (self.completion_popup.is_open and self.editor_surface == .buffer and !self.editor_area.isEmpty()) {
+            const raw_h = self.completion_popup.height();
+            if (raw_h > 0) {
+                const anchor: zui.Position = if (self.activeCodeEditor()) |ed|
+                    (ed.cursorPosition(self.editor_area) orelse .{ .x = self.editor_area.x + 2, .y = self.editor_area.y })
+                else
+                    .{ .x = self.editor_area.x + 2, .y = self.editor_area.y };
+                const pop_w: u16 = @min(@as(u16, 52), frame.area.width);
+                const pop_h: u16 = @min(raw_h, frame.area.height);
+                const px: u16 = @min(@max(anchor.x, frame.area.x), frame.area.right() -| pop_w);
+                const py: u16 = if (anchor.y + 1 + pop_h <= work_area.bottom())
+                    anchor.y + 1
+                else if (anchor.y >= frame.area.y + pop_h)
+                    anchor.y - pop_h
+                else
+                    @min(anchor.y + 1, frame.area.bottom() -| pop_h);
+                self.completion_area = Rect.init(px, py, pop_w, pop_h);
+                (zui.Clear{}).render(self.completion_area, buf);
+                self.completion_popup.render(self.completion_area, buf);
+            }
+        }
+        if (self.hover_open and self.editor_surface == .buffer and !self.editor_area.isEmpty()) {
+            const anchor: zui.Position = if (self.activeCodeEditor()) |ed|
+                (ed.cursorPosition(self.editor_area) orelse .{ .x = self.editor_area.x + 2, .y = self.editor_area.y })
+            else
+                .{ .x = self.editor_area.x + 2, .y = self.editor_area.y };
+            const sig_rows: usize = if (self.hover_card.signature.len > 0) 1 else 0;
+            const doc_rows: usize = @max(self.hover_doc_lines.items.len, 1);
+            const ftr_rows: usize = if (self.hover_card.show_footer) 1 else 0;
+            const desired_h: u16 = @intCast(@min(2 + sig_rows + doc_rows + ftr_rows, 11));
+            const card_w: u16 = @min(@as(u16, 56), frame.area.width);
+            const card_h: u16 = @min(@max(desired_h, @min(@as(u16, 5), frame.area.height)), frame.area.height);
+            const hx: u16 = @min(@max(anchor.x, frame.area.x), frame.area.right() -| card_w);
+            const hy: u16 = if (anchor.y + 1 + card_h <= work_area.bottom())
+                anchor.y + 1
+            else if (anchor.y >= frame.area.y + card_h)
+                anchor.y - card_h
+            else
+                @min(anchor.y + 1, frame.area.bottom() -| card_h);
+            self.hover_area = Rect.init(hx, hy, card_w, card_h);
+            self.hover_card.focused = !overlay;
+            (zui.Clear{}).render(self.hover_area, buf);
+            self.hover_card.render(self.hover_area, buf);
+        }
 
         // Overlays rendered last.
         if (self.quick_open.is_open) {
@@ -3703,17 +5576,22 @@ pub const Model = struct {
         if (self.context_menu.is_open) {
             self.context_menu.render(frame.area, buf);
         }
+        if (self.menu_bar.popup.is_open) {
+            self.menu_bar.renderPopup(frame.area, buf);
+        }
         self.addActivityIcons(frame);
         frame.pointer = self.pointerShape();
     }
 
     fn pointerShape(self: *Model) zui.PointerShape {
-        if (self.quick_open.is_open or self.palette.is_open or self.dialog_task != null or self.context_menu.is_open) return .default;
+        if (self.quick_open.is_open or self.palette.is_open or self.dialog_task != null or self.context_menu.is_open or self.menu_bar.popup.is_open) return .default;
         if (!self.sidebar_area.isEmpty() and self.divider_hover != null) return .ew_resize;
         if (self.panel_open and !self.panel_area.isEmpty() and self.panel_divider_hover != null) return .ns_resize;
         const pos = self.mouse_pos orelse return .default;
         const selecting = if (self.editor_surface == .buffer) (if (self.activeBuffer()) |b| b.area.dragging else false) else false;
         if (self.sidebar_split.dragging or self.panel_split.dragging or selecting) return .default;
+        if (!self.menu_area.isEmpty() and self.menu_area.contains(pos)) return .pointer;
+        if (!self.secondary_close_rect.isEmpty() and self.secondary_close_rect.contains(pos)) return .pointer;
         if (!self.minimap_area.isEmpty() and (self.minimap.dragging or self.minimap_area.contains(pos))) return .pointer;
         if (!self.sticky_area.isEmpty() and self.sticky_area.contains(pos)) return .pointer;
         if (!self.tabs_area.isEmpty() and self.tabs_bar.closeTabAt(pos, self.tabs_area) != null) return .pointer;
@@ -3745,8 +5623,16 @@ pub const Model = struct {
         return true;
     }
 
-    fn renderSidebar(self: *Model, area: Rect, buf: *Buffer) void {
-        if (area.isEmpty()) return;
+    fn renderSidebar(self: *Model, area: Rect, buf: *Buffer, frame: *zui.Frame, overlay: bool) void {
+        if (area.isEmpty()) {
+            self.git_composer_area = .{};
+            self.git_staging_area = .{};
+            return;
+        }
+        if (self.sidebar_view != .git) {
+            self.git_composer_area = .{};
+            self.git_staging_area = .{};
+        }
         const is_focused = (self.focus == .sidebar);
         const hdr_h: u16 = if (area.height >= 4) 2 else 1;
         const parts = zui.areas(2, area, .vertical, .{ .{ .length = hdr_h }, .fill }, .{});
@@ -3762,6 +5648,7 @@ pub const Model = struct {
         const title: []const u8 = switch (self.sidebar_view) {
             .explorer => "EXPLORER",
             .search => "SEARCH",
+            .git => "SOURCE CONTROL",
             .buffers => "OPEN EDITORS",
             .outline => "OUTLINE",
         };
@@ -3769,6 +5656,7 @@ pub const Model = struct {
         const count_str: []const u8 = switch (self.sidebar_view) {
             .explorer => std.fmt.bufPrint(&count_buf, "{d}", .{self.explorer.visibleCount()}) catch "",
             .search => std.fmt.bufPrint(&count_buf, "{d}", .{self.search_results.count()}) catch "",
+            .git => std.fmt.bufPrint(&count_buf, "{d}", .{self.staged_list.items.len + self.unstaged_list.items.len}) catch "",
             .buffers => std.fmt.bufPrint(&count_buf, "{d}", .{self.buffers.items.len}) catch "",
             .outline => std.fmt.bufPrint(&count_buf, "{d}", .{self.outline.symbols.len}) catch "",
         };
@@ -3816,6 +5704,37 @@ pub const Model = struct {
                 self.workspace_search.render(self.search_input_area, buf);
                 self.search_results.render(self.search_list_area, buf);
             },
+            .git => {
+                const comp_h: u16 = if (self.sidebar_body_area.height >= 12)
+                    5
+                else if (self.sidebar_body_area.height >= 7)
+                    4
+                else if (self.sidebar_body_area.height >= 4)
+                    2
+                else
+                    0;
+                const div_h: u16 = if (comp_h > 0 and self.sidebar_body_area.height > comp_h + 1) 1 else 0;
+                const gparts = zui.areas(3, self.sidebar_body_area, .vertical, .{
+                    .{ .length = comp_h },
+                    .{ .length = div_h },
+                    .fill,
+                }, .{});
+                self.git_composer_area = gparts[0];
+                const div_area = gparts[1];
+                self.git_staging_area = gparts[2];
+                if (!self.git_composer_area.isEmpty()) {
+                    self.commit_composer.render(self.git_composer_area, buf);
+                    if (!overlay) {
+                        if (self.commit_composer.cursorPosition(self.git_composer_area)) |pos| frame.setCursor(pos);
+                    }
+                }
+                if (!div_area.isEmpty()) {
+                    buf.fill(div_area, "─", Style.default.withDim());
+                }
+                if (!self.git_staging_area.isEmpty()) {
+                    self.staging_view.render(self.git_staging_area, buf);
+                }
+            },
             .buffers => self.buffers_view.render(self.sidebar_body_area, buf),
             .outline => {
                 self.outline.follow(self.sidebar_body_area);
@@ -3849,7 +5768,36 @@ pub const Model = struct {
             self.tabs_bar.render(self.tabs_area, buf);
         }
 
+        if (!self.split_open or self.editor_surface != .buffer) {
+            self.primary_group_area = .{};
+            self.primary_editor_area = .{};
+            self.secondary_group_area = .{};
+            self.secondary_editor_area = .{};
+            self.secondary_close_rect = .{};
+        }
+
         switch (self.editor_surface) {
+            .diff => {
+                self.sticky_area = .{};
+                self.minimap_area = .{};
+                const dhdr_h: u16 = if (body.height >= 3) 1 else 0;
+                const dparts = zui.areas(2, body, .vertical, .{ .{ .length = dhdr_h }, .fill }, .{});
+                const dhdr = dparts[0];
+                const dbody = dparts[1];
+                if (!dhdr.isEmpty()) {
+                    const hdr_st = Style.default.withFg(.rgbOf(210, 220, 235)).withBg(.rgbOf(36, 42, 54)).withBold();
+                    buf.fill(dhdr, " ", hdr_st);
+                    var hbuf: [256]u8 = undefined;
+                    const dpath = if (self.diff_path_len > 0) self.diff_path[0..self.diff_path_len] else "working tree";
+                    const stage_tag = if (self.diff_is_staged) "Index ↔ HEAD" else "Working Tree";
+                    const mode_tag = if (self.diff_view.mode == .split) "Side-by-Side" else "Inline";
+                    const htxt = std.fmt.bufPrint(&hbuf, " DIFF  {s} ({s})  [{s}: Alt+D]  [Esc: Back]", .{ dpath, stage_tag, mode_tag }) catch " DIFF";
+                    _ = buf.setString(dhdr.x, dhdr.y, htxt, dhdr.width, hdr_st);
+                }
+                self.editor_area = dbody;
+                self.diff_view.render(dbody, buf);
+                return;
+            },
             .settings => {
                 self.sticky_area = .{};
                 self.minimap_area = .{};
@@ -3900,6 +5848,121 @@ pub const Model = struct {
                 self.find_bar.render(self.find_area, buf);
                 if (self.find_bar.cursorPosition(self.find_area)) |pos| frame.setCursor(pos);
             }
+
+            if (self.split_open and self.buffers.items.len > 0 and body.width >= 32 and body.height >= 3) {
+                self.sticky_area = .{};
+                self.minimap_area = .{};
+
+                const gcols = zui.areas(3, body, .horizontal, .{ .fill, .{ .length = 1 }, .fill }, .{});
+                self.primary_group_area = gcols[0];
+                const gdiv = gcols[1];
+                self.secondary_group_area = gcols[2];
+                buf.fill(gdiv, "│", Style.default.withDim());
+
+                const p_rows = zui.areas(2, self.primary_group_area, .vertical, .{ .{ .length = 1 }, .fill }, .{});
+                const p_hdr = p_rows[0];
+                self.primary_editor_area = p_rows[1];
+
+                const s_rows = zui.areas(2, self.secondary_group_area, .vertical, .{ .{ .length = 1 }, .fill }, .{});
+                const s_hdr = s_rows[0];
+                self.secondary_editor_area = s_rows[1];
+
+                const p_idx = @min(self.primary_buffer, self.buffers.items.len - 1);
+                const s_idx = @min(self.split_buffer, self.buffers.items.len - 1);
+                const p_active = (self.active_group == 0);
+                const s_active = (self.active_group == 1);
+
+                const p_st = if (p_active and self.focus == .editor)
+                    focused_style
+                else if (p_active)
+                    Style.default.withFg(.rgbOf(220, 228, 240)).withBg(.rgbOf(42, 48, 60)).withBold()
+                else
+                    Style.default.withFg(.rgbOf(160, 170, 185)).withBg(.rgbOf(28, 32, 40));
+                buf.fill(p_hdr, " ", p_st);
+                var p_hbuf: [192]u8 = undefined;
+                const p_doc = &self.buffers.items[p_idx];
+                const p_txt = std.fmt.bufPrint(&p_hbuf, " {s} Group 1: {s}{s}", .{ if (p_active) "●" else "○", p_doc.path, if (p_doc.isDirty()) " ●" else "" }) catch " Group 1";
+                _ = buf.setString(p_hdr.x, p_hdr.y, p_txt, p_hdr.width, p_st);
+
+                const s_st = if (s_active and self.focus == .editor)
+                    focused_style
+                else if (s_active)
+                    Style.default.withFg(.rgbOf(220, 228, 240)).withBg(.rgbOf(42, 48, 60)).withBold()
+                else
+                    Style.default.withFg(.rgbOf(160, 170, 185)).withBg(.rgbOf(28, 32, 40));
+                buf.fill(s_hdr, " ", s_st);
+                const close_lbl = "[×]";
+                const close_w: u16 = 3;
+                var s_title_w = s_hdr.width;
+                if (s_hdr.width >= 8) {
+                    const cx = s_hdr.right() - close_w - 1;
+                    self.secondary_close_rect = Rect.init(cx, s_hdr.y, close_w, 1);
+                    _ = buf.setString(cx, s_hdr.y, close_lbl, close_w, s_st);
+                    s_title_w = cx - s_hdr.x;
+                } else {
+                    self.secondary_close_rect = .{};
+                }
+                var s_hbuf: [192]u8 = undefined;
+                const s_doc = &self.buffers.items[s_idx];
+                const s_txt = std.fmt.bufPrint(&s_hbuf, " {s} Group 2: {s}{s}", .{ if (s_active) "●" else "○", s_doc.path, if (s_doc.isDirty()) " ●" else "" }) catch " Group 2";
+                _ = buf.setString(s_hdr.x, s_hdr.y, s_txt, s_title_w, s_st);
+
+                if (p_idx == s_idx) {
+                    const shared = &self.buffers.items[p_idx];
+                    const active_scroll = shared.area.scroll;
+                    const active_cursor = shared.area.cursor;
+                    const active_anchor = shared.area.anchor;
+                    const inactive_area = if (self.active_group == 0) self.secondary_editor_area else self.primary_editor_area;
+                    const active_area = if (self.active_group == 0) self.primary_editor_area else self.secondary_editor_area;
+
+                    shared.area.scroll = self.inactive_same_buf_scroll;
+                    shared.area.cursor = @min(self.inactive_same_buf_cursor, shared.area.text().len);
+                    shared.area.anchor = null;
+                    if (self.codeEditorForBuffer(p_idx, false)) |ed_inactive| {
+                        ed_inactive.render(inactive_area, buf);
+                    }
+
+                    shared.area.scroll = active_scroll;
+                    shared.area.cursor = active_cursor;
+                    shared.area.anchor = active_anchor;
+                    if (self.need_fit) {
+                        shared.area.fit(active_area);
+                        self.need_fit = false;
+                    }
+                    if (self.codeEditorForBuffer(p_idx, self.focus == .editor)) |ed_active| {
+                        ed_active.render(active_area, buf);
+                        if (!self.find_open) {
+                            if (ed_active.cursorPosition(active_area)) |pos| frame.setCursor(pos);
+                        }
+                    }
+                } else {
+                    if (self.need_fit) {
+                        self.buffers.items[p_idx].area.fit(self.primary_editor_area);
+                        self.buffers.items[s_idx].area.fit(self.secondary_editor_area);
+                        self.need_fit = false;
+                    }
+                    if (self.codeEditorForBuffer(p_idx, self.focus == .editor and p_active)) |ed0| {
+                        ed0.render(self.primary_editor_area, buf);
+                        if (p_active and !self.find_open) {
+                            if (ed0.cursorPosition(self.primary_editor_area)) |pos| frame.setCursor(pos);
+                        }
+                    }
+                    if (self.codeEditorForBuffer(s_idx, self.focus == .editor and s_active)) |ed1| {
+                        ed1.render(self.secondary_editor_area, buf);
+                        if (s_active and !self.find_open) {
+                            if (ed1.cursorPosition(self.secondary_editor_area)) |pos| frame.setCursor(pos);
+                        }
+                    }
+                }
+                self.editor_area = if (self.active_group == 0) self.primary_editor_area else self.secondary_editor_area;
+                return;
+            }
+
+            self.primary_group_area = .{};
+            self.primary_editor_area = .{};
+            self.secondary_group_area = .{};
+            self.secondary_editor_area = .{};
+            self.secondary_close_rect = .{};
 
             const minimap_w: u16 = if (self.show_minimap and body.width >= 42) 8 else 0;
             const ed_cols = zui.areas(2, body, .horizontal, .{ .fill, .{ .length = minimap_w } }, .{});
@@ -3983,11 +6046,13 @@ pub const Model = struct {
             .sidebar => switch (self.sidebar_view) {
                 .explorer => "TREE",
                 .search => "SEARCH",
+                .git => "GIT",
                 .buffers => "BUFFERS",
                 .outline => "OUTLINE",
             },
             .editor => switch (self.editor_surface) {
                 .buffer => "EDITOR",
+                .diff => "DIFF",
                 .settings => "SETTINGS",
                 .keybindings => "KEYBINDINGS",
             },
@@ -4001,13 +6066,27 @@ pub const Model = struct {
             },
         };
 
+        var branch_buf: [96]u8 = undefined;
+        const branch_name = if (self.git_branch_len > 0) self.git_branch[0..self.git_branch_len] else "main";
+        const has_git_changes = (self.staged_list.items.len + self.unstaged_list.items.len) > 0;
+        const branch_txt = if (self.git_commits_ahead > 0)
+            std.fmt.bufPrint(&branch_buf, "⎇ {s}{s} ↑{d}", .{ branch_name, if (has_git_changes) "*" else "", self.git_commits_ahead }) catch branch_name
+        else
+            std.fmt.bufPrint(&branch_buf, "⎇ {s}{s}", .{ branch_name, if (has_git_changes) "*" else "" }) catch branch_name;
+
         const err_n = self.diagnostics_list.count(.@"error");
         const warn_n = self.diagnostics_list.count(.warning);
         const diag_txt = std.fmt.bufPrint(&diag_buf, "✗ {d} ▲ {d}", .{ err_n, warn_n }) catch "";
 
-        var left_segs: [5]zui.StatusSegment = undefined;
+        var left_segs: [6]zui.StatusSegment = undefined;
         var left_n: usize = 0;
         left_segs[left_n] = .{ .content = .{ .text = self.root_name }, .style = Style.default.withFg(.black).withBg(.cyan).withBold(), .priority = 250 };
+        left_n += 1;
+        left_segs[left_n] = .{
+            .content = .{ .text = branch_txt },
+            .style = if (has_git_changes) Style.default.withFg(.bright_cyan).withBold() else Style.default.withFg(.cyan),
+            .priority = 235,
+        };
         left_n += 1;
         left_segs[left_n] = .{ .content = .{ .text = focus_label }, .style = focused_style, .priority = 210 };
         left_n += 1;
@@ -4130,6 +6209,22 @@ fn screenshot(allocator: std.mem.Allocator, io: std.Io, start_path: []const u8, 
         _ = model.executeCommand(@intFromEnum(CommandId.open_keybindings));
     } else if (std.mem.eql(u8, shot, "panel")) {
         _ = model.executeCommand(@intFromEnum(CommandId.view_problems));
+    } else if (std.mem.eql(u8, shot, "git")) {
+        if (model.activeBuffer()) |b| {
+            try b.area.paste("// local change\n");
+            model.git_dirty = true;
+            try model.syncTabAndBufferMeta();
+        }
+        _ = model.executeCommand(@intFromEnum(CommandId.view_git));
+    } else if (std.mem.eql(u8, shot, "diff")) {
+        if (model.activeBuffer()) |b| {
+            try b.area.paste("// local change\n");
+            model.git_dirty = true;
+            try model.syncTabAndBufferMeta();
+        }
+        _ = model.executeCommand(@intFromEnum(CommandId.open_changes));
+    } else if (std.mem.eql(u8, shot, "split")) {
+        _ = model.executeCommand(@intFromEnum(CommandId.split_editor));
     } else if (std.mem.eql(u8, shot, "unsaved")) {
         if (model.activeBuffer()) |b| {
             try b.area.paste("// modified\n");
@@ -4462,7 +6557,7 @@ test "focus moves from tile to tile with the arrows" {
 
     // Walking the bar shows each view but keeps the focus; the last item,
     // Commands, does not open on the way. Enter goes into the view.
-    for ([_]SidebarView{ .search, .buffers, .outline, .outline }) |want| {
+    for ([_]SidebarView{ .search, .git, .buffers, .outline, .outline }) |want| {
         _ = h.press(.down);
         try testing.expectEqual(want, model.sidebar_view);
         try testing.expectEqual(FocusZone.activity_bar, model.focus);
@@ -4671,7 +6766,7 @@ test "activity bar shows an image for every item" {
     var frame: zui.Frame = .{ .buffer = &buf, .area = buf.area };
     model.view(&frame);
     try testing.expectEqual(activity_icons.len, frame.images.len);
-    try testing.expectEqual(Rect.init(1, 0, 4, 2), frame.images.items[0].area);
+    try testing.expectEqual(Rect.init(1, model.activity_area.y, 4, 2), frame.images.items[0].area);
 }
 
 test "running repeated workspace searches does not read freed results" {
@@ -5038,4 +7133,271 @@ test "settings editor, keybindings editor, zen mode, line ops, and context menu 
     try h.expectVisible("Toggle Line Comment");
     _ = h.press(.escape);
     try testing.expect(!model.context_menu.is_open);
+}
+
+test "source control tracks changes, stages, diffs inline and side-by-side, and commits" {
+    const io = testing.io;
+    var ws = try setupTempWorkspace(io);
+    defer ws.tmp.cleanup();
+
+    // Seed a .git/HEAD file so branch detection picks up the repository branch.
+    try ws.tmp.dir.createDir(io, ".git", .default_dir);
+    try ws.tmp.dir.writeFile(io, .{ .sub_path = ".git/HEAD", .data = "ref: refs/heads/feat/tui\n" });
+
+    var model = try Model.init(testing.allocator, io, ws.path_buf[0..ws.path_len]);
+    defer model.deinit();
+    try model.openFile("src/util.zig", false);
+
+    var h = try Harness.init(testing.allocator, &model, 110, 28);
+    defer h.deinit();
+
+    // Branch name appears in the status bar without dirty asterisk initially.
+    try h.expectVisible("⎇ feat/tui");
+    try testing.expectEqual(@as(usize, 0), model.unstaged_list.items.len);
+
+    // Edit src/util.zig -> working tree marks modified in Git & FileExplorer.
+    model.gotoLine(1);
+    try h.send("// math utility\n");
+    h.render();
+    try h.expectVisible("⎇ feat/tui*");
+    try testing.expectEqual(@as(usize, 1), model.unstaged_list.items.len);
+    try testing.expectEqualStrings("src/util.zig", model.unstaged_list.items[0].path);
+
+    var saw_git_badge = false;
+    for (model.explorer_entries.items) |entry| {
+        if (std.mem.eql(u8, entry.path, "src/util.zig") and entry.git_status == .modified) {
+            saw_git_badge = true;
+            break;
+        }
+    }
+    try testing.expect(saw_git_badge);
+
+    // Open Source Control via Ctrl+Shift+G (auto-selects first modified file in StagingView).
+    _ = h.pressWith(.{ .char = 'g' }, .{ .ctrl = true, .shift = true });
+    try h.expectVisible("SOURCE CONTROL");
+    try h.expectVisible("Changes");
+
+    // Press Enter on selected src/util.zig to inspect its unified DiffView.
+    _ = h.press(.enter);
+    try testing.expectEqual(EditorSurface.diff, model.editor_surface);
+    try h.expectVisible("DIFF  src/util.zig (Working Tree)");
+    try h.expectVisible("Inline: Alt+D");
+
+    // Toggle Side-by-Side diff mode via Alt+D, then Escape back to editor.
+    _ = h.pressWith(.{ .char = 'd' }, .{ .alt = true });
+    try testing.expectEqual(.split, model.diff_view.mode);
+    try h.expectVisible("Side-by-Side: Alt+D");
+    _ = h.press(.escape);
+    try testing.expectEqual(EditorSurface.buffer, model.editor_surface);
+
+    // Return to Source Control, stage src/util.zig with 's', focus CommitComposer with Tab, and commit with Ctrl+S.
+    _ = h.pressWith(.{ .char = 'g' }, .{ .ctrl = true, .shift = true });
+    _ = h.press(.{ .char = 's' });
+    h.render();
+    try testing.expectEqual(@as(usize, 1), model.staged_list.items.len);
+    try testing.expectEqual(@as(usize, 0), model.unstaged_list.items.len);
+
+    _ = h.press(.tab);
+    try testing.expect(model.git_focus_composer);
+    try h.send("feat: document util.add");
+    _ = h.pressWith(.{ .char = 's' }, .{ .ctrl = true });
+    h.render();
+
+    try testing.expectEqual(@as(usize, 0), model.staged_list.items.len);
+    try testing.expectEqual(@as(usize, 0), model.unstaged_list.items.len);
+    try testing.expectEqual(@as(u32, 1), model.git_commits_ahead);
+    try h.expectVisible("⎇ feat/tui ↑1");
+}
+
+test "menu bar renders at top, supports F10 keyboard navigation, mouse clicks, and visibility toggle" {
+    const io = testing.io;
+    var ws = try setupTempWorkspace(io);
+    defer ws.tmp.cleanup();
+
+    var model = try Model.init(testing.allocator, io, ws.path_buf[0..ws.path_len]);
+    defer model.deinit();
+
+    var h = try Harness.init(testing.allocator, &model, 104, 26);
+    defer h.deinit();
+    h.render();
+
+    // Top row shows VS Code application menus.
+    try testing.expect(!model.menu_area.isEmpty());
+    try h.expectVisible("File");
+    try h.expectVisible("Edit");
+    try h.expectVisible("Selection");
+    try h.expectVisible("View");
+
+    // F10 opens the first menu; Right switches across menus; Escape closes popup without quitting.
+    try testing.expectEqual(zui.Cmd.none, h.press(.{ .f = 10 }));
+    try testing.expect(model.menu_bar.popup.is_open);
+    try h.expectVisible("New File...");
+    _ = h.press(.right);
+    try testing.expectEqual(@as(usize, 1), model.menu_bar.selected);
+    try h.expectVisible("Find");
+    _ = h.press(.escape);
+    try testing.expect(!model.menu_bar.popup.is_open);
+
+    // Clicking "View" opens its dropdown, and clicking "Command Palette..." runs that command.
+    var view_x: u16 = model.menu_area.x;
+    for (menu_bar_menus[0..3]) |m| view_x += zui.text.width(m.label) + 2;
+    _ = h.click(view_x + 1, model.menu_area.y);
+    h.render();
+    try testing.expect(model.menu_bar.popup.is_open);
+    try h.expectVisible("Command Palette...");
+    _ = h.click(view_x + 2, model.menu_area.y + 2);
+    h.render();
+    try testing.expect(model.palette.is_open);
+    _ = h.press(.escape);
+    try testing.expect(!model.palette.is_open);
+
+    // Toggling menu bar visibility hides and restores row 0.
+    _ = model.executeCommand(@intFromEnum(CommandId.toggle_menu_bar));
+    h.render();
+    try testing.expect(!model.show_menu_bar);
+    try testing.expect(model.menu_area.isEmpty());
+    _ = model.executeCommand(@intFromEnum(CommandId.toggle_menu_bar));
+    h.render();
+    try testing.expect(model.show_menu_bar);
+    try testing.expect(!model.menu_area.isEmpty());
+}
+
+test "split editor opens via shortcut and tab button, scrolls independently, and closes" {
+    const io = testing.io;
+    var ws = try setupTempWorkspace(io);
+    defer ws.tmp.cleanup();
+    try ws.tmp.dir.writeFile(io, .{
+        .sub_path = "src/long.zig",
+        .data =
+        \\// line 1
+        \\// line 2
+        \\// line 3
+        \\// line 4
+        \\// line 5
+        \\// line 6
+        \\// line 7
+        \\// line 8
+        \\// line 9
+        \\// line 10
+        \\// line 11
+        \\// line 12
+        \\// line 13
+        \\// line 14
+        \\// line 15
+        \\// line 16
+        \\// line 17
+        \\// line 18
+        \\// line 19
+        \\// line 20
+        \\// line 21
+        \\// line 22
+        \\// line 23
+        \\// line 24
+        \\
+        ,
+    });
+
+    var model = try Model.init(testing.allocator, io, ws.path_buf[0..ws.path_len]);
+    defer model.deinit();
+    try model.refreshWorkspace();
+    try model.openFile("src/long.zig", false);
+
+    var h = try Harness.init(testing.allocator, &model, 112, 22);
+    defer h.deinit();
+
+    // Ctrl+\ splits the active editor into Group 1 and Group 2 showing the same buffer.
+    _ = h.pressWith(.{ .char = '\\' }, .{ .ctrl = true });
+    h.render();
+    try testing.expect(model.split_open);
+    try testing.expectEqual(@as(u1, 1), model.active_group);
+    try h.expectVisible("Group 1: src/long.zig");
+    try h.expectVisible("Group 2: src/long.zig");
+
+    // Scroll Group 2 down; Group 1 retains its independent top scroll offset 0.
+    _ = h.sendMouse(.{ .col = model.secondary_editor_area.x + 3, .row = model.secondary_editor_area.y + 2, .button = .none, .action = .scroll_down });
+    _ = h.sendMouse(.{ .col = model.secondary_editor_area.x + 3, .row = model.secondary_editor_area.y + 2, .button = .none, .action = .scroll_down });
+    h.render();
+    const g2_scroll = model.activeBuffer().?.area.scroll;
+    try testing.expect(g2_scroll > 0);
+    try testing.expectEqual(@as(u16, 0), model.inactive_same_buf_scroll);
+
+    // Alt+\ switches focus to Group 1 and restores Group 1's scroll offset 0.
+    _ = h.pressWith(.{ .char = '\\' }, .{ .alt = true });
+    h.render();
+    try testing.expectEqual(@as(u1, 0), model.active_group);
+    try testing.expectEqual(@as(u16, 0), model.activeBuffer().?.area.scroll);
+    try testing.expectEqual(g2_scroll, model.inactive_same_buf_scroll);
+
+    // Open a different file in Group 1 while Group 2 keeps src/long.zig, then click Group 2.
+    try model.openFile("src/util.zig", false);
+    h.render();
+    try h.expectVisible("Group 1: src/util.zig");
+    try h.expectVisible("Group 2: src/long.zig");
+
+    _ = h.click(model.secondary_editor_area.x + 3, model.secondary_editor_area.y + 1);
+    h.render();
+    try testing.expectEqual(@as(u1, 1), model.active_group);
+    try testing.expectEqualStrings("src/long.zig", model.activeBuffer().?.path);
+
+    // Clicking [×] on Group 2 closes the secondary group.
+    try testing.expect(!model.secondary_close_rect.isEmpty());
+    _ = h.click(model.secondary_close_rect.x + 1, model.secondary_close_rect.y);
+    h.render();
+    try testing.expect(!model.split_open);
+    try testing.expectEqual(@as(u1, 0), model.active_group);
+
+    // Clicking the EditorTabs split button ("⊞") re-opens the split editor.
+    _ = h.click(model.tabs_area.right() - 2, model.tabs_area.y);
+    h.render();
+    try testing.expect(model.split_open);
+}
+
+test "code intelligence completion popup and hover card inspect and jump to symbols" {
+    const io = testing.io;
+    var ws = try setupTempWorkspace(io);
+    defer ws.tmp.cleanup();
+    try ws.tmp.dir.writeFile(io, .{
+        .sub_path = "src/util.zig",
+        .data = "/// Adds two 32-bit integers.\npub fn add(a: i32, b: i32) i32 {\n    return a + b;\n}\n",
+    });
+
+    var model = try Model.init(testing.allocator, io, ws.path_buf[0..ws.path_len]);
+    defer model.deinit();
+    try model.openFile("src/util.zig", false);
+    try model.openFile("src/main.zig", false);
+
+    var h = try Harness.init(testing.allocator, &model, 110, 28);
+    defer h.deinit();
+
+    // Move to line 5 of src/main.zig, start typing "cou", trigger autocomplete, and accept "count".
+    model.gotoLine(5);
+    _ = h.press(.end);
+    _ = h.press(.enter);
+    try h.send("cou");
+    _ = h.pressWith(.{ .char = ' ' }, .{ .ctrl = true });
+    h.render();
+    try testing.expect(model.completion_popup.is_open);
+    try testing.expect(!model.completion_area.isEmpty());
+    try h.expectVisible("count");
+
+    _ = h.press(.enter);
+    h.render();
+    try testing.expect(!model.completion_popup.is_open);
+    try testing.expect(std.mem.indexOf(u8, Model.lineAt1Based(model.activeBuffer().?.area.text(), 6), "count") != null);
+
+    // Type "add", place cursor on it, trigger HoverCard via Alt+K, and press 't' to jump to src/util.zig.
+    try h.send(" + add");
+    _ = h.press(.left);
+    _ = h.pressWith(.{ .char = 'k' }, .{ .alt = true });
+    h.render();
+    try testing.expect(model.hover_open);
+    try testing.expect(!model.hover_area.isEmpty());
+    try h.expectVisible("Adds two 32-bit integers.");
+    try h.expectVisible("pub fn add");
+
+    _ = h.press(.{ .char = 't' });
+    h.render();
+    try testing.expect(!model.hover_open);
+    try testing.expectEqualStrings("src/util.zig", model.activeBuffer().?.path);
+    try testing.expectEqual(@as(u16, 1), model.activeBuffer().?.area.cursorRowCol().row);
 }

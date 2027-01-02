@@ -476,6 +476,12 @@ pub const categories = [_]Category{
         "CspPolicyView",
         "DnssecChain",
         "PortKnockStatus",
+        "PacketList",
+        "PacketDetailTree",
+        "DisplayFilterBar",
+        "StreamReassembly",
+        "ConversationTable",
+        "ProtocolHierarchy",
     } },
     .{ .name = "System", .widgets = &.{
         "ProcessList",

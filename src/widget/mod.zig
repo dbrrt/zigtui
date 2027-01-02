@@ -6,6 +6,12 @@
 //! that mutate them (`selectNext`, `handleKey`, `tick`), which you call
 //! from `update` before the next `view`.
 
+const packet_list = @import("packet_list.zig");
+const packet_detail_tree = @import("packet_detail_tree.zig");
+const display_filter_bar = @import("display_filter_bar.zig");
+const stream_reassembly = @import("stream_reassembly.zig");
+const conversation_table = @import("conversation_table.zig");
+const protocol_hierarchy = @import("protocol_hierarchy.zig");
 const watchdog_card = @import("watchdog_card.zig");
 const ros_topic_list = @import("ros_topic_list.zig");
 const rtos_tasks = @import("rtos_tasks.zig");
@@ -793,6 +799,8 @@ pub const CodeMarker = code_view.CodeMarker;
 pub const DiffView = diff_view.DiffView;
 pub const JsonView = json_view.JsonView;
 pub const HexView = hex_view.HexView;
+pub const HexSpan = hex_view.HexSpan;
+pub const HexRange = hex_view.HexRange;
 pub const LogView = log_view.LogView;
 pub const LogRing = log_view.LogRing;
 pub const LogEntry = log_view.LogEntry;
@@ -2078,6 +2086,26 @@ pub const net = struct {
     pub const PortKnockStatus = port_knock_status.PortKnockStatus;
     pub const SpaLeaseState = port_knock_status.SpaLeaseState;
     pub const PortKnockLeaseRow = port_knock_status.PortKnockLeaseRow;
+    pub const PacketList = packet_list.PacketList;
+    pub const PacketColumn = packet_list.PacketColumn;
+    pub const PacketListRow = packet_list.PacketListRow;
+    pub const PacketDetailTree = packet_detail_tree.PacketDetailTree;
+    pub const PacketFieldNode = packet_detail_tree.PacketFieldNode;
+    pub const PacketFieldSeverity = packet_detail_tree.PacketFieldSeverity;
+    pub const DisplayFilterBar = display_filter_bar.DisplayFilterBar;
+    pub const FilterValidity = display_filter_bar.FilterValidity;
+    pub const DisplayFilterAction = display_filter_bar.DisplayFilterAction;
+    pub const StreamReassembly = stream_reassembly.StreamReassembly;
+    pub const StreamTurn = stream_reassembly.StreamTurn;
+    pub const StreamDirection = stream_reassembly.StreamDirection;
+    pub const StreamViewMode = stream_reassembly.StreamViewMode;
+    pub const StreamFilterDir = stream_reassembly.StreamFilterDir;
+    pub const ConversationTable = conversation_table.ConversationTable;
+    pub const ConversationEntry = conversation_table.ConversationEntry;
+    pub const ConversationProto = conversation_table.ConversationProto;
+    pub const ConversationSort = conversation_table.ConversationSort;
+    pub const ProtocolHierarchy = protocol_hierarchy.ProtocolHierarchy;
+    pub const ProtocolStatNode = protocol_hierarchy.ProtocolStatNode;
 };
 
 pub const charts = struct {
@@ -3092,4 +3120,10 @@ test {
     _ = merge_editor;
     _ = workspace_search;
     _ = debug_console;
+    _ = packet_list;
+    _ = packet_detail_tree;
+    _ = display_filter_bar;
+    _ = stream_reassembly;
+    _ = conversation_table;
+    _ = protocol_hierarchy;
 }

@@ -16,6 +16,32 @@ const MouseEvent = event_mod.MouseEvent;
 const Rect = geometry.Rect;
 const Style = style_mod.Style;
 
+/// A highlighted byte interval `[start..end)`, such as a protocol header or field.
+pub const HexSpan = struct {
+    start: usize,
+    end: usize,
+    style: Style,
+
+    pub fn contains(self: HexSpan, index: usize) bool {
+        return index >= self.start and index < self.end;
+    }
+};
+
+/// A half-open byte selection `[start..end)` for copy or export modes.
+pub const HexRange = struct {
+    start: usize,
+    end: usize,
+
+    pub fn ordered(self: HexRange) HexRange {
+        return if (self.start <= self.end) self else .{ .start = self.end, .end = self.start };
+    }
+
+    pub fn contains(self: HexRange, index: usize) bool {
+        const r = self.ordered();
+        return index >= r.start and index < r.end;
+    }
+};
+
 pub const HexView = struct {
     content: []const u8,
     cursor: usize = 0,
@@ -25,11 +51,16 @@ pub const HexView = struct {
     columns: u16 = 0,
     /// Address of the first byte.
     base: u64 = 0,
+    /// Layered byte intervals drawn in order under the cursor.
+    spans: []const HexSpan = &.{},
+    /// Active copy/selection range, if any.
+    selection: ?HexRange = null,
     focused: bool = true,
     style: Style = .{},
     offset_style: Style = Style.default.withDim(),
     /// Zero bytes, and those that are not text.
     muted_style: Style = Style.default.withDim(),
+    selection_style: Style = Style.default.withFg(.black).withBg(.yellow).withUnderline(),
     cursor_style: Style = Style.default.withReverse(),
 
     /// Columns before the first byte.
@@ -87,6 +118,25 @@ pub const HexView = struct {
         return true;
     }
 
+    /// Byte offset at screen cell `(x, y)` in either the hex or text column.
+    pub fn byteAt(self: HexView, area: Rect, x: u16, y: u16) ?usize {
+        const pos: geometry.Position = .{ .x = x, .y = y };
+        if (!area.contains(pos)) return null;
+        const row = self.view(area).rowAt(area, pos) orelse return null;
+        const row_start = row *| @as(usize, self.perRow(area));
+        if (row_start >= self.content.len) return null;
+        const n = self.perRow(area);
+        const limit = @min(@as(usize, n), self.content.len - row_start);
+        const col: u32 = x - area.x;
+        for (0..limit) |i| {
+            const idx: u32 = @intCast(i);
+            const hex = hexStart(idx);
+            if (col != textStart(n) + idx and (col < hex or col > hex + 1)) continue;
+            return row_start + i;
+        }
+        return null;
+    }
+
     /// A left press on a byte, in either column, moves the cursor there, and
     /// the wheel scrolls. Returns whether the event was consumed.
     pub fn handleMouse(self: *HexView, event: MouseEvent, area: Rect) bool {
@@ -97,14 +147,8 @@ pub const HexView = struct {
             return true;
         }
         if (!event.isLeft(.press) and !event.isLeft(.drag)) return false;
-        const row = window.rowAt(area, event.position()) orelse return false;
-        const n = self.perRow(area);
-        const col = event.col - area.x;
-        for (0..n) |i| {
-            const hex = hexStart(@intCast(i));
-            if (col != textStart(n) + i and (col < hex or col > hex + 1)) continue;
-            const at = row * n + i;
-            if (at < self.content.len) self.cursor = at;
+        if (self.byteAt(area, event.col, event.row)) |at| {
+            self.cursor = at;
             return true;
         }
         return false;
@@ -119,10 +163,17 @@ pub const HexView = struct {
             var digits: [16]u8 = undefined;
             const address = std.fmt.bufPrint(&digits, "{x:0>8}", .{self.base +% start}) catch unreachable;
             _ = buf.setString(area.x, y, address[address.len - 8 ..], area.width, self.offset_style);
-            for (self.content[start..@min(start + n, self.content.len)], 0..) |byte, i| {
+            for (self.content[start..@min(start +| n, self.content.len)], 0..) |byte, i| {
+                const at = start + i;
                 const printable = byte >= 0x20 and byte < 0x7f;
                 var st = if (printable) self.style else self.muted_style.over(self.style);
-                if (start + i == self.cursor) st = self.cursor_style.over(st);
+                for (self.spans) |span| {
+                    if (span.contains(at)) st = span.style.over(st);
+                }
+                if (self.selection) |sel| {
+                    if (sel.contains(at)) st = self.selection_style.over(st);
+                }
+                if (at == self.cursor) st = self.cursor_style.over(st);
                 const hex = std.fmt.bufPrint(&digits, "{x:0>2}", .{byte}) catch unreachable;
                 put(buf, area, y, hexStart(@intCast(i)), hex, st);
                 put(buf, area, y, textStart(n) + @as(u32, @intCast(i)), if (printable) &.{byte} else "·", st);
@@ -162,4 +213,35 @@ test "bytes in both columns, with a linked cursor" {
     try testing.expect(buf.getCell(19, 1).style.mods.reverse and buf.getCell(38, 1).style.mods.reverse);
     (HexView{ .content = "" }).render(area, &buf);
     (HexView{ .content = "abc" }).render(.init(0, 0, 3, 1), &buf);
+}
+
+test "hex view highlights layered spans, selection, and hit-tests byteAt" {
+    const testing = std.testing;
+    const area: Rect = .init(0, 0, 45, 2);
+    const spans = [_]HexSpan{
+        .{ .start = 0, .end = 4, .style = Style.default.withFg(.cyan) },
+        .{ .start = 1, .end = 3, .style = Style.default.withFg(.magenta).withBold() },
+    };
+    const hex: HexView = .{
+        .content = "ABCDEFGH1234",
+        .cursor = 2,
+        .spans = &spans,
+        .selection = .{ .start = 5, .end = 3 },
+    };
+    var buf = try Buffer.init(testing.allocator, area);
+    defer buf.deinit();
+    hex.render(area, &buf);
+    // Byte 0: outer span only.
+    try testing.expectEqual(style_mod.Color.cyan, buf.getCell(10, 0).style.fg);
+    // Byte 1: inner span overrides outer span.
+    try testing.expectEqual(style_mod.Color.magenta, buf.getCell(13, 0).style.fg);
+    try testing.expect(buf.getCell(13, 0).style.mods.bold);
+    // Byte 2: cursor reverses on top of inner span.
+    try testing.expect(buf.getCell(16, 0).style.mods.reverse);
+    // Byte 4: reversed selection range [3..5) applies selection_style.
+    try testing.expect(buf.getCell(22, 0).style.mods.underline);
+    // byteAt hit-testing in hex and text columns.
+    try testing.expectEqual(@as(?usize, 1), hex.byteAt(area, 13, 0));
+    try testing.expectEqual(@as(?usize, 9), hex.byteAt(area, 36, 1));
+    try testing.expectEqual(@as(?usize, null), hex.byteAt(area, 2, 0));
 }

@@ -750,6 +750,12 @@ pub const all: []const Sample = &.{
     .{ .name = "MergeEditor", .size = .{ .width = 60, .height = 8 }, .draw = drawMergeEditor },
     .{ .name = "WorkspaceSearch", .size = .{ .width = 48, .height = 6 }, .draw = drawWorkspaceSearch },
     .{ .name = "DebugConsole", .size = .{ .width = 56, .height = 7 }, .draw = drawDebugConsole },
+    .{ .name = "PacketList", .size = .{ .width = 68, .height = 6 }, .draw = drawPacketList },
+    .{ .name = "PacketDetailTree", .size = .{ .width = 64, .height = 6 }, .draw = drawPacketDetailTree },
+    .{ .name = "DisplayFilterBar", .size = .{ .width = 62, .height = 2 }, .draw = drawDisplayFilterBar },
+    .{ .name = "StreamReassembly", .size = .{ .width = 64, .height = 5 }, .draw = drawStreamReassembly },
+    .{ .name = "ConversationTable", .size = .{ .width = 66, .height = 5 }, .draw = drawConversationTable },
+    .{ .name = "ProtocolHierarchy", .size = .{ .width = 62, .height = 6 }, .draw = drawProtocolHierarchy },
 };
 
 fn drawBlock(s: *Stage) !void {
@@ -9874,6 +9880,83 @@ fn drawDebugConsole(s: *Stage) !void {
             .{ .kind = .result, .text = "4", .source = "eval" },
             .{ .kind = .stdout, .text = "Listening on 127.0.0.1:8080", .source = "server.zig:21" },
             .{ .kind = .warning, .text = "Slow query: 142ms", .source = "db.zig:88" },
+        },
+    });
+}
+
+fn drawPacketList(s: *Stage) !void {
+    try s.widget(zui.net.PacketList{
+        .title = "Capture: bistro-pos.pcapng",
+        .selected = 1,
+        .packets = &.{
+            .{ .number = 1, .timestamp = "0.000000", .source = "10.0.4.12", .destination = "10.0.0.10", .protocol = "TCP", .length = 74, .info = "54322 -> 443 [SYN] Seq=0 Win=64240", .mark = 'a' },
+            .{ .number = 2, .timestamp = "0.001180", .source = "10.0.0.10", .destination = "10.0.4.12", .protocol = "TCP", .length = 74, .info = "443 -> 54322 [SYN, ACK] Seq=0 Ack=1" },
+            .{ .number = 3, .timestamp = "0.003420", .source = "10.0.4.12", .destination = "10.0.0.10", .protocol = "TLSv1.3", .length = 517, .info = "Client Hello (SNI=pos.bistro.paris)" },
+            .{ .number = 4, .timestamp = "0.009140", .source = "10.0.4.12", .destination = "10.0.0.10", .protocol = "HTTP/2", .length = 218, .info = "HEADERS[1]: POST /v1/orders", .mark = '*' },
+        },
+    });
+}
+
+fn drawPacketDetailTree(s: *Stage) !void {
+    const folded = try s.once([_]bool{false} ** 5);
+    try s.widget(zui.net.PacketDetailTree{
+        .frame_title = "Frame #4 (218 bytes on wire)",
+        .folded = folded,
+        .selected = 3,
+        .nodes = &.{
+            .{ .label = "Ethernet II, Src: 00:16:3e:44:10:0c", .field_name = "eth", .depth = 0, .byte_start = 0, .byte_len = 14 },
+            .{ .label = "Internet Protocol Version 4, Src: 10.0.4.12", .field_name = "ip", .depth = 0, .byte_start = 14, .byte_len = 20 },
+            .{ .label = "Transmission Control Protocol, Src Port: 54322, Dst Port: 443", .field_name = "tcp", .depth = 0, .byte_start = 34, .byte_len = 32 },
+            .{ .label = "Destination Port: 443", .field_name = "tcp.dstport", .depth = 1, .byte_start = 36, .byte_len = 2 },
+            .{ .label = "Window update: 64240", .field_name = "tcp.window_size", .depth = 1, .byte_start = 48, .byte_len = 2, .severity = .note },
+        },
+    });
+}
+
+fn drawDisplayFilterBar(s: *Stage) !void {
+    const bar = try s.keep(zui.net.DisplayFilterBar{
+        .validity = .valid,
+        .suggestion = "tcp.dstport == 443",
+        .matched_packets = 18,
+        .total_packets = 240,
+    });
+    if (s.first) bar.setText("ip.addr == 10.0.0.10 && tcp");
+    try s.show(bar, s.area);
+}
+
+fn drawStreamReassembly(s: *Stage) !void {
+    try s.widget(zui.net.StreamReassembly{
+        .stream_title = "Follow TCP Stream #0",
+        .client_endpoint = "10.0.4.12:54322",
+        .server_endpoint = "10.0.0.10:8080",
+        .turns = &.{
+            .{ .packet_number = 4, .direction = .client_to_server, .payload = "POST /v1/orders HTTP/1.1\r\nHost: pos.bistro.paris\r\n" },
+            .{ .packet_number = 6, .direction = .server_to_client, .payload = "HTTP/1.1 201 Created\r\nLocation: /v1/orders/1084\r\n" },
+            .{ .packet_number = 9, .direction = .client_to_server, .payload = "{\"table\":7,\"dish\":\"Shoyu Ramen\"}" },
+        },
+    });
+}
+
+fn drawConversationTable(s: *Stage) !void {
+    try s.widget(zui.net.ConversationTable{
+        .proto = .tcp,
+        .entries = &.{
+            .{ .addr_a = "10.0.4.12:54322", .addr_b = "10.0.0.10:443", .pkts_a_to_b = 42, .bytes_a_to_b = 18400, .pkts_b_to_a = 58, .bytes_b_to_a = 84200, .duration_ms = 1420 },
+            .{ .addr_a = "10.0.4.19:51104", .addr_b = "10.0.0.22:5432", .pkts_a_to_b = 19, .bytes_a_to_b = 6200, .pkts_b_to_a = 24, .bytes_b_to_a = 19800, .duration_ms = 640 },
+            .{ .addr_a = "10.0.4.31:49810", .addr_b = "10.0.0.15:6379", .pkts_a_to_b = 11, .bytes_a_to_b = 1480, .pkts_b_to_a = 11, .bytes_b_to_a = 2910, .duration_ms = 180 },
+        },
+    });
+}
+
+fn drawProtocolHierarchy(s: *Stage) !void {
+    try s.widget(zui.net.ProtocolHierarchy{
+        .total_packets = 240,
+        .total_bytes = 164 * 1024,
+        .nodes = &.{
+            .{ .protocol = "eth", .label = "Ethernet", .depth = 0, .packets = 240, .bytes = 164 * 1024 },
+            .{ .protocol = "ip", .label = "IPv4", .depth = 1, .packets = 228, .bytes = 158 * 1024 },
+            .{ .protocol = "tcp", .label = "TCP", .depth = 2, .packets = 196, .bytes = 146 * 1024 },
+            .{ .protocol = "tls", .label = "TLSv1.3", .depth = 3, .packets = 144, .bytes = 118 * 1024 },
         },
     });
 }

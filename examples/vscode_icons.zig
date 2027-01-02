@@ -6,7 +6,7 @@ const std = @import("std");
 pub const size = 64;
 pub const Pixels = [size * size * 4]u8;
 
-pub const Icon = enum { files, search, layers, outline, gear };
+pub const Icon = enum { files, search, git, layers, outline, gear };
 
 const Point = [2]f32;
 const Shape = union(enum) {
@@ -26,6 +26,13 @@ fn shapes(icon: Icon) []const Shape {
         .search => &.{
             .{ .circle = .{ .center = .{ 10, 10 }, .radius = 6.8 } },
             .{ .path = &.{ .{ 15, 15 }, .{ 21.3, 21.3 } } },
+        },
+        .git => &.{
+            .{ .circle = .{ .center = .{ 7, 5 }, .radius = 2.4 } },
+            .{ .circle = .{ .center = .{ 7, 19 }, .radius = 2.4 } },
+            .{ .circle = .{ .center = .{ 17.5, 8.5 }, .radius = 2.4 } },
+            .{ .path = &.{ .{ 7, 7.4 }, .{ 7, 16.6 } } },
+            .{ .path = &.{ .{ 17.5, 10.9 }, .{ 17.5, 13.5 }, .{ 14, 15 }, .{ 7, 15 } } },
         },
         .layers => &.{
             .{ .path = &.{ .{ 12, 2.5 }, .{ 21.5, 7.5 }, .{ 12, 12.5 }, .{ 2.5, 7.5 }, .{ 12, 2.5 } } },
